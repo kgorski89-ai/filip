@@ -169,7 +169,18 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .strona { display: block; width: 100%; max-width: 420px; height: auto; margin: var(--o2) auto 0; border: 1px solid var(--linia); }
 
 /* Zdjęcia */
-.zdjecie { display: block; width: 100%; height: auto; border-radius: var(--r-maly); }
+.zdjecie { display: block; width: 100%; height: auto; margin-top: var(--o3); border-radius: var(--r-maly); }
+.miniatury { display: flex; flex-wrap: wrap; gap: var(--o2); margin-top: var(--o2); }
+.miniatury div { position: relative; }
+.miniatury button:not(.odrzuc) { width: 76px; min-height: 0; height: 76px; padding: 0; display: grid; place-items: center; overflow: hidden;
+  border-radius: var(--r-maly); background: var(--pole2); color: var(--cichy); }
+.miniatury img { width: 100%; height: 100%; object-fit: cover; }
+.miniatury .odrzuc { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; display: grid; place-items: center;
+  border-radius: 50%; background: var(--dymek); color: var(--na-dymku); }
+.miniatury .odrzuc::after { content: ''; position: absolute; inset: -8px; } /* większe pole do trafienia palcem */
+.miniatury .odrzuc .ik { width: 16px; height: 16px; }
+.miniatury div + div { margin-left: var(--o1); }
+.wpisy .miniatury { margin: 0; padding: 0 14px var(--o3) calc(14px + 92px + var(--o3)); }
 
 /* Karta psa i kontakty */
 .dane { padding: var(--o1) 14px; }

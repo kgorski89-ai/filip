@@ -28,6 +28,7 @@ const rys = {
   nozyczki: '<circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.4 15.9 16 4M15.6 15.9 8 4"/>',
   waga: '<rect x="4" y="4.5" width="16" height="15.5" rx="3"/><path d="M8 10.500a5.6 5.6 0 0 1 8 0zM12 10.500l1.3-2.3"/>',
   objaw: '<path d="M3 12.500h4.200l2.6-6.5 4.2 12 2.6-5.500H21"/>',
+  zdjecie: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.8" cy="10" r="1.6"/><path d="m4 17 5-4 3.500 3 3-2.500 5 4"/>',
   tarcza: '<path d="M12 3.5 19 6v5.500c0 4.3-2.8 7.4-7 9-4.2-1.6-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.200L15.2 10"/>',
 };
 export const ik = (n, klasa = '') => html`<svg class="ik ${klasa}" viewBox="0 0 24 24" aria-hidden="true">${{ __html: rys[n] }}</svg>`;

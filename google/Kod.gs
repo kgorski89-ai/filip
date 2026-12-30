@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.7)
+ * FILIP – część w Arkuszu Google (wersja 0.8)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -9,17 +9,18 @@
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
- * Oryginały zdjęć zapisuje w swoim folderze na Dysku. Dostęp ma tylko do plików, które sam tam założył (plik appsscript.json).
+ * Zdjęcia objawów zapisuje w swoim folderze na Dysku, a link w kolumnie „Zdjęcie”. Dostęp ma tylko do plików, które sam tam
+ * założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.7';
+const WERSJA = '0.8';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
-/** „wymagane” to pole, bez którego wpis nie ma sensu. */
+/** „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa. */
 const ZAKLADKI = {
-  rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad', wymagane: 'data',
+  rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad', wymagane: 'data', nowe: ['zdjecie'],
     pola: { data: 'Data', kategoria: 'Kategoria', rodzaj: 'Rodzaj (do terminów)', co: 'Co',
-    szczegoly: 'Szczegóły i wynik', placowka: 'Placówka, osoba', skad: 'Skąd wpis', sprawdz: 'Do sprawdzenia' } },
+    szczegoly: 'Szczegóły i wynik', placowka: 'Placówka, osoba', skad: 'Skąd wpis', sprawdz: 'Do sprawdzenia', zdjecie: 'Zdjęcie' } },
   waga: { arkusz: 'Waga', formuly: ['Zmiana (kg)'], skad: 'skad', wymagane: 'data',
     pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
   plan: { arkusz: 'Plan dzienny', formuly: [], skad: 'skad', wymagane: 'nazwa',
@@ -42,8 +43,8 @@ const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 
  * przez które Google czeka na telefon bez internetu. Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
  */
 const ALERT = { okno: 30, coIle: 5, waznosc: 3600, nieobecnosc: 'nieobecność' };
-/** „maks” to najwięcej bajtów, ile skrypt może przyjąć i wysłać w jednym zapytaniu. */
-const ZDJECIA = { folder: 'Filip – zdjęcia', maks: 50 * 1024 * 1024 };
+/** Folder z oryginałami i podfolder z wersjami do oglądania w telefonie. „maks” to rozmiar w bajtach, powyżej którego to nie zdjęcie. */
+const ZDJECIA = { folder: 'Filip – zdjęcia', mniejsze: 'Mniejsze (dla aplikacji)', maks: 100 * 1024 * 1024 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
 const NOWE_RODZAJE = [
   { co: 'Groomer', miesiace: 4, uwagi: 'Około 3 razy w roku. Wpis dodaje aplikacja.' },
@@ -86,7 +87,7 @@ function przygotuj() {
     'Pytania dla aplikacji, od wiersza 5. Treść należy do University of Liverpool i jest tylko do prywatnego użytku.');
   const noweAlerty = nowaZakladka_(s, ZAKLADKI.alerty.arkusz, kolumny(ZAKLADKI.alerty), ['Od', 'Do'],
     'Kiedy i komu przypomnieć o karmieniu i spacerach. Nieobecność ma dni zamiast godziny. Najprościej zmieniać to w telefonie.');
-  Object.keys(ZAKLADKI).forEach(t => kolumnaId_(s, ZAKLADKI[t]));
+  Object.keys(ZAKLADKI).forEach(t => noweKolumny_(s, ZAKLADKI[t]));
   kosz_(s);
   if (noweAlerty) karmieniaZPlanu_(s);
   dopiszRodzaje_(s);
@@ -120,24 +121,32 @@ function karmieniaZPlanu_(s) {
       pola: { co: 'karmienie', godzina: g, skad: ZAKLADKI.plan.arkusz } }));
 }
 
-function kolumnaId_(s, opis) {
+/** Dokłada na końcu ukryte ID i kolumny z „nowe”. Nic się nie przesuwa, więc stare wiersze w Koszu nadal pasują. */
+function noweKolumny_(s, opis) {
   const a = arkusz_(s, opis.arkusz), n = naglowek_(a, [opis.pola[Object.keys(opis.pola)[0]]]);
-  if (n.kol.ID === undefined) {
+  ['ID'].concat((opis.nowe || []).map(p => opis.pola[p])).filter(x => n.kol[x] === undefined).forEach(nazwa => {
     const k = Math.max.apply(null, Object.keys(n.kol).map(x => n.kol[x])) + 2;
     if (k > a.getMaxColumns()) a.insertColumnsAfter(a.getMaxColumns(), k - a.getMaxColumns());
-    a.getRange(n.wiersz, k).setValue('ID');
-    a.hideColumns(k);
-    n.kol.ID = k - 1;
-  }
-  // Filtr musi obejmować ID, inaczej sortowanie rozdzieliłoby wpisy od ich ID.
-  const f = a.getFilter();
-  if (!f || f.getRange().getLastColumn() > n.kol.ID) return;
+    a.getRange(n.wiersz, k).setValue(nazwa).setFontWeight('bold');
+    if (nazwa === 'ID') a.hideColumns(k);
+    else {
+      a.showColumns(k); // mogła powstać z ukrytej kolumny obok
+      a.getRange(n.wiersz + 1, k, a.getMaxRows() - n.wiersz, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    }
+    n.kol[nazwa] = k - 1;
+  });
+  // Filtr musi obejmować te kolumny, inaczej sortowanie rozdzieliłoby wpisy od ich ID i zdjęć.
+  const f = a.getFilter(), ostatnia = ostatniaKolumna_(opis, n.kol);
+  if (!f || f.getRange().getLastColumn() > ostatnia) return;
   const z = f.getRange(), kryteria = [];
   for (let k = z.getColumn(); k <= z.getLastColumn(); k++) kryteria.push([k, f.getColumnFilterCriteria(k)]);
   f.remove();
-  const nowy = a.getRange(z.getRow(), z.getColumn(), a.getMaxRows() - z.getRow() + 1, n.kol.ID + 2 - z.getColumn()).createFilter();
+  const nowy = a.getRange(z.getRow(), z.getColumn(), a.getMaxRows() - z.getRow() + 1, ostatnia + 2 - z.getColumn()).createFilter();
   kryteria.forEach(x => { if (x[1]) nowy.setColumnFilterCriteria(x[0], x[1]); });
 }
+
+/** Ostatnia kolumna, o którą dba skrypt, liczona od zera. */
+const ostatniaKolumna_ = (opis, kol) => Math.max.apply(null, Object.keys(opis.pola).map(p => kol[opis.pola[p]] || 0).concat(kol.ID));
 
 function dopiszRodzaje_(s) {
   const a = arkusz_(s, 'Instrukcja'), nazwa = 'Rodzaje (do terminów)', n = naglowek_(a, [nazwa]), k = n.kol[nazwa] + 1;
@@ -321,15 +330,16 @@ function wartosc_(k, pole, v) {
 /** Wpisy z zakładki. Brakujące ID nadaje od razu, bo wierszy dopisanych poza aplikacją nic innego nie zauważa. */
 function tabela_(k, typ) {
   if (k.tabele[typ]) return k.tabele[typ];
-  const opis = ZAKLADKI[typ], a = arkusz_(k.s, opis.arkusz), n = naglowek_(a, Object.keys(opis.pola).map(p => opis.pola[p]));
+  const opis = ZAKLADKI[typ], a = arkusz_(k.s, opis.arkusz), stare = Object.keys(opis.pola).filter(p => (opis.nowe || []).indexOf(p) < 0);
+  const n = naglowek_(a, stare.map(p => opis.pola[p])), pola = Object.keys(opis.pola).filter(p => n.kol[opis.pola[p]] !== undefined);
   if (n.kol.ID === undefined) throw blad_('PRZYGOTUJ', 'W arkuszu wybierz menu: Filip → 1. Przygotuj arkusz.');
   const pierwszy = n.wiersz + 1, ile = a.getLastRow() - n.wiersz,
-    t = { opis: opis, arkusz: a, kol: n.kol, pierwszy: pierwszy, ostatni: n.wiersz, wpisy: [] };
+    t = { opis: opis, arkusz: a, kol: n.kol, pola: pola, pierwszy: pierwszy, ostatni: n.wiersz, wpisy: [] };
   const dane = ile > 0 ? a.getRange(pierwszy, 1, ile, a.getLastColumn()).getValues() : [], znane = {}, brak = [];
   dane.forEach((w, i) => {
     const wpis = { nr: pierwszy + i, id: String(w[n.kol.ID] || '') };
-    Object.keys(opis.pola).forEach(p => { wpis[p] = wartosc_(k, p, w[n.kol[opis.pola[p]]]); });
-    if (!Object.keys(opis.pola).some(p => wpis[p] !== '')) return;
+    pola.forEach(p => { wpis[p] = wartosc_(k, p, w[n.kol[opis.pola[p]]]); });
+    if (!pola.some(p => wpis[p] !== '')) return;
     // Skopiowany wiersz ma to samo ID co wzór, więc dostaje własne.
     if (!wpis.id || znane[wpis.id]) { wpis.id = noweId_(); brak.push(wpis); }
     znane[wpis.id] = true;
@@ -446,7 +456,7 @@ function dodaj_(k, z) {
   const wpis = Object.assign({}, z.pola, { id: z.id });
   if (z.op === 'dodaj' || !wpis[t.opis.skad]) wpis[t.opis.skad] = 'Aplikacja: ' + k.osoba;
   if (!wpis[t.opis.wymagane]) throw new Error('Brak pola „' + t.opis.pola[t.opis.wymagane] + '”.');
-  const pola = Object.keys(t.opis.pola).filter(p => wpis[p] !== undefined && wpis[p] !== '');
+  const pola = t.pola.filter(p => wpis[p] !== undefined && wpis[p] !== '');
   pola.forEach(p => doKomorki_(k, p, wpis[p])); // najpierw sprawdzamy wszystko, żeby nie zapisać połowy wiersza
   const nr = wolnyWiersz_(t);
   pola.forEach(p => wpiszPole_(k, t, nr, p, wpis[p]));
@@ -465,7 +475,7 @@ function dopisane_(k, typ, wpis) {
 /** Zapisuje pole tylko wtedy, gdy w komórce jest nadal to, co widział telefon. Inaczej oddaje obecną wartość. */
 function zmien_(k, z) {
   const t = tabela_(k, z.zakladka), w = t.wpisy.filter(x => x.id === z.id)[0];
-  if (!z_(t.opis.pola, z.pole)) throw new Error('Nieznane pole.');
+  if (t.pola.indexOf(z.pole) < 0) throw new Error('Nieznane pole.');
   if (!w) return { stan: 'brak' };
   const teraz = String(w[z.pole] === undefined ? '' : w[z.pole]);
   if (teraz === String(z.jest)) return {};
@@ -495,11 +505,11 @@ function wKoszu_(k, id) {
 
 /** Kopiuje komórki wiersza razem z linkami, ale bez kolumn z formułami. */
 function kopiujWiersz_(t, doKosza, nr, kosz, nrKosza) {
-  const omin = t.opis.formuly.map(n => t.kol[n]);
-  for (let od = 0; od <= t.kol.ID; od++) {
+  const omin = t.opis.formuly.map(n => t.kol[n]), ostatnia = ostatniaKolumna_(t.opis, t.kol);
+  for (let od = 0; od <= ostatnia; od++) {
     if (omin.indexOf(od) >= 0) continue;
     let ile = 1;
-    while (od + ile <= t.kol.ID && omin.indexOf(od + ile) < 0) ile++;
+    while (od + ile <= ostatnia && omin.indexOf(od + ile) < 0) ile++;
     const wZakladce = t.arkusz.getRange(nr, od + 1, 1, ile), wKoszu = kosz.getRange(nrKosza, KOSZ.od + od, 1, ile);
     if (doKosza) wZakladce.copyTo(wKoszu); else wKoszu.copyTo(wZakladce);
     od += ile;
@@ -509,7 +519,7 @@ function kopiujWiersz_(t, doKosza, nr, kosz, nrKosza) {
 function usun_(k, z) {
   const t = tabela_(k, z.zakladka), w = t.wpisy.filter(x => x.id === z.id)[0];
   if (!w) return {}; // już usunięty
-  const kosz = kosz_(k.s), nr = kosz.getLastRow() + 1, szer = KOSZ.od + t.kol.ID;
+  const kosz = kosz_(k.s), nr = kosz.getLastRow() + 1, szer = KOSZ.od + ostatniaKolumna_(t.opis, t.kol);
   if (szer > kosz.getMaxColumns()) kosz.insertColumnsAfter(kosz.getMaxColumns(), szer - kosz.getMaxColumns());
   if (nr > kosz.getMaxRows()) kosz.insertRowsAfter(kosz.getMaxRows(), 50);
   kopiujWiersz_(t, true, w.nr, kosz, nr);
@@ -524,7 +534,7 @@ function usun_(k, z) {
 function usunWiersz_(t, nr) {
   const a = t.arkusz;
   if (nr === t.ostatni) { // ostatni wystarczy wyczyścić, formuły w wierszu zostają
-    Object.keys(t.opis.pola).forEach(p => a.getRange(nr, t.kol[t.opis.pola[p]] + 1).clearContent());
+    t.pola.forEach(p => a.getRange(nr, t.kol[t.opis.pola[p]] + 1).clearContent());
     Object.keys(t.kol).filter(n => t.opis.formuly.indexOf(n) < 0).forEach(n => a.getRange(nr, t.kol[n] + 1).clearContent());
     return;
   }
@@ -707,84 +717,100 @@ function wyslijAlert_(adres) {
 }
 
 // ───────── Zdjęcia na Dysku ─────────
-// Telefon wysyła oryginał wprost na Dysk, pod jednorazowy adres, o który prosi skrypt. Klucz do Dysku nie wychodzi ze skryptu.
+// Telefon wysyła pliki wprost na Dysk, pod jednorazowe adresy, o które prosi skrypt. Klucz do Dysku nie wychodzi ze skryptu.
 // DriveApp wymagałoby zgody na cały Dysk. Zgoda z appsscript.json (drive.file) obejmuje tylko pliki założone przez ten skrypt.
 
-/** Zapytanie do Dysku. Brak pliku to null. „o.dane” to opis pliku, a „o.naglowki” to dodatkowe nagłówki. */
-function dysk_(metoda, sciezka, o) {
+/** Zapytanie do Dysku. Null znaczy, że pliku nie ma (404) albo że taki numer już jest zajęty (409). */
+function dysk_(metoda, sciezka, dane, naglowki) {
   const opcje = { method: metoda, muteHttpExceptions: true,
-    headers: Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, o && o.naglowki) };
-  if (o && o.dane) { opcje.contentType = 'application/json; charset=UTF-8'; opcje.payload = JSON.stringify(o.dane); }
+    headers: Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, naglowki) };
+  if (dane) { opcje.contentType = 'application/json; charset=UTF-8'; opcje.payload = JSON.stringify(dane); }
   const r = UrlFetchApp.fetch('https://www.googleapis.com/' + sciezka, opcje), kod = r.getResponseCode();
   if (kod >= 200 && kod < 300) return r;
-  if (kod === 404) return null;
+  if (kod === 404 || kod === 409) return null;
   let powod = '';
   try { powod = JSON.parse(r.getContentText()).error.message; } catch (x) { /* odpowiedź bez opisu */ }
   throw blad_('DYSK', 'Dysk Google odmówił (' + kod + '). ' + (kod === 401 || kod === 403
     ? 'Sprawdź w README krok z plikiem appsscript.json. ' : '') + String(powod).slice(0, 200));
 }
 const zDysku_ = r => (r ? JSON.parse(r.getContentText()) : null);
+const plik_ = (id, pola) => zDysku_(dysk_('get', 'drive/v3/files/' + id + '?fields=' + pola));
 
-/** Folder powstaje przy pierwszym zdjęciu. Gdy ktoś go wyrzuci, następne zdjęcie zakłada nowy. */
-function folderZdjec_() {
-  return podBlokada_(() => {
-    const w = wlasciwosci_(), id = w.getProperty('folderZdjec');
-    const jest = id && zDysku_(dysk_('get', 'drive/v3/files/' + id + '?fields=trashed'));
-    if (jest && !jest.trashed) return id;
-    const nowy = zDysku_(dysk_('post', 'drive/v3/files?fields=id',
-      { dane: { name: ZDJECIA.folder, mimeType: 'application/vnd.google-apps.folder' } })).id;
-    w.setProperty('folderZdjec', nowy);
-    return nowy;
-  });
+/** Numer folderu jest we właściwościach skryptu. Gdy ktoś wyrzuci folder, następne zdjęcie zakłada nowy. */
+function folder_(wlasciwosc, nazwa, rodzic) {
+  const w = wlasciwosci_(), id = w.getProperty(wlasciwosc), jest = id && plik_(id, 'trashed');
+  if (jest && !jest.trashed) return id;
+  const dane = { name: nazwa, mimeType: 'application/vnd.google-apps.folder' };
+  if (rodzic) dane.parents = [rodzic];
+  const nowy = zDysku_(dysk_('post', 'drive/v3/files?fields=id', dane)).id;
+  w.setProperty(wlasciwosc, nowy);
+  return nowy;
 }
 
-/** Trzy kroki: „miejsce” daje numer i adres do wysłania, „sprawdz” mówi, ile bajtów dotarło, a „tresc” to droga zapasowa. */
+/** „miejsce” daje numery i adresy do wysłania, „gotowe” dopisuje link do wpisu, a „mala” oddaje wersję do oglądania. */
 function zdjecie_(d) {
-  const kroki = { miejsce: miejsceNaZdjecie_, sprawdz: zapisaneZdjecie_, tresc: zdjeciePrzezSkrypt_ };
+  const kroki = { miejsce: miejsceNaZdjecie_, gotowe: gotoweZdjecie_, mala: malaWersja_ }, numer = /^[\w-]{10,100}$/;
   if (!z_(kroki, d.krok)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
-  if (d.krok !== 'miejsce' && !/^[\w-]{10,100}$/.test(d.id)) throw blad_('ZDJECIE', 'Niepoprawny numer zdjęcia.');
-  if (d.krok !== 'sprawdz' && !(/^image\/[\w.+-]{1,40}$/.test(d.typ) && d.rozmiar > 0 && d.rozmiar <= ZDJECIA.maks)) {
-    throw blad_('ZDJECIE', 'To nie jest zdjęcie albo plik jest większy niż 50 MB.');
+  if ([d.id, d.idMalej].some(x => x && !numer.test(x)) || (d.krok !== 'miejsce' && !d.id)) {
+    throw blad_('ZDJECIE', 'Niepoprawny numer zdjęcia.');
   }
   return { zdjecie: kroki[d.krok](d) };
 }
 
-/** Numer pliku znamy przed wysyłką, więc powtórzona wysyłka nie zrobi drugiego pliku. */
-function miejsceNaZdjecie_(d) {
-  const id = zDysku_(dysk_('get', 'drive/v3/files/generateIds?count=1&space=drive')).ids[0];
-  return Object.assign({ id: id }, adresWysylki_(id, d));
-}
-
 /**
- * Jednorazowy adres, pod który można wysłać tylko ten jeden plik. Dysk wpuszcza przeglądarkę, gdy zna adres aplikacji (Origin).
- * Nie wiadomo, czy Apps Script pozwala ustawić ten nagłówek, dlatego jest też próba bez niego.
+ * Numery plików znamy przed wysyłką, a telefon podaje te same przy powtórce, więc nie powstanie drugi plik. Oryginał pamięta numer
+ * swojej mniejszej wersji, żeby w arkuszu wystarczył jeden link.
  */
-function adresWysylki_(id, d) {
-  const dane = { id: id, name: String(d.nazwa || 'zdjęcie').slice(0, 200), mimeType: d.typ, parents: [folderZdjec_()] };
-  const popros = naglowki => dysk_('post', 'upload/drive/v3/files?uploadType=resumable', { dane: dane,
-    naglowki: Object.assign({ 'X-Upload-Content-Type': d.typ, 'X-Upload-Content-Length': String(d.rozmiar) }, naglowki) });
-  let r, origin = true;
-  try { r = popros({ Origin: /^https:\/\/[^\/]+/.exec(ADRES_APLIKACJI)[0] }); } catch (x) {
-    if (x.kod) throw x; // odmówił Dysk, a nie Apps Script
-    origin = false;
-    r = popros({});
+function miejsceNaZdjecie_(d) {
+  const dobry = n => n > 0 && n <= ZDJECIA.maks;
+  if (!/^image\/[\w.+-]{1,40}$/.test(d.typ) || !dobry(d.rozmiar) || !dobry(d.rozmiarMalej)) {
+    throw blad_('ZDJECIE', 'To nie jest zdjęcie albo plik jest za duży.');
   }
-  const n = r.getHeaders(), adres = n[Object.keys(n).filter(k => k.toLowerCase() === 'location')[0]];
-  if (!adres) throw blad_('DYSK', 'Dysk Google nie podał adresu do wysłania zdjęcia.');
-  return { adres: adres, origin: origin };
+  const numery = d.id && d.idMalej ? [d.id, d.idMalej] : zDysku_(dysk_('get', 'drive/v3/files/generateIds?count=2&space=drive')).ids;
+  const nazwa = String(d.nazwa || 'zdjęcie').slice(0, 200), foldery = podBlokada_(() => {
+    const glowny = folder_('folderZdjec', ZDJECIA.folder);
+    return [glowny, folder_('folderMniejszych', ZDJECIA.mniejsze, glowny)];
+  });
+  return { id: numery[0], idMalej: numery[1],
+    adres: adresWysylki_({ id: numery[0], name: nazwa, mimeType: d.typ, parents: [foldery[0]], appProperties: { mala: numery[1] } },
+      d.rozmiar),
+    adresMalej: adresWysylki_({ id: numery[1], name: nazwa, mimeType: 'image/jpeg', parents: [foldery[1]] }, d.rozmiarMalej) };
 }
 
-function zapisaneZdjecie_(d) {
-  const p = zDysku_(dysk_('get', 'drive/v3/files/' + d.id + '?fields=size,webViewLink'));
-  return p && { rozmiar: Number(p.size), link: p.webViewLink };
+/** Jednorazowy adres na jeden plik albo null, gdy plik już tam jest. Dysk wpuszcza przeglądarkę, bo zna adres aplikacji (Origin). */
+function adresWysylki_(dane, rozmiar) {
+  const r = dysk_('post', 'upload/drive/v3/files?uploadType=resumable', dane, { 'X-Upload-Content-Type': dane.mimeType,
+    'X-Upload-Content-Length': String(rozmiar), Origin: /^https:\/\/[^\/]+/.exec(ADRES_APLIKACJI)[0] });
+  if (!r) return null;
+  const n = r.getHeaders();
+  return n[Object.keys(n).filter(k => k.toLowerCase() === 'location')[0]];
 }
 
-function zdjeciePrzezSkrypt_(d) {
-  const jest = zapisaneZdjecie_(d); // mogło dotrzeć poprzednim razem, tylko odpowiedź zginęła
-  if (jest) return jest;
-  UrlFetchApp.fetch(adresWysylki_(d.id, d).adres, { method: 'put', contentType: d.typ, muteHttpExceptions: true,
-    payload: Utilities.base64Decode(d.tresc) });
-  return zapisaneZdjecie_(d);
+/** Link trafia do wpisu dopiero wtedy, gdy na Dysku są oba pliki w całości. Powtórka go nie dubluje. */
+function gotoweZdjecie_(d) {
+  const oryginal = plik_(d.id, 'size'), mala = d.idMalej && plik_(d.idMalej, 'size');
+  if (!oryginal || !mala) return { stan: 'brakuje' };
+  if (Number(oryginal.size) !== d.rozmiar || Number(mala.size) !== d.rozmiarMalej) return { stan: 'uciete' };
+  return podBlokada_(() => {
+    const k = { s: skoroszyt_(), tabele: {} };
+    k.strefa = k.s.getSpreadsheetTimeZone();
+    const t = tabela_(k, 'rejestr'), w = t.wpisy.filter(x => x.id === d.wpis)[0];
+    if (t.pola.indexOf('zdjecie') < 0) throw blad_('PRZYGOTUJ', 'W arkuszu wybierz menu: Filip → 1. Przygotuj arkusz.');
+    if (!w) return { stan: 'bezWpisu' };
+    if (w.zdjecie.indexOf('/d/' + d.id) < 0) {
+      w.zdjecie = (w.zdjecie + ' https://drive.google.com/file/d/' + d.id + '/view').trim();
+      wpiszPole_(k, t, w.nr, 'zdjecie', w.zdjecie);
+      SpreadsheetApp.flush(); // zanim skończy się blokada, żeby zdjęcie z drugiego telefonu nie nadpisało linku
+    }
+    return { stan: 'ok', zdjecie: w.zdjecie };
+  });
+}
+
+/** Wersja do oglądania dla telefonu, który tego zdjęcia nie robił. Link wklejony ręcznie jej nie ma. */
+function malaWersja_(d) {
+  const oryginal = plik_(d.id, 'appProperties'), id = oryginal && oryginal.appProperties && oryginal.appProperties.mala;
+  const r = id && dysk_('get', 'drive/v3/files/' + id + '?alt=media');
+  return { tresc: r ? Utilities.base64Encode(r.getContent()) : null };
 }
 
 // ───────── Podpis ES256 (krzywa P-256) ─────────

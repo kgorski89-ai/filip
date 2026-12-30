@@ -51,7 +51,7 @@ export function widokDzis(dane, dzis, pasek) {
 }
 
 /** Pasek pod kartą: tylko wtedy, gdy trzeba o czymś wiedzieć. */
-export function pasekStanu({ polaczony, stan, czeka, konflikty, nikogo }) {
+export function pasekStanu({ polaczony, stan, czeka, konflikty, nikogo, zdjecia }) {
   const wpisow = czeka === 1 ? '1 zmiana czeka' : `Zmiany czekające na wysłanie: ${czeka}`;
   return html`${konflikty > 0 && html`<button class="pasek-stanu uwaga"
     data-a="konflikt">Ta sama rzecz jest inna w telefonie i w arkuszu. Dotknij, żeby wybrać.</button>`}
@@ -60,5 +60,7 @@ export function pasekStanu({ polaczony, stan, czeka, konflikty, nikogo }) {
     : stan.klucz ? html`<a class="pasek-stanu uwaga" href="#/ustawienia">${stan.blad}</a>`
     : stan.blad && (czeka > 0 || navigator.onLine)
       && html`<p class="pasek-stanu">${stan.blad} ${czeka > 0 && `${wpisow}. Wyślą się same.`}</p>`}
+    ${polaczony && !stan.blad && zdjecia.czeka > 0 && zdjecia.blad && html`<p class="pasek-stanu">Zdjęcia czekające na wysłanie: ${
+      zdjecia.czeka}. ${zdjecia.blad}</p>`}
     ${nikogo && html`<button class="pasek-stanu uwaga" data-a="alerty">${NIKOGO_NIE_MA}</button>`}`;
 }

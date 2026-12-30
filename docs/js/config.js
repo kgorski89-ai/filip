@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.7.0';
+export const WERSJA = '0.8.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -78,10 +78,10 @@ export const LOAD = { rodzaj: 'Ankieta LOAD', skrypt: '0.4', pytan: 13, maks: 52
 export const ALERTY = { skrypt: '0.6', limit: 20000, czynnosci: ['karmienie', 'spacer'], nieobecnosc: 'nieobecność' };
 
 /**
- * Zdjęcia. „bok” to dłuższy bok mniejszej wersji w pikselach, „limit” to najdłuższa wysyłka oryginału w ms.
- * Z samym „image/*” Android otwiera wybierak, który podmienia nazwę pliku na numer. Zmyślony „typZPlikow” go omija.
+ * Zdjęcia. „bok” i „bokMini” to dłuższy bok wersji do oglądania i miniatury w pikselach, „limit” to najdłuższa wysyłka w ms, „maks” to
+ * największy plik w bajtach. „bezWpisu” to dni, przez które zdjęcie niewysłane przed usunięciem wpisu czeka na jego przywrócenie.
  */
-export const ZDJECIA = { skrypt: '0.7', bok: 2000, jakosc: 0.85, limit: 300000, typZPlikow: 'application/x-filip' };
+export const ZDJECIA = { skrypt: '0.8', bok: 2000, bokMini: 360, jakosc: 0.85, limit: 300000, maks: 1e8, bezWpisu: 30 };
 
 /** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
 export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';

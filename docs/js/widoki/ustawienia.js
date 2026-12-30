@@ -1,19 +1,19 @@
-// Ustawienia: połączenie z arkuszem, alerty na tym telefonie, próba zdjęć, kopia danych, raport i numer wersji.
+// Ustawienia: połączenie z arkuszem, alerty na tym telefonie, kopia danych, raport i numer wersji.
 import { html, ik } from '../html.js';
 import { stanTelefonu } from '../alerty.js';
-import { probaZdjec } from './proba-zdjec.js';
 import { ALERTY, JAK_ZAKTUALIZOWAC, WERSJA } from '../config.js';
 
 const kiedyOdczyt = t => (t ? new Date(t).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   : 'jeszcze nie');
 
-const polaczenie = ({ set, stan, czeka }) => html`<dl class="dane">
+const polaczenie = ({ set, stan, czeka, zdjecia }) => html`<dl class="dane">
     <div><dt>Arkusz</dt><dd>${/^https:\/\/docs\.google\.com\//.test(set.arkuszUrl ?? '')
       ? html`<a href="${set.arkuszUrl}" target="_blank" rel="noopener">${set.arkusz}</a>` : set.arkusz}</dd></div>
     <div><dt>Osoba</dt><dd>${set.osoba}</dd></div>
     <div><dt>Ostatni odczyt</dt><dd>${kiedyOdczyt(set.kiedy)}</dd></div>
-    <div><dt>Czeka na wysłanie</dt><dd>${czeka || 'nic'}</dd></div></dl>
-  ${stan.blad && html`<p class="blad">${stan.blad}</p>`}
+    <div><dt>Czeka na wysłanie</dt><dd>${czeka || 'nic'}</dd></div>
+    ${zdjecia.czeka > 0 && html`<div><dt>Zdjęcia do wysłania</dt><dd>${zdjecia.czeka}</dd></div>`}</dl>
+  ${(stan.blad || (zdjecia.czeka > 0 && zdjecia.blad)) && html`<p class="blad">${stan.blad || zdjecia.blad}</p>`}
   <div class="akcje"><button class="guzik" data-a="synchronizuj" ${{ __html: stan.trwa ? 'disabled' : '' }}>${stan.trwa ? 'Odczytuję…'
     : 'Odczytaj teraz'}</button>
     <button class="guzik cichy" data-a="rozlacz">Odłącz telefon</button></div>`;
@@ -45,8 +45,7 @@ const alerty = ({ set, zgoda }) => {
 export const widokUstawien = s => html`<header class="gora"><a class="okragly" href="#/"
   aria-label="Wróć">${ik('wstecz')}</a><div><h1>Ustawienia</h1></div></header>
   <h2 class="grupa">Arkusz Google</h2>${s.set.url ? polaczenie(s) : brakPolaczenia}
-  ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}
-    <h2 class="grupa">Próba zdjęć</h2>${probaZdjec(s)}`}
+  ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}`}
   <h2 class="grupa">Kopia danych</h2>
   <p class="cicho">Wszystko jest w arkuszu i w telefonie. Plik z kopią przyda się, gdyby z arkusza zniknęły wpisy.</p>
   <div class="akcje"><button class="guzik cichy" data-a="kopia">Zapisz kopię</button>

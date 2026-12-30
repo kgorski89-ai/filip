@@ -9,7 +9,9 @@ import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, 
   from './akcje-ankiety.js';
 import { FORMULARZE_ALERTOW, dodajPore, jestem, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert, zapomnijAdres }
   from './akcje-alertu.js';
-import { pokazMale, proba, wybierzZdjecia, wyslijZdjecia } from './akcje-zdjec.js';
+import { dzienRecznie, odrzucZdjecie, pokazZdjecie, wybierzZdjecia } from './akcje-zdjec.js';
+import { wczytajZdjecia, zdjeciaWpisu } from './pamiec-zdjec.js';
+import { doWyslania, wymienZdjecia, wysylka, zdjeciaOdRazu } from './wysylka-zdjec.js';
 import { nikogoNieMa, osobyZeSkryptu } from './alerty.js';
 import { pytania } from './ankieta.js';
 import { wyslijFormularz } from './formularze.js';
@@ -31,7 +33,8 @@ const ekran = document.querySelector('#ekran'), okno = document.querySelector('#
 // ───────── Ekrany ─────────
 
 const czesc = { dziennik: 'objawy', karta: 'karta', wyniki: 'krew' };
-const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url), proba,
+const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url),
+  zdjecia: { czeka: doWyslania().length, blad: wysylka.blad },
   nikogo: nikogoNieMa(dane(), osobyZeSkryptu(S.set), dzis()), zgoda: globalThis.Notification?.permission });
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
@@ -48,7 +51,7 @@ const strona = () => location.hash.split('/')[1] ?? '';
 const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '', badanie: '' };
 let filtr = { ...PUSTY_FILTR };
 const LISTY = {
-  dziennik: () => listaDziennika(dane(), czesc.dziennik, { ...filtr, wyniki: czesc.wyniki }),
+  dziennik: () => listaDziennika(dane(), czesc.dziennik, { ...filtr, wyniki: czesc.wyniki }, zdjeciaWpisu),
   karta: () => listaPlanu(dane(), filtr.dzien || dzis(), dzis()),
 };
 function rysujListe() {
@@ -174,20 +177,21 @@ const AKCJE = {
   jestem,
   konflikt: () => { if (S.konflikty.length) otworz(oknoKonfliktu(S.konflikty[0])); },
   rozstrzygnij: d => { zamknij(); rozstrzygnij(Number(d.nr), Boolean(d.moje)); },
-  synchronizuj: () => odRazu(),
+  synchronizuj: () => { zdjeciaOdRazu(); odRazu(); },
   kopia: () => zapiszPlik(new Blob([trescKopii()], { type: 'application/json' }), nazwaPliku()),
   'wlacz-alert': wlaczAlert,
   'wylacz-alert': wylaczAlert,
   'probny-alert': probnyAlert,
-  zdjecie: d => wybierzZdjecia(d.id),
-  'male-zdjecie': d => pokazMale(Number(d.nr)),
-  'wyslij-zdjecia': wyslijZdjecia,
+  zdjecie: d => pokazZdjecie(d.id, d.wpis),
+  'wybierz-zdjecia': d => wybierzZdjecia(d.id),
+  'odrzuc-zdjecie': d => odrzucZdjecie(d.id),
   raport: async () => {
-    try { await navigator.clipboard.writeText(raport(stan, proba)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
+    try { await navigator.clipboard.writeText(raport(stan)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
       } catch { pokazDymek('Telefon nie pozwolił skopiować raportu.'); }
   },
   rozlacz: async () => {
-    const czeka = S.kolejka.length ? ` Zmiany, które czekają na wysłanie (${S.kolejka.length}), poczekają na ponowne połączenie.` : '';
+    const ile = S.kolejka.length + doWyslania().length;
+    const czeka = ile ? ` Zmiany, które czekają na wysłanie (${ile}), poczekają na ponowne połączenie.` : '';
     if (!await zapytaj('Odłączyć telefon?', `Dane zostaną w telefonie i w arkuszu, ale przestaną się wymieniać.${czeka}`, 'Odłącz',
       'Zostaw połączony')) return;
     if (S.set.alertTu) await zapomnijAdres();
@@ -232,6 +236,7 @@ document.addEventListener('change', e => {
     zapamietajOdpowiedz(name, value);
     e.target.closest('[data-pytanie]').classList.remove('brakuje');
   }
+  if (['kiedy', 'data'].includes(name)) dzienRecznie();
   if (name === 'kiedy') form.querySelector('[data-inny]').hidden = value !== 'inny';
   if (name === 'szczegol') {
     const o = form.querySelector('[data-ostrzezenie]');
@@ -246,7 +251,9 @@ addEventListener('hashchange', przejdz);
 addEventListener('zmiana-danych', () => { rysuj(); synchronizujZaChwile(); });
 addEventListener('dane-z-arkusza', rysuj);
 addEventListener('stan-polaczenia', rysuj);
-addEventListener('online', odRazu);
+addEventListener('zdjecia', rysuj);
+addEventListener('po-wymianie', e => wymienZdjecia(e.detail));
+addEventListener('online', () => { zdjeciaOdRazu(); odRazu(); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   if (!stan.trwa) await wczytaj(); // drugie okno tej samej aplikacji mogło coś zapisać
@@ -255,6 +262,7 @@ document.addEventListener('visibilitychange', async () => {
 });
 
 await wczytaj();
+await wczytajZdjecia().catch(() => {}); // wpisy mają działać także bez zdjęć
 przejdz();
 synchronizuj();
 pilnuj();

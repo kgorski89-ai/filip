@@ -63,39 +63,19 @@ export async function wyslijProbny() {
   return alert.ostatni;
 }
 
-// ───────── Oryginał zdjęcia na Dysku ─────────
+// ───────── Zdjęcia ─────────
 
 const DYSK = 'https://www.googleapis.com/upload/drive/';
 
-/** Kod odpowiedzi albo nazwa błędu. Błąd nie znaczy, że plik nie dotarł: przeglądarka mogła tylko nie pokazać odpowiedzi. */
-async function naAdres(adres, plik) {
-  if (!adres.startsWith(DYSK)) return 'obcy adres';
-  try { return (await fetch(adres, { method: 'PUT', body: plik, signal: AbortSignal.timeout(ZDJECIA.limit) })).status;
-    } catch (e) { return e.name; }
+export function zapytajSkrypt(akcja, tresc, limit) {
+  if (!S.set.url) throw new Error('Telefon nie jest połączony z arkuszem.');
+  return wyslij(akcja, tresc, S.set, limit);
 }
 
-const naBase64 = plik => new Promise((ok, zle) => {
-  const r = new FileReader();
-  r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1));
-  r.onerror = () => zle(r.error);
-  r.readAsDataURL(plik);
-});
-
-/**
- * Plik idzie wprost na Dysk, pod jednorazowy adres od skryptu, a skrypt potwierdza, że jest cały. Gdy go nie ma, idzie przez skrypt.
- * Numer pliku jest znany przed wysyłką, więc powtórka nie zrobi drugiego.
- */
-export async function naDysk(plik, nazwa) {
-  const start = performance.now(), opis = { nazwa, typ: plik.type, rozmiar: plik.size };
-  const pytaj = async (krok, tresc) => (await wyslij('zdjecie', { krok, ...tresc }, S.set, ZDJECIA.limit)).zdjecie;
-  const { id, adres, origin } = await pytaj('miejsce', opis), kod = await naAdres(adres, plik);
-  let droga = 'wprost', jest = await pytaj('sprawdz', { id });
-  if (jest?.rozmiar !== plik.size) {
-    droga = 'przez skrypt';
-    jest = await pytaj('tresc', { id, ...opis, tresc: await naBase64(plik) });
-  }
-  if (jest?.rozmiar !== plik.size) throw new Error('Na Dysk nie dotarł cały plik.');
-  return { droga, kod, origin, czas: performance.now() - start, link: jest.link };
+/** Wysyła plik wprost na Dysk. Przeglądarka nie zawsze pokazuje wynik, więc to skrypt sprawdza, czy plik dotarł cały. */
+export async function naAdres(adres, plik) {
+  if (!adres.startsWith(DYSK)) throw new Error('Skrypt podał obcy adres.');
+  try { await fetch(adres, { method: 'PUT', body: plik, signal: AbortSignal.timeout(ZDJECIA.limit) }); } catch { /* sprawdzi to skrypt */ }
 }
 
 // ───────── Wysyłka wpisów ─────────
@@ -113,10 +93,12 @@ export async function synchronizuj() {
   clearTimeout(zegar);
   stan.trwa = true; oglos();
   const polaczenie = S.set.url;
+  let od;
   try {
     do {
       jeszczeRaz = false;
       const p = await paczka(PACZKA);
+      od = Date.now();
       const r = await wyslij('synchronizuj', { zmiany: p }, S.set);
       if (S.set.url !== polaczenie) return;
       const nowe = await przyjmij(r.dane, r.wyniki, p);
@@ -124,6 +106,7 @@ export async function synchronizuj() {
       if (nowe) dispatchEvent(new Event('dane-z-arkusza'));
     } while (S.kolejka.length || jeszczeRaz);
     prob = 0; stan.blad = null;
+    dispatchEvent(new CustomEvent('po-wymianie', { detail: od }));
   } catch (e) {
     stan.blad = e.message;
     stan.klucz = e.kod === 'KLUCZ';

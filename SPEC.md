@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Gotowa jest próba z ustalenia 114 (0.7.0) i czeka na wynik z telefonu Karola. Reszty etapu 6 jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0) jest zbudowany i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -21,7 +21,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
 10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76 i 100–109).
-11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99 i 111–117).
+11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99 i 111–130).
 
 ## Nie robimy
 
@@ -219,6 +219,22 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 116. **Zgoda tylko na własne pliki** (`drive.file`) wymaga wpisania uprawnień w `appsscript.json`. Ta lista zastępuje automatyczną, więc musi mieć też uprawnienia do arkusza, maili i zegara. Pilnuje tego test. Skrypt pyta Dysk przez `UrlFetchApp`, bo `DriveApp` wymaga zgody na cały Dysk.
 117. **Droga oryginału.** Skrypt prosi Dysk o jednorazowy adres, a telefon wysyła pod niego plik, więc klucz do Dysku nie wychodzi ze skryptu. Potem skrypt potwierdza, że dotarł cały plik. Gdy telefon nie może wysłać wprost, plik idzie przez skrypt (do 50 MB). Numer pliku jest znany przed wysyłką, więc powtórka nie zrobi drugiego.
 
+### Wynik próby i budowa reszty etapu 6 (30.12.2026)
+
+118. **Wynik próby** (telefon Karola, Android, Chrome 159): aparat otwiera się z aplikacji. Zdjęcie przychodzi w pełnym rozmiarze i z datą w pliku trzema drogami. Galeria podmienia nazwę na numer. Oryginały (3,4–5 MB) dotarły na Dysk wprost w 6–8 sekund, a zgoda na własne pliki wystarcza. Mniejsza wersja ma 230–600 KB i powstaje w mniej niż sekundę.
+119. **Dwa przyciski:** „Zrób zdjęcie” i „Wybierz z galerii”. Droga przez pliki odpadła, bo dawała to samo zdjęcie co galeria. Droga oryginału przez skrypt (ustalenie 117) też odpadła, bo wysyłka wprost działa.
+120. **Mniejsza wersja zostaje przy 2000 pikselach.** Karol nie ocenił jeszcze jej wyraźności. Rozmiar to jedna liczba: `ZDJECIA.bok` w `config.js`. Zmiana działa na nowe zdjęcia.
+121. **Mniejsza wersja też leży na Dysku**, w podfolderze „Mniejsze (dla aplikacji)”, bo inaczej drugi telefon by jej nie zobaczył. Oryginał pamięta numer swojej mniejszej wersji, więc w arkuszu jest tylko jeden link. Telefon pobiera brakujące sam, po wymianie wpisów.
+122. **Kolumna „Zdjęcie”** jest na końcu Rejestru, za ukrytym ID, żeby wiersze w Koszu nadal pasowały. Kilka linków w komórce rozdziela spacja. Bez tej kolumny reszta aplikacji działa, a zdjęcia czekają w telefonie.
+123. **Dzień z kilku zdjęć:** liczy się pierwsze, które ma datę. Gdy nie ma jej żadne, pole dnia jest puste. Pod zdjęciami jest zdanie, skąd wziął się dzień.
+124. **„Inne” ze zdjęciem** nie wymaga opisu i zapisuje się jako „Inne” (z ustalenia 92).
+125. **Zdjęcia mają w telefonie osobną bazę** `filip-zdjecia`. Oryginał znika z niej dopiero wtedy, gdy na Dysku są oba pliki w całości, a w arkuszu link.
+126. **Wysyłka trwa tylko przy otwartej aplikacji**, zaraz po wymianie wpisów. Przerwana zaczyna się od nowa przy następnym otwarciu, w tych samych plikach. Nieudaną telefon ponawia po 1, 2, 4… minutach, najwyżej co godzinę.
+127. **„Cofnij” po dodaniu zdjęcia do starszego wpisu** zdejmuje link także wtedy, gdy zdjęcie zdążyło już dotrzeć. Plik zostaje na Dysku, tak jak w ustaleniu 112.
+128. **Wpis usunięty przed wysłaniem zdjęcia:** zdjęcie nie idzie na Dysk i czeka w telefonie 30 dni na przywrócenie wpisu. Potem znika.
+129. **Plik, którego Chrome nie umie pokazać** (na przykład HEIC), nie da się dodać. Aplikacja prosi o zdjęcie w formacie JPG.
+130. Usuwania pojedynczego zdjęcia z zapisanego wpisu w aplikacji nie ma, bo nie było o nim mowy. Można skasować link w arkuszu.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -253,16 +269,8 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 3. **Wyniki badań:** krew, mocz, kał i waga z przebiegiem w czasie.
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
-6. **Zdjęcia przy objawach.** Ostatni etap. Najpierw próba na telefonie Karola (ustalenie 114).
+6. **Zdjęcia przy objawach.** Ostatni etap. Najpierw próba na telefonie Karola (ustalenia 114 i 118).
 
 Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 i próba z etapu 5 są potwierdzone na telefonie. Reszta etapu 5 czeka na drugi telefon (ustalenie 113).
-
-### Przed resztą etapu 6
-
-Pytania są zadane, a odpowiedzi zapisane w ustaleniach 92–99 i 111–113. Resztę buduje się dopiero po wyniku próby, bo od niego zależy:
-
-- **Którędy wybiera się zdjęcie:** czy z galerii przychodzi w pełnym rozmiarze, z datą i z nazwą, czy trzeba iść przez pliki, i czy aparat otwiera się z aplikacji.
-- **Jak idzie oryginał:** wprost na Dysk czy przez skrypt, i czy działa zgoda tylko na własne pliki.
-- **Rozmiar mniejszej wersji:** na próbę 2000 pikseli na dłuższym boku, do oceny na prawdziwym zdjęciu.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.

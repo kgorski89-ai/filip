@@ -1,17 +1,10 @@
-// Próba do etapu 6: data ze zdjęcia, mniejsza wersja i droga oryginału na Dysk. Numery scenariuszy są ze SPEC.md.
-// Prawdziwego wybieraka zdjęć w Androidzie, zgody na Dysk i wysyłki do Google nie da się tu sprawdzić. Od tego jest próba na telefonie.
-import { DZIS, cz, doskutku, idz, klik, q, qa, tekst, wyniki, wyslij, zmyslonyArkusz } from '/test/pomoc.js';
+// Zdjęcia bez ekranu: dzień ze zdjęcia, mniejsza wersja, linki, skrypt na udawanym Dysku i zgody. Ekran sprawdza testy-etapu-6.js.
+import { DZIS, wyniki, zmyslonyArkusz } from '/test/pomoc.js';
 import { udawanyGoogle } from '/test/udawany-google.js';
-import { BEZ_MIEJSCA, Z_MIEJSCEM } from '/test/udawany-dysk.js';
+import { BEZ_MIEJSCA, PUSTY, Z_MIEJSCEM, obraz } from '/test/udawany-dysk.js';
 
-const PUSTY = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), koder = new TextEncoder();
+const koder = new TextEncoder();
 const zlacz = (...czesci) => new Uint8Array(czesci.flatMap(c => [...c]));
-const plik = (bajty, nazwa, type = 'image/jpeg') => new File([bajty], nazwa, { type, lastModified: Date.parse(`${DZIS}T10:00:00Z`) });
-const obraz = (width, height) => new Promise(ok => {
-  const c = Object.assign(document.createElement('canvas'), { width, height });
-  c.getContext('2d').fillRect(0, 0, width, height);
-  c.toBlob(ok, 'image/jpeg');
-});
 
 async function testyDnia(ok, Z) {
   ok('data z aparatu, w obu kolejnościach bajtów', [Z.zExif(Z_MIEJSCEM), Z.zExif(BEZ_MIEJSCA)],
@@ -33,6 +26,11 @@ async function testyDnia(ok, Z) {
 }
 
 async function testyZmniejszania(ok, Z) {
+  const link = n => `https://drive.google.com/file/d/${n}/view`, dwa = `${link('abcdefghij1')} ${link('abcdefghij2')}`;
+  ok('linki z arkusza', Z.linkiZdjec(`${dwa}, https://example.com/a.jpg notatka`).map(l => l.numer), ['abcdefghij1', 'abcdefghij2', null]);
+  ok('inne adresy i puste', [Z.linkiZdjec('javascript:alert(1) http://a.pl'), Z.linkiZdjec(undefined)], [[], []]);
+  ok('odjęcie jednego linku', [Z.bezZdjecia(dwa, 'abcdefghij1'), Z.bezZdjecia(link('abcdefghij1'), 'abcdefghij1')],
+    [link('abcdefghij2'), '']);
   const duze = await Z.zmniejsz(await obraz(3000, 1500)), male = await Z.zmniejsz(await obraz(300, 400));
   ok('dłuższy bok ma 2000 pikseli, a małe zdjęcie nie rośnie', [duze.pelne, duze.male, male.male],
     [[3000, 1500], [2000, 1000], [300, 400]]);
@@ -41,27 +39,52 @@ async function testyZmniejszania(ok, Z) {
 }
 
 async function testySkryptu(ok) {
-  const g = await udawanyGoogle(zmyslonyArkusz()), { dysk } = g;
+  const g = await udawanyGoogle(zmyslonyArkusz()), { dysk } = g, linki = () => g.wiersze('Rejestr').map(w => w[11]).filter(Boolean);
   g.przygotuj(); g.doGet(); g.odpowiedzi.push('Ala', ''); g.polaczTelefon();
-  const ala = g.klucz('Ala'), opis = { nazwa: 'a.jpg', typ: 'image/jpeg', rozmiar: 3 };
+  const ala = g.klucz('Ala'), opis = { nazwa: 'a.jpg', typ: 'image/jpeg', rozmiar: 3, rozmiarMalej: 2 };
   const pytaj = (krok, tresc) => g.zapytaj(ala, 'zdjecie', { krok, ...tresc }), foldery = () => [...dysk.pliki.values()]
     .filter(p => p.mimeType === 'application/vnd.google-apps.folder');
-  ok('tylko zdjęcia i tylko do 50 MB', [{ ...opis, typ: 'text/html' }, { ...opis, rozmiar: 6e7 }, { ...opis, rozmiar: 0 }, {}]
+  const wyslij = (adres, ...bajty) => dysk.zTelefonu(adres, { body: new Blob([new Uint8Array(bajty)], { type: 'image/jpeg' }) });
+  ok('tylko zdjęcia i tylko do 100 MB', [{ ...opis, typ: 'text/html' }, { ...opis, rozmiar: 2e8 }, { ...opis, rozmiarMalej: 0 }, {}]
     .map(o => pytaj('miejsce', o).kod), Array(4).fill('ZDJECIE'));
-  ok('zły numer i nieznany krok', [pytaj('sprawdz', { id: '../x' }).kod, pytaj('usun', opis).kod, g.zapytaj('x', 'zdjecie', opis).kod],
-    ['ZDJECIE', 'AKCJA', 'KLUCZ']);
+  ok('zły numer i nieznany krok', [pytaj('gotowe', { id: '../x' }).kod, pytaj('mala', {}).kod, pytaj('usun', opis).kod,
+    g.zapytaj('x', 'zdjecie', opis).kod], ['ZDJECIE', 'ZDJECIE', 'AKCJA', 'KLUCZ']);
   dysk.zgoda = false; const bezZgody = pytaj('miejsce', opis);
   ok('bez zgody mówi, co zrobić', [bezZgody.kod, bezZgody.blad.includes('appsscript.json'), foldery().length], ['DYSK', true, 0]);
-  dysk.zgoda = true; const a = pytaj('miejsce', opis), b = pytaj('miejsce', opis);
-  const sesja = dysk.sesje.get(a.zdjecie.adres);
-  ok('jeden folder na wszystkie zdjęcia', [foldery().map(f => f.name), sesja.parents[0] === foldery()[0].id, a.zdjecie.id !== b.zdjecie.id],
-    [['Filip – zdjęcia'], true, true]);
-  ok('adres dla tej aplikacji i tego pliku', [sesja.name, sesja.mimeType, sesja.dlugosc, sesja.origin, a.zdjecie.origin],
-    ['a.jpg', 'image/jpeg', '3', 'https://kgorski89-ai.github.io', true]);
+  dysk.zgoda = true;
+  const a = pytaj('miejsce', opis).zdjecie, b = pytaj('miejsce', opis).zdjecie, sesja = dysk.sesje.get(a.adres);
+  ok('jeden folder na oryginały, a w nim jeden na mniejsze', [foldery().map(f => f.name), foldery()[1].parents, sesja.parents],
+    [['Filip – zdjęcia', 'Mniejsze (dla aplikacji)'], [foldery()[0].id], [foldery()[0].id]]);
+  ok('adresy dla tej aplikacji i tych plików', [sesja.name, sesja.mimeType, sesja.dlugosc, sesja.origin,
+    dysk.sesje.get(a.adresMalej).dlugosc, new Set([a.id, a.idMalej, b.id, b.idMalej]).size],
+  ['a.jpg', 'image/jpeg', '3', 'https://kgorski89-ai.github.io', '2', 4]);
   ok('klucz do Dysku nie wychodzi ze skryptu', JSON.stringify(a).includes('przepustka'), false);
-  dysk.origin = false; ok('Apps Script nie zna nagłówka Origin', pytaj('miejsce', opis).zdjecie.origin, false); dysk.origin = true;
-  foldery()[0].wKoszu = true; pytaj('miejsce', opis); ok('folder w koszu: powstaje nowy', foldery().length, 2);
-  ok('jeszcze nie dotarło', pytaj('sprawdz', { id: a.zdjecie.id }).zdjecie, null);
+
+  const wpis = g.zapytaj(ala, 'synchronizuj').dane.rejestr.at(-1).id, tenSam = { ...opis, id: a.id, idMalej: a.idMalej, wpis };
+  const stan = tresc => pytaj('gotowe', tresc).zdjecie.stan;
+  await wyslij(a.adres, 1, 2, 200); ok('sam oryginał to jeszcze nie wszystko', [stan(tenSam), linki()], ['brakuje', []]);
+  const c = pytaj('miejsce', tenSam).zdjecie; ok('powtórka: te same numery, wysłanego pliku już nie chce', [c.id, c.adres], [a.id, null]);
+  await wyslij(c.adresMalej, 7, 250);
+  ok('ucięty plik nie dostaje linku', [stan({ ...tenSam, rozmiar: 4 }), linki()], ['uciete', []]);
+  ok('nie ma takiego wpisu', stan({ ...tenSam, wpis: 'nic' }), 'bezWpisu');
+  const link = id => `https://drive.google.com/file/d/${id}/view`;
+  ok('link w arkuszu raz, także po powtórce', [stan(tenSam), stan(tenSam), linki()], ['ok', 'ok', [link(a.id)]]);
+  const drugie = { ...opis, id: b.id, idMalej: b.idMalej, wpis }; await wyslij(b.adres, 1, 2, 3); await wyslij(b.adresMalej, 1, 2);
+  ok('drugie zdjęcie dopisuje się obok', [stan(drugie), linki()], ['ok', [`${link(a.id)} ${link(b.id)}`]]);
+  ok('mniejsza wersja wraca pod numerem oryginału', pytaj('mala', { id: a.id }).zdjecie.tresc, btoa('\x07\xfa'));
+  ok('link wklejony ręcznie nie ma mniejszej wersji', pytaj('mala', { id: 'obcy-plik-123' }).zdjecie.tresc, null);
+
+  const zmiana = (op, tresc) => g.zapytaj(ala, 'synchronizuj', { zmiany: [{ nr: 1, op, zakladka: 'rejestr', id: wpis, ...tresc }] });
+  zmiana('usun'); ok('usunięty wpis: linku nie ma, oryginał zostaje', [linki(), dysk.oryginaly().length], [[], 2]);
+  zmiana('przywroc', { pola: {} }); ok('przywrócony wraca ze zdjęciami', linki(), [`${link(a.id)} ${link(b.id)}`]);
+  foldery()[0].wKoszu = true; pytaj('miejsce', opis); ok('folder w koszu: powstaje nowy', foldery().length, 3);
+
+  const k = g.karty.get('Rejestr'); k.dane.forEach(w => w?.splice(11, 1));
+  const bez = zmiana('dodaj', { id: 'bezkolumny', pola: { data: DZIS, kategoria: 'Objaw', co: 'Kał' } });
+  ok('arkusz bez kolumny „Zdjęcie” działa', [bez.wyniki[0].stan, bez.dane.rejestr.length], ['ok', 11]);
+  ok('a przy zdjęciu mówi, co zrobić', [pytaj('gotowe', drugie).kod, zmiana('zmien', { pole: 'zdjecie', bylo: [''], jest: 'x' })
+    .wyniki[0].stan], ['PRZYGOTUJ', 'blad']);
+  g.przygotuj(); ok('„Przygotuj arkusz” dokłada kolumnę', [k.dane[3][11], stan(drugie)], ['Zdjęcie', 'ok']);
 }
 
 /** Bez wpisanego uprawnienia Apps Script odmówiłby także alertom i mailom, bo lista w appsscript.json zastępuje automatyczną. */
@@ -78,71 +101,7 @@ async function testyZgod(ok) {
   ok('zabezpieczenie strony wpuszcza Dysk', /connect-src [^;]*https:\/\/www\.googleapis\.com[ ;]/.test(strona), true);
 }
 
-async function testyEkranu(ok) {
-  const D = await import('/js/dane.js'), P = await import('/js/polaczenie.js'), Kopia = await import('/js/kopia.js');
-  const { proba } = await import('/js/akcje-zdjec.js'), g = await udawanyGoogle(zmyslonyArkusz()), { dysk } = g;
-  const odczyt = async () => { await P.odRazu(); await doskutku(() => !P.stan.trwa, 'odczyt'); await cz(20); };
-  /** Udaje wybierak Androida: aplikacja otwiera pole, a my wkładamy do niego pliki. */
-  const otworzPole = async sposob => {
-    const prawdziwe = HTMLInputElement.prototype.click;
-    let pole;
-    HTMLInputElement.prototype.click = function klikniecie() { pole = this; };
-    try { await klik(`[data-a=zdjecie][data-id=${sposob}]`); } finally { HTMLInputElement.prototype.click = prawdziwe; }
-    return pole;
-  };
-  const wybierz = async (sposob, ...pliki) => {
-    const dt = new DataTransfer(), pole = await otworzPole(sposob), ile = proba.zdjecia.length;
-    await odczyt(); // powrót z aparatu odczytuje arkusz i rysuje ekran od nowa
-    pliki.forEach(p => dt.items.add(p)); pole.files = dt.files; pole.dispatchEvent(new Event('change', { bubbles: true }));
-    await doskutku(() => proba.zdjecia.length === ile + pliki.length && !proba.trwa, 'zdjęcie'); await cz(20);
-  };
-  const wyslijNaDysk = async () => { await klik('[data-a=wyslij-zdjecia]'); await doskutku(() => !proba.trwa, 'wysyłka'); await cz(20); };
-  const wynik = nr => tekst(qa('[data-wynik]').at(nr)), wpisow = () => g.wiersze('Rejestr').length;
-  g.przygotuj(); g.doGet(); g.odpowiedzi.push('Ala', ''); g.polaczTelefon();
-  g.przerob = o => ({ ...o, wersja: '0.6' });
-  await idz(`#/polacz/${/polacz\/([\w-]+)/.exec(g.maile[0].htmlBody)[1]}`);
-  await doskutku(() => q('#okno').open, 'pytanie o połączenie'); await wyslij(); await odczyt(); await idz('#/ustawienia');
-  const przed = wpisow();
-  const drogi = []; for (const n of ['aparat', 'galeria', 'pliki']) drogi.push(await otworzPole(n));
-  ok('trzy drogi do zdjęcia', drogi.map(p => [p.type, p.accept, p.getAttribute('capture'), p.multiple]),
-    [['file', 'image/*', 'environment', false], ['file', 'image/*', null, true], ['file', 'image/*,application/x-filip', null, true]]);
-  ok('pole jest poza ekranem, więc rysowanie ekranu go nie zgubi', drogi.map(p => p.isConnected), [false, false, false]);
-
-  await wybierz('galeria', plik(Z_MIEJSCEM, '1000207002.jpg'), plik(PUSTY, 'IMG_20270301_1.heic', 'image/heic'));
-  ok('co telefon wie o zdjęciu', [wynik(0).includes('16×8'), wynik(0).includes('Dzień9.03.2027 (z pliku)'),
-    wynik(0).includes('Miejsce w plikujest'), wynik(0).includes('Mniejsza wersja16×8')], [true, true, true, true]);
-  ok('zdjęcie bez podglądu ma dzień i zrozumiały błąd', [wynik(1).includes('1.03.2027 (z nazwy)'), wynik(1).includes('nie da się pokazać')],
-    [true, true]);
-  ok('stary skrypt: mówi, że trzeba nowszego', [tekst('#ekran').includes('Wysyłka na Dysk wymaga nowszego skryptu'),
-    q('[data-a=wyslij-zdjecia]')], [true, null]);
-  await klik('[data-a=male-zdjecie]'); ok('mniejszą wersję można obejrzeć', q('#okno img').src.startsWith('blob:'), true);
-  q('#okno').close(); g.przerob = null; await odczyt();
-
-  await wyslijNaDysk();
-  ok('oryginały na Dysku co do bajtu, bez zmniejszania', dysk.zdjecia().map(z => [z.name, z.typWysylki, z.bajty]),
-    [['1000207002.jpg', 'image/jpeg', [...Z_MIEJSCEM]], ['IMG_20270301_1.heic', 'image/heic', [...PUSTY]]]);
-  ok('widać drogę i link', [/Na Dyskuwprost w [\d,]+ s \(kod 200\)/.test(wynik(0)), qa('#ekran a[href^="https://drive.google.com/"]').length,
-    q('[data-a=wyslij-zdjecia]')], [true, 2, null]);
-
-  dysk.telefon = 'niema'; await wybierz('aparat', plik(BEZ_MIEJSCA, 'b.jpg')); await wyslijNaDysk();
-  ok('plik dotarł bez odpowiedzi: skrypt to potwierdza', [/wprost .*TypeError/.test(wynik(-1)), dysk.zdjecia().length], [true, 3]);
-  dysk.telefon = 'blokada'; await wybierz('pliki', plik(BEZ_MIEJSCA, 'c.jpg')); await wyslijNaDysk();
-  ok('Dysk nie wpuszcza telefonu: plik idzie przez skrypt', [/przez skrypt/.test(wynik(-1)), dysk.zdjecia().at(-1).bajty],
-    [true, [...BEZ_MIEJSCA]]);
-  dysk.telefon = 'ok'; dysk.ucina = true; await wybierz('pliki', plik(BEZ_MIEJSCA, 'd.jpg')); await wyslijNaDysk();
-  ok('ucięty plik to błąd', [tekst('#dymek span'), proba.zdjecia.at(-1).dysk], ['Na Dysk nie dotarł cały plik.', undefined]);
-  dysk.ucina = false; g.siec = false; await wyslijNaDysk(); ok('bez internetu', tekst('#ekran').includes('Arkusz nie odpowiada.'), true);
-  g.siec = true; await wyslijNaDysk();
-  ok('ponowna wysyłka się udaje i kasuje błąd', [Boolean(proba.zdjecia.at(-1).dysk), proba.blad], [true, '']);
-
-  const raport = Kopia.raport(P.stan, proba).split('\n').filter(w => w.startsWith('Zdjęcie ('));
-  ok('raport ma każde zdjęcie, bez adresu na Dysku', [raport.length, /galeria\): Plik: 1000207002\.jpg, image\/jpeg.*wprost/.test(raport[0]),
-    raport.join().includes('drive.google')], [5, true, false]);
-  ok('próba niczego nie zapisuje w arkuszu', [wpisow(), D.S.kolejka.length], [przed, 0]);
-  await P.rozlacz(); await idz('#/');
-}
-
 export default async function testy() {
   const { ok } = wyniki('zdjęcia'), Z = await import('/js/zdjecia.js');
-  await testyDnia(ok, Z); await testyZmniejszania(ok, Z); await testySkryptu(ok); await testyZgod(ok); await testyEkranu(ok);
+  await testyDnia(ok, Z); await testyZmniejszania(ok, Z); await testySkryptu(ok); await testyZgod(ok);
 }

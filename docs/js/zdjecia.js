@@ -46,11 +46,16 @@ export function dzienZdjecia(bajty, nazwa, dzis) {
     : { dzien: null, skad: null }) };
 }
 
+/** Linki z komórki „Zdjęcie”. Numer pliku na Dysku jest null, gdy ktoś wkleił inny adres. */
+export const linkiZdjec = tekst => (String(tekst ?? '').match(/https:\/\/[^\s,;]+/g) ?? [])
+  .map(adres => ({ adres, numer: /(?:\/d\/|[?&]id=)([\w-]{10,})/.exec(adres)?.[1] ?? null }));
+export const bezZdjecia = (tekst, numer) => linkiZdjec(tekst).filter(l => l.numer !== numer).map(l => l.adres).join(' ');
+
 /** Mniejsza wersja do oglądania. Przerysowanie usuwa z niej też dane ukryte w pliku, na przykład miejsce. */
-export async function zmniejsz(plik) {
+export async function zmniejsz(plik, bok = ZDJECIA.bok) {
   const obraz = await createImageBitmap(plik), pelne = [obraz.width, obraz.height];
   try {
-    const skala = Math.min(1, ZDJECIA.bok / Math.max(...pelne)), [width, height] = pelne.map(x => Math.max(1, Math.round(x * skala)));
+    const skala = Math.min(1, bok / Math.max(...pelne)), [width, height] = pelne.map(x => Math.max(1, Math.round(x * skala)));
     const plotno = Object.assign(document.createElement('canvas'), { width, height }), p = plotno.getContext('2d');
     p.imageSmoothingQuality = 'high';
     p.drawImage(obraz, 0, 0, width, height);

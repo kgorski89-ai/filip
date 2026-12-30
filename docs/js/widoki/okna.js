@@ -2,17 +2,19 @@
 import { html, ik } from '../html.js';
 import { CARTROPHEN, LOAD, OBJAWY, OSTRZEZENIA, SZCZEPIENIA } from '../config.js';
 import { dataKrotka, dodajDni, jestDniem, numerDawki, osobaWpisu, preparaty } from '../logika.js';
+import { polaZdjec } from './zdjecia.js';
 
-export const gora = tytul => html`<div class="okno-gora"><h2 id="tytul-okna">${tytul}</h2>
+export const gora = (tytul, id = 'tytul-okna') => html`<div class="okno-gora"><h2 id="${id}">${tytul}</h2>
   <button type="button" class="okragly" data-zamknij aria-label="Zamknij">${ik('krzyzyk')}</button></div>`;
 export const dol = (tekst = 'Zapisz') => html`<p class="blad" data-blad role="alert"></p><button class="guzik szeroki">${tekst}</button>`;
 const zaznacz = tak => ({ __html: tak ? 'checked' : '' });
 export const pigulka = (typ, nazwa, wartosc, opis, tak) => html`<label class="pigulka"><input type="${typ}" name="${nazwa}"
   value="${wartosc}" ${zaznacz(tak)}><span>${opis}</span></label>`;
 
+export const wyborDnia = (dzis, data) => (data === dzis ? 'dzis' : data === dodajDni(dzis, -1) ? 'wczoraj' : 'inny');
 /** Dziś, wczoraj albo dzień z kalendarza. */
 export function polaDnia(dzis, data = dzis, napis = 'Kiedy') {
-  const wczoraj = dodajDni(dzis, -1), wybor = data === dzis ? 'dzis' : data === wczoraj ? 'wczoraj' : 'inny';
+  const wybor = wyborDnia(dzis, data);
   return html`<div class="pole" role="radiogroup" aria-label="${napis}">${napis}<div
     class="pigulki">${pigulka('radio', 'kiedy', 'dzis', 'Dziś', wybor === 'dzis')}
       ${pigulka('radio', 'kiedy', 'wczoraj', 'Wczoraj', wybor === 'wczoraj')}${pigulka('radio', 'kiedy', 'inny', 'Inny dzień',
@@ -52,7 +54,7 @@ export function oknoObjawu(dzis, nazwa) {
       class="pigulki">${szczegoly.map(s => pigulka('checkbox', 'szczegol', s, s))}</div></div>`
     : html`<label class="pole">Co się dzieje<input name="opis" autocomplete="off"></label>`}
     <p class="ostrzezenie" data-ostrzezenie role="alert" hidden></p>
-    ${notatka('szczegoly')}${polaDnia(dzis)}${przyblizona()}${dol()}</form>`;
+    ${polaZdjec()}${notatka('szczegoly')}${polaDnia(dzis)}${przyblizona()}${dol()}</form>`;
 }
 export const ostrzezenieObjawu = wybrane => wybrane.map(s => OSTRZEZENIA[s]).filter(Boolean).join(' ');
 
@@ -77,13 +79,13 @@ const opisWpisu = w => [...new Set([w.kategoria, w.rodzaj, osobaWpisu(w) ? `doda
   .join(' · ');
 
 /** Poprawianie wpisu. Przy szczepieniu dzień musi być dokładny, więc nie ma „Dziś” ani daty przybliżonej. */
-export function oknoWpisu(dane, dzis, zakladka, w) {
+export function oknoWpisu(dane, dzis, zakladka, w, zdjecia) {
   const waga = zakladka === 'waga', szczepienie = SZCZEPIENIA.includes(w.rodzaj);
   return html`<form novalidate data-form="wpis" data-zakladka="${zakladka}" data-id="${w.id}">${gora('Zmień wpis')}
     <p class="cicho">${opisWpisu(w)}</p>
     ${szczepienie ? html`<label class="pole">Dokładny dzień<input type="date" name="data" max="${dzis}" value="${w.data}"></label>`
       : polaDnia(dzis, w.data)}
-    ${waga ? polaWagi(w.kg) : polaTresci(dane, w)}
+    ${waga ? polaWagi(w.kg) : polaTresci(dane, w)}${w.kategoria === 'Objaw' && polaZdjec(w, zdjecia)}
     ${!waga && w.kategoria !== 'Objaw' && pole('placowka', 'Placówka, osoba', w.placowka)}
     ${notatka(waga ? 'uwagi' : 'szczegoly', waga ? w.uwagi : w.szczegoly)}
     ${!waga && !szczepienie && (osobaWpisu(w) ? przyblizona(w.sprawdz) : przelacznik('sprawdz', w.sprawdz, 'Do sprawdzenia'))}${dol()}
@@ -95,13 +97,23 @@ export const oknoDnia = (dzis, wpisy) => html`<form novalidate data-form="dzien"
   data-id="${wpisy.map(w => w.id).join(' ')}">${gora('Zmień dzień')}
   <p class="cicho">${wpisy.map(w => w.co).join(', ')}</p>${polaDnia(dzis, wpisy[0].data)}${przyblizona(wpisy[0].sprawdz)}${dol()}</form>`;
 
+/** Duże zdjęcie, na przykład do pokazania lekarzowi. „link” prowadzi do oryginału na Dysku. */
+export const oknoZdjecia = ({ w, adres, link, czeka }) => html`${gora(w ? w.co : 'Wybrane zdjęcie', 'tytul-podgladu')}
+  ${w && html`<p class="podpis">${dataKrotka(w.data)}</p>`}
+  ${adres ? html`<img class="zdjecie" src="${adres}" alt="${w ? `Zdjęcie: ${w.co}` : 'Wybrane zdjęcie'}">`
+    : html`<p>Tego zdjęcia nie ma jeszcze w telefonie. Pobierze się samo, gdy będzie internet.</p>`}
+  ${link && html`<div class="akcje"><a class="guzik cichy szeroki" href="${link}" target="_blank"
+    rel="noopener">Oryginał na Dysku</a></div>`}
+  ${czeka && html`<p class="podpis">Oryginał czeka na wysłanie na Dysk. Wyśle się sam, gdy aplikacja jest otwarta.</p>`}`;
+
 export const oknoPytania = (tytul, tresc, tak, nie = 'Nie zapisuj') => html`<form novalidate
   data-form="pytanie">${gora(tytul)}<p>${tresc}</p>
   <div class="akcje pionowo"><button class="guzik szeroki">${tak}</button>
     <button type="button" class="guzik cichy szeroki" data-zamknij>${nie}</button></div></form>`;
 
 const POLA = { data: 'dzień', co: 'co', szczegoly: 'notatka', sprawdz: 'do sprawdzenia', kg: 'waga', uwagi: 'notatka',
-  placowka: 'placówka', nazwa: 'nazwa', ilosc: 'ilość', od: 'pierwszy dzień', do: 'ostatni dzień', godzina: 'godzina', osoba: 'osoba' };
+  placowka: 'placówka', zdjecie: 'zdjęcie', nazwa: 'nazwa', ilosc: 'ilość',
+  od: 'pierwszy dzień', do: 'ostatni dzień', godzina: 'godzina', osoba: 'osoba' };
 export function oknoKonfliktu(k) {
   const pokaz = v => (v === '' || v == null ? 'puste' : ['data', 'od', 'do'].includes(k.pole) ? dataKrotka(v) : String(v)),
     naglowek = `${k.opis} ${k.data && dataKrotka(k.data)}`;

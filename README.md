@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.7.0 (etap 5 i próba do etapu 6). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.8.0 (etap 6, ostatni). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -27,7 +27,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
 2. **Najpierw nazwa.** Kliknij „Projekt bez nazwy” u góry, wpisz `Filip` i zatwierdź. Google zapamiętuje pierwszą nazwę, dlatego zrób to przed udzieleniem zgody.
 3. Usuń wszystko, co jest w edytorze.
 4. Otwórz w Notatniku plik `google/Kod.gs`. Naciśnij Ctrl+A, potem Ctrl+C.
-5. Wróć do edytora, naciśnij Ctrl+V, a potem Ctrl+S. Wklej też listę uprawnień: kroki 1–4 z części „Tylko przy przejściu na skrypt 0.7”.
+5. Wróć do edytora, naciśnij Ctrl+V, a potem Ctrl+S. Wklej też listę uprawnień: kroki 1–4 z części „Lista uprawnień” na końcu tej instrukcji.
 6. Wróć do karty z arkuszem i odśwież ją (F5). Po kilku sekundach w menu u góry pojawi się **Filip**.
 7. Wybierz **Filip → 1. Przygotuj arkusz**. Google poprosi o zgodę:
    - wybierz swoje konto,
@@ -35,7 +35,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
    - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu), adres e-mail (dokąd go wysłać), łączenie się z usługą zewnętrzną i działanie pod Twoją nieobecność (alerty) oraz pliki na Dysku używane z tą aplikacją (zdjęcia).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
-Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze i Wadze, kolumna **Zdjęcie** w Rejestrze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
 
 ### Krok 3. Połączenie z telefonem
 
@@ -106,20 +106,17 @@ Gdy alert nie przyszedł, sprawdź po kolei:
    - **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód,
    - **jest starsza godzina** – skrypt nie zadziałał. Wyślij Claude'owi raport.
 
-### Próba zdjęć
+### Zdjęcia przy objawach
 
-To próba przed zdjęciami przy objawach. Do dziennika i arkusza nic się nie zapisze. Najpierw zaktualizuj skrypt (niżej, „przejście na skrypt 0.7”).
+- **Objaw → Zrób zdjęcie** albo **Wybierz z galerii**. Samo zdjęcie wystarczy, żeby zapisać objaw. Możesz dodać kilka.
+- **Dzień wpisu ustawia się ze zdjęcia**, na przykład na wczoraj. Dzień, który wybierzesz ręcznie, zostaje. Gdy zdjęcie nie ma daty, aplikacja poprosi o wybranie dnia.
+- **Do starszego objawu** też dodasz zdjęcie: **Dziennik → Objawy**, dotknij wpisu, dodaj zdjęcie i zapisz. Dzień wpisu się nie zmieni.
+- **Dotknij miniatury w Dzienniku**, żeby zobaczyć duże zdjęcie. Powiększysz je dwoma palcami, także bez internetu.
+- **Oryginał na Dysku** otwiera zdjęcie w pełnej jakości. Są w nim także dane z aparatu, na przykład miejsce, jeśli aparat je zapisuje. W wersji w aplikacji ich nie ma.
+- **Zdjęcie wysyła się, gdy aplikacja jest otwarta.** Do tego czasu przy wpisie jest napis „zdjęcie czeka na wysłanie”, a oryginał jest w telefonie. Nie usuwaj wtedy aplikacji ani danych przeglądarki.
+- **Usunięcie wpisu nie usuwa zdjęcia z Dysku.** Zbędne usuń ręcznie w folderze **Filip – zdjęcia**. Samego folderu i podfolderu **Mniejsze (dla aplikacji)** nie usuwaj.
 
-1. Otwórz **Ustawienia → Próba zdjęć** i dotknij **Zrób zdjęcie**. Zrób dowolne zdjęcie i zatwierdź je.
-2. Dotknij **Wybierz z galerii** i wybierz zdjęcie zrobione aparatem wczoraj albo wcześniej.
-3. Dotknij **Wybierz z plików** i wybierz **to samo** zdjęcie co w kroku 2. Zwykle jest w folderze DCIM → Camera.
-4. Przy jednym ze zdjęć dotknij **Pokaż mniejszą wersję**, powiększ je dwoma palcami i oceń, czy szczegóły są wyraźne.
-5. Dotknij **Wyślij na Dysk** i poczekaj, aż przy zdjęciach pojawi się „Na Dysku”. Potem **Oryginał na Dysku** powinien otworzyć zdjęcie.
-6. Na dole Ustawień dotknij **Skopiuj raport** i wklej go w rozmowie z Claude'em. Są w nim nazwy, rozmiary i dni zdjęć, ale nie same zdjęcia.
-
-Zdjęcia z próby są na Dysku w folderze **Filip – zdjęcia**. Możesz je potem usunąć, ale folder zostaw.
-
-Zrób wszystko bez zamykania aplikacji, bo po zamknięciu wyniki znikają. Gdy aplikacja sama otworzy się od nowa po zrobieniu zdjęcia, napisz o tym Claude'owi.
+Druga osoba widzi w aplikacji te same zdjęcia. Oryginał otworzy dopiero, gdy na Dysku udostępnisz jej folder **Filip – zdjęcia**.
 
 ### Plan dnia
 
@@ -132,16 +129,17 @@ Zrób wszystko bez zamykania aplikacji, bo po zamknięciu wyniki znikają. Gdy a
 ## Co dzieje się w arkuszu
 
 - Aplikacja dopisuje wpisy do Rejestru, Wagi, Planu dziennego i Alertów. Kto dodał, widać w kolumnie „Skąd wpis”.
+- W kolumnie **Zdjęcie** w Rejestrze są linki do oryginałów. Gdy skasujesz tam link, zdjęcie zniknie z wpisu, a plik zostanie na Dysku.
 - Zakładki **Krew**, **Mocz**, **Kał** i **Ankieta LOAD** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
 - Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.
 - **Odrobaczanie i badanie kału** wypadają na zmianę co 3 miesiące. Liczy się to, co było ostatnio. Wyniku badania aplikacja nie ocenia.
-- Nie zmieniaj nazw zakładek i kolumn i nie usuwaj kolumny ID. Jeśli zniknie, wybierz ponownie **Filip → 1. Przygotuj arkusz**.
+- Nie zmieniaj nazw zakładek i kolumn i nie usuwaj kolumn ID i Zdjęcie. Jeśli któraś zniknie, wybierz ponownie **Filip → 1. Przygotuj arkusz**.
 
 ## Kopia danych
 
-**Ustawienia → Zapisz kopię** zapisuje plik `filip-kopia-…json`. Są w nim dane z arkusza, bez klucza dostępu. **Odtwórz z kopii** dopisuje tylko brakujące wpisy i niczego nie nadpisuje.
+**Ustawienia → Zapisz kopię** zapisuje plik `filip-kopia-…json`. Są w nim dane z arkusza i linki do zdjęć, bez samych zdjęć i bez klucza dostępu. **Odtwórz z kopii** dopisuje tylko brakujące wpisy i niczego nie nadpisuje.
 
 ## Aktualizacja skryptu
 
@@ -153,7 +151,9 @@ Tylko gdy Claude o to poprosi:
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
 
-**Tylko przy przejściu na skrypt 0.7:** między krokiem 1 a 2 wklej jeszcze jeden plik, z listą uprawnień.
+**Przy przejściu z 0.7 na 0.8** wystarczą kroki 1–3. W Rejestrze pojawi się na końcu kolumna **Zdjęcie**. Google nie powinien prosić o nowe zgody.
+
+**Lista uprawnień (tylko przy instalacji i przy przejściu ze skryptu starszego niż 0.7):** między krokiem 1 a 2 wklej jeszcze jeden plik.
 
 1. W edytorze Apps Script kliknij po lewej koło zębate (**Ustawienia projektu**) i zaznacz pole, w którego opisie jest `appsscript.json`.
 2. Wróć po lewej do **Edytora** (ikona `< >`). Na liście plików jest teraz `appsscript.json`. Kliknij go.
@@ -169,8 +169,6 @@ To bezpieczne: skrypt widzi na Dysku tylko te pliki, które sam założy. Innych
 2. Na jednym telefonie wejdź w **Karta → Alerty**. Są tam godziny karmienia z Planu dnia. Dotknij każdej i zaznacz, kto dostaje alert. Bez osoby alert nie przyjdzie.
 3. Dodaj spacery przyciskiem **Dodaj porę**.
 4. Alerty włączone w czasie próby działają dalej. Próbny o 16.00 już nie przychodzi.
-
-Google nie powinien prosić o nowe zgody.
 
 **Tylko przy przejściu ze skryptu starszego niż 0.5:** w kroku 2 Google poprosi o dwie nowe zgody. Zaznacz wszystkie.
 

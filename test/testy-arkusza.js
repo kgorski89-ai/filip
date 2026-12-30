@@ -15,8 +15,9 @@ export default async function testy() {
     [['Od', 'Do', 'Pora', 'Rodzaj', 'Nazwa', 'Ilość', 'Uwagi', 'Skąd wpis', 'ID'], [9], 4]);
   ok('pusta zakładka na pytania ankiety', [K('Ankieta LOAD').dane[3], K('Ankieta LOAD').getLastRow()],
     [['Nr', 'Część', 'Pytanie', '0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'], 4]);
-  ok('filtr obejmuje ID i zachowuje kryteria', [K('Rejestr').filtr.getRange().getLastColumn(), K('Rejestr').filtr.kryteria],
-    [11, { 2: 'kryterium' }]);
+  ok('kolumna „Zdjęcie” na końcu, widoczna', [K('Rejestr').dane[3][11], K('Waga').dane[3].length], ['Zdjęcie', 6]);
+  ok('filtr obejmuje ID i zdjęcie, i zachowuje kryteria', [K('Rejestr').filtr.getRange().getLastColumn(), K('Rejestr').filtr.kryteria],
+    [12, { 2: 'kryterium' }]);
   ok('nowe rodzaje', K('Instrukcja').dane.slice(3).map(x => x[1]), ['Szczepienie: wścieklizna', 'Pazury', 'Groomer', 'Gruczoły']);
   ok('nowe terminy mają formuły', K('Terminy').dane.slice(15, 17).map(x => [x[0], x[2], x[3], Boolean(x[4]), Boolean(x[6])]),
     [['Groomer', 4, '', true, true], ['Gruczoły', '', '', true, true]]);

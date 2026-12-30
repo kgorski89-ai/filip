@@ -1,7 +1,7 @@
 // Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
 // Formuły nie liczą się naprawdę. Są po to, żeby sprawdzić, czy skrypt ich nie kasuje i czy je naprawia.
 import { hmac256, sha256 } from '/test/skroty.js';
-import { udawanyDysk, zBase64 } from '/test/udawany-dysk.js';
+import { udawanyDysk } from '/test/udawany-dysk.js';
 const bajty = b => Array.from(b, x => (x > 127 ? x - 256 : x)); // Google oddaje bajty od -128 do 127
 const formula = v => typeof v === 'string' && /^(=|R1C1=|#ADR)/.test(v);
 /** Zwykła wartość albo { v, widac, u }: liczba z formatem („6,00”) lub napis z linkiem. */
@@ -45,6 +45,7 @@ class Zakres {
   getNumberFormat() { return ''; }
   setNumberFormat() { return this; }
   setFontWeight() { return this; }
+  setWrapStrategy(s) { if (s !== 'CLIP') throw new Error('Zły sposób zawijania'); return this; }
   getRow() { return this.w; } getColumn() { return this.k; } getLastColumn() { return this.k + this.szer - 1; }
   createFilter() {
     if (this.a.filtr) throw new Error('Filtr już jest');
@@ -74,6 +75,7 @@ class Karta {
     if (this.dane[nr - 1]) this.dane[nr - 1] = this.dane[nr - 1].map(v => (typeof v === 'string' && v.includes('R[-1]') ? '#ADR!' : v));
   }
   hideColumns(k) { this.ukryte.push(k); }
+  showColumns(k) { this.ukryte = this.ukryte.filter(x => x !== k); }
   setFrozenRows() {}
   getFilter() { return this.filtr; }
 }
@@ -99,7 +101,8 @@ export async function udawanyGoogle(tresc) {
   const f = uruchom({
     PropertiesService: { getScriptProperties: () =>
       ({ getProperty: k => wl.get(k) ?? null, setProperty: (k, v) => wl.set(k, String(v)) }) },
-    SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {} },
+    SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {},
+      WrapStrategy: { CLIP: 'CLIP' } },
     LockService: { getScriptLock: () => ({ waitLock() { if (blokada) throw new Error('Blokada'); blokada = true; },
       releaseLock() { blokada = false; } }) },
     Utilities: {
@@ -107,7 +110,7 @@ export async function udawanyGoogle(tresc) {
         ? godzinaWarszawy.format(dt).replace(':', '.') : dzienWarszawy.format(dt)),
         DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (_, t) => bajty(sha256(t)),
       computeHmacSha256Signature: (t, klucz) => bajty(hmac256(t, klucz)),
-      base64Decode: t => bajty(zBase64(t)),
+      base64Encode: b => btoa(String.fromCharCode(...b.map(x => x & 255))),
       base64EncodeWebSafe: t => btoa(typeof t === 'string' ? t : String.fromCharCode(...t.map(x => {
         if (!Number.isInteger(x) || x < -128 || x > 127) throw new Error('To nie jest bajt');
         return x & 255; }))).replace(/\+/g, '-').replace(/\//g, '_'),

@@ -3,7 +3,8 @@ import { S, dane, dzis } from './dane.js';
 import { ALERTY, WERSJA } from './config.js';
 import { minuty } from './alerty.js';
 import { jestDniem } from './logika.js';
-import { raportZdjec } from './widoki/proba-zdjec.js';
+import { Z } from './pamiec-zdjec.js';
+import { doWyslania, wysylka } from './wysylka-zdjec.js';
 
 const ZAKLADKI = ['rejestr', 'waga', 'plan', 'alerty'];
 export const nazwaPliku = () => `filip-kopia-${dzis()}.json`;
@@ -41,7 +42,7 @@ export function brakujace(tresc) {
 }
 
 /** Dane do zgłoszenia błędu. Bez klucza, adresów i treści wpisów. */
-export function raport(stan, proba = { zdjecia: [] }) {
+export function raport(stan) {
   const { rejestr, waga, terminy, plan, alerty, wyniki, ankieta } = S.serwer, { alert, alertTu } = S.set;
   return [`Filip ${WERSJA}, skrypt ${S.set.skrypt ?? 'brak'}`, `Połączenie: ${S.set.url ? 'tak' : 'nie'}, błąd: ${stan.blad ?? 'brak'}`,
     `Ostatni odczyt: ${S.set.kiedy ? new Date(S.set.kiedy).toLocaleString('pl-PL') : 'nigdy'}`,
@@ -52,5 +53,6 @@ export function raport(stan, proba = { zdjecia: [] }) {
     `Alerty: ${alert?.adres ? alert.adres === alertTu ? 'tu' : 'inne urządzenie' : 'nie'}, zgoda ${globalThis.Notification?.permission}, `
       + `wysyłka ${alert?.ostatni ? `${alert.ostatni.kod}, ${new Date(alert.ostatni.kiedy).toLocaleString('pl-PL')}` : 'nie było'}`,
     `Kolejka ${S.kolejka.length} (${S.kolejka.map(z => `${z.op}/${z.prob}`).join(', ') || 'pusta'}), konflikty ${S.konflikty.length}`,
-    ...raportZdjec(proba), `Internet: ${navigator.onLine ? 'tak' : 'nie'}, ekran ${innerWidth}×${innerHeight}`, navigator.userAgent].join('\n');
+    `Zdjęcia: czeka ${doWyslania().length}, w telefonie ${Z.mini.size}, błąd: ${wysylka.blad ?? 'brak'}`,
+    `Internet: ${navigator.onLine ? 'tak' : 'nie'}, ekran ${innerWidth}×${innerHeight}`, navigator.userAgent].join('\n');
 }

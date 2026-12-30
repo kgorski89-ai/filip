@@ -3,14 +3,16 @@ import { KAFELKI, SZCZEPIENIA, WAGA } from './config.js';
 import { dane, dodaj, dzis, usun, wpis, zmien } from './dane.js';
 import { Blad, dzienZ, notatkaZ, tekst } from './formularze.js';
 import { jestDniem, kg, liczbaZTekstu, nowyWpis, numerDawki, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
+import { dolaczZdjecia, noweOknoZdjec, wybraneZdjecia } from './akcje-zdjec.js';
 import { otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
+import { zdjeciaWpisu } from './pamiec-zdjec.js';
 import { oknoDnia, oknoGroomera, oknoObjawu, oknoSzczepienia, oknoWagi, oknoWpisu } from './widoki/okna.js';
 
 export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
 
 // ───────── Zapis z dymkiem ─────────
 
-/** „poCofnieciu” może oddać własne zdanie do dymka. */
+/** „poCofnieciu” może oddać własne zdanie do dymka. Zwraca ID nowych wpisów. */
 export function zapisz(zakladka, wpisy, opis, poCofnieciu) {
   const { id, gotowe } = dodaj(zakladka, ...wpisy);
   gotowe.catch(brakMiejsca);
@@ -20,11 +22,14 @@ export function zapisz(zakladka, wpisy, opis, poCofnieciu) {
     id.forEach(i => usun(zakladka, i));
     pokazDymek(poCofnieciu?.() ?? 'Cofnięto.');
   }]);
+  return id;
 }
 
 function poprawiaj(zakladka, ...id) {
   const wpisy = id.map(i => wpis(zakladka, i)).filter(Boolean);
-  if (wpisy.length > 1) otworz(oknoDnia(dzis(), wpisy)); else if (wpisy.length) otworz(oknoWpisu(dane(), dzis(), zakladka, wpisy[0]));
+  noweOknoZdjec(false);
+  if (wpisy.length > 1) otworz(oknoDnia(dzis(), wpisy));
+  else if (wpisy.length) otworz(oknoWpisu(dane(), dzis(), zakladka, wpisy[0], zdjeciaWpisu(wpisy[0])));
 }
 
 /** Pyta przed zapisem, gdy któryś z rodzajów był niedawno. */
@@ -69,7 +74,7 @@ export function dotknijRodzaju(rodzaj) {
   const k = KAFELKI.find(x => x.rodzaje.includes(rodzaj));
   if (k?.okno) otworz(OKNA[k.okno](rodzaj)); else if (!podwojneDotkniecie(rodzaj)) zapiszRodzaj(rodzaj);
 }
-export const wybierzObjaw = nazwa => otworz(oknoObjawu(dzis(), nazwa));
+export function wybierzObjaw(nazwa) { noweOknoZdjec(true); otworz(oknoObjawu(dzis(), nazwa)); }
 
 // ───────── Formularze ─────────
 
@@ -115,10 +120,13 @@ export const FORMULARZE_WPISOW = {
     zapisz('waga', [w], `waga ${kg(w.kg)}`);
   },
   objaw(f, { nazwa }) {
-    const szczegoly = f.getAll('szczegol'), opis = tekst(f.get('opis')), notatka = notatkaZ(f, 'szczegoly'), data = dzienZ(f);
-    if (nazwa === 'Inne' && !opis) throw new Blad('Napisz krótko, co się dzieje.');
-    const co = nazwa === 'Inne' ? opis : szczegoly.length ? `${nazwa}: ${szczegoly.join(', ')}` : nazwa;
-    zapisz('rejestr', [{ data, kategoria: 'Objaw', rodzaj: '', co, szczegoly: notatka, sprawdz: f.get('sprawdz') ? 'tak' : '' }], co);
+    const zdjecia = wybraneZdjecia(), szczegoly = f.getAll('szczegol'), opis = tekst(f.get('opis')), notatka = notatkaZ(f, 'szczegoly');
+    const data = dzienZ(f);
+    if (nazwa === 'Inne' && !opis && !zdjecia.length) throw new Blad('Napisz krótko, co się dzieje, albo dodaj zdjęcie.');
+    const co = nazwa === 'Inne' ? opis || nazwa : szczegoly.length ? `${nazwa}: ${szczegoly.join(', ')}` : nazwa;
+    const w = { data, kategoria: 'Objaw', rodzaj: '', co, szczegoly: notatka, sprawdz: f.get('sprawdz') ? 'tak' : '' };
+    const [id] = zapisz('rejestr', [w], co);
+    dolaczZdjecia(id, zdjecia);
   },
   async szczepienie(f) {
     const rodzaje = f.getAll('rodzaj'), nazwa = tekst(f.get('nazwa')), seria = tekst(f.get('seria'));
@@ -129,7 +137,7 @@ export const FORMULARZE_WPISOW = {
     zapisz('rejestr', wpisy, rodzaje.map(r => r.toLowerCase().replace('szczepienie: ', '')).join(', '));
   },
   wpis(f, { zakladka, id }) {
-    const w = wpis(zakladka, id), nowe = { data: poprawionyDzien(f, w) };
+    const w = wpis(zakladka, id), zdjecia = wybraneZdjecia(), nowe = { data: poprawionyDzien(f, w) };
     if (zakladka === 'waga') Object.assign(nowe, { kg: wagaZ(f), uwagi: notatkaZ(f, 'uwagi') });
     else {
       nowe.co = f.has('seria') ? poprawionyNumer(f, w) : poprawionyTekst(f, w, 'co');
@@ -139,7 +147,7 @@ export const FORMULARZE_WPISOW = {
       // W arkuszu może tu być coś więcej niż „tak”, więc zaznaczonego pola nie nadpisujemy.
       if (!SZCZEPIENIA.includes(w.rodzaj)) nowe.sprawdz = f.get('sprawdz') ? w.sprawdz || 'tak' : '';
     }
-    popraw(zakladka, [w], nowe);
+    popraw(zakladka, [w], nowe, zdjecia);
   },
   dzien(f, { id }) {
     popraw('rejestr', id.split(' ').map(i => wpis('rejestr', i)).filter(Boolean),
@@ -154,10 +162,13 @@ export function zmienZCofnieciem(zakladka, w, nowe) {
   return () => zmien(zakladka, w.id, stare);
 }
 
-export function popraw(zakladka, wpisy, nowe) {
+export function popraw(zakladka, wpisy, nowe, zdjecia = []) {
   const cofnij = wpisy.map(w => zmienZCofnieciem(zakladka, w, nowe));
+  if (zdjecia.length) cofnij.push(dolaczZdjecia(wpisy[0].id, zdjecia));
   zamknij();
-  pokazDymek('Zmieniono.', ['Cofnij', () => { cofnij.forEach(f => f()); pokazDymek('Cofnięto.'); }]);
+  pokazDymek(zdjecia.length ? 'Zapisano ze zdjęciem.' : 'Zmieniono.', ['Cofnij', () => {
+    cofnij.forEach(f => f()); pokazDymek('Cofnięto.');
+  }]);
 }
 
 export function usunWpis(zakladka, id) {

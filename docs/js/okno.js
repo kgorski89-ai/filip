@@ -2,7 +2,7 @@
 import { html, wstaw } from './html.js';
 import { oknoPytania } from './widoki/okna.js';
 
-const okno = document.querySelector('#okno'), dymek = document.querySelector('#dymek');
+const okno = document.querySelector('#okno'), podglad = document.querySelector('#podglad'), dymek = document.querySelector('#dymek');
 let odpowiedz = null, zegar, przyciski = [];
 
 export function otworz(tresc) {
@@ -11,7 +11,19 @@ export function otworz(tresc) {
   if (!okno.open) okno.showModal();
   okno.scrollTop = 0;
 }
-export const zamknij = () => { if (okno.open) okno.close(); };
+export const zamknij = () => [podglad, okno].forEach(o => { if (o.open) o.close(); });
+
+let poPodgladzie = null;
+/** Duże zdjęcie nad ekranem albo nad oknem, w którym ktoś właśnie wypełnia wpis. „potem” zwalnia pamięć po zamknięciu. */
+export function pokazObraz(tresc, potem) {
+  poPodgladzie?.();
+  poPodgladzie = potem;
+  wstaw(podglad, tresc);
+  if (!podglad.open) podglad.showModal();
+  podglad.scrollTop = 0;
+}
+podglad.addEventListener('close', () => { if (podglad.open) return; poPodgladzie?.(); poPodgladzie = null; wstaw(podglad, ''); });
+podglad.addEventListener('click', e => { if (e.target === podglad || e.target.closest('[data-zamknij]')) podglad.close(); });
 
 /** Pytanie „tak” albo „nie”. Zamknięcie okna to „nie”. */
 export function zapytaj(...tresc) {
