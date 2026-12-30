@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.8)
+ * FILIP – część w Arkuszu Google (wersja 0.9)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -9,11 +9,12 @@
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
+ * Co pół godziny sprawdza, czy telefon może dostać alert, a gdy nie może, wysyła o tym maila.
  * Zdjęcia objawów zapisuje w swoim folderze na Dysku, a link w kolumnie „Zdjęcie”. Dostęp ma tylko do plików, które sam tam
  * założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.8';
+const WERSJA = '0.9';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa. */
@@ -40,9 +41,10 @@ const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /**
  * Alert wychodzi w ciągu „okno” minut od swojej pory. „coIle” to minuty między sprawdzeniami godziny, a „waznosc” to sekundy,
- * przez które Google czeka na telefon bez internetu. Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
+ * przez które Google czeka na telefon bez internetu. „adres” to minuty między sprawdzeniami, czy telefon ma jeszcze adres.
+ * Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
  */
-const ALERT = { okno: 30, coIle: 5, waznosc: 3600, nieobecnosc: 'nieobecność' };
+const ALERT = { okno: 30, coIle: 5, waznosc: 3600, adres: 30, nieobecnosc: 'nieobecność' };
 /** Folder z oryginałami i podfolder z wersjami do oglądania w telefonie. „maks” to rozmiar w bajtach, powyżej którego to nie zdjęcie. */
 const ZDJECIA = { folder: 'Filip – zdjęcia', mniejsze: 'Mniejsze (dla aplikacji)', maks: 100 * 1024 * 1024 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
@@ -92,7 +94,7 @@ function przygotuj() {
   if (noweAlerty) karmieniaZPlanu_(s);
   dopiszRodzaje_(s);
   dopiszTerminy_(s);
-  kluczAlertow_();
+  klucz_('kluczAlertow');
   zegarAlertow_();
   ui.alert('Gotowe', 'Arkusz jest przygotowany. Kopia sprzed zmian to plik „' + kopia + '” na Twoim Dysku. Dalej prowadzi README.',
     ui.ButtonSet.OK);
@@ -654,22 +656,69 @@ function minuty_(godzina) {
   return g && Number(g[1]) < 24 && Number(g[2]) < 60 ? Number(g[1]) * 60 + Number(g[2]) : null;
 }
 
-/** Uruchamia ją zegar. Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „okno”. */
+/** Osoby, przy których w tym polu coś jest: „adres” telefonu albo „mail”, który trzeba wysłać. */
+const osobyZ_ = pole => { const a = zapisane_('alerty'); return Object.keys(a).filter(o => a[o][pole]); };
+
+/** Uruchamia ją zegar co „coIle” minut. */
 function wyslijAlerty() {
-  const zTelefonem = () => { const a = zapisane_('alerty'); return Object.keys(a).filter(o => a[o].adres); };
-  if (!zTelefonem().length) return;
-  podBlokada_(() => {
-    const k = { s: skoroszyt_(), tabele: {} };
-    if (!k.s.getSheetByName(ZAKLADKI.alerty.arkusz)) return; // nowy skrypt, a „Przygotuj arkusz” jeszcze nie wybrane
-    k.strefa = k.s.getSpreadsheetTimeZone();
-    const wyslane = zapisane_('wyslane'), wpisy = tabela_(k, 'alerty').wpisy, pory = poryTeraz_(k, wpisy).filter(p => !wyslane[p.klucz]);
-    if (!pory.length) return;
-    zTelefonem().forEach(o => {
-      const moje = pory.filter(p => odbiorcy_(p, wpisy).indexOf(o) >= 0);
-      if (moje.length && wyslijOsobie_(o, moje)) moje.forEach(p => { wyslane[p.klucz] = Date.now(); });
-    });
-    Object.keys(wyslane).filter(p => wyslane[p] < Date.now() - 2 * 864e5).forEach(p => { delete wyslane[p]; });
-    zapamietaj_('wyslane', wyslane);
+  if (!osobyZ_('adres').length && !osobyZ_('mail').length) return;
+  podBlokada_(() => { wyslijPory_(); sprawdzAdresy_(); wyslijMaile_(); });
+}
+
+/** Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „okno”. */
+function wyslijPory_() {
+  const k = { s: skoroszyt_(), tabele: {} };
+  if (!k.s.getSheetByName(ZAKLADKI.alerty.arkusz)) return; // nowy skrypt, a „Przygotuj arkusz” jeszcze nie wybrane
+  k.strefa = k.s.getSpreadsheetTimeZone();
+  const wyslane = zapisane_('wyslane'), wpisy = tabela_(k, 'alerty').wpisy, pory = poryTeraz_(k, wpisy).filter(p => !wyslane[p.klucz]);
+  if (!pory.length) return;
+  osobyZ_('adres').forEach(o => {
+    const moje = pory.filter(p => odbiorcy_(p, wpisy).indexOf(o) >= 0);
+    if (moje.length && wyslijOsobie_(o, moje)) moje.forEach(p => { wyslane[p.klucz] = Date.now(); });
+  });
+  Object.keys(wyslane).filter(p => wyslane[p] < Date.now() - 2 * 864e5).forEach(p => { delete wyslane[p]; });
+  zapamietaj_('wyslane', wyslane);
+}
+
+/**
+ * Sprawdza po cichu, czy telefon ma jeszcze adres. Zapytanie jest podpisane innym kluczem, więc Google zawsze je odrzuca i na telefonie
+ * nic się nie pokazuje: 403 znaczy, że adres działa, a 404 albo 410, że przepadł (ustalenie 148).
+ */
+function sprawdzAdresy_() {
+  // Minuta zapasu, bo zegar Google'a nie rusza co do sekundy.
+  const alerty = zapisane_('alerty'), dawno = Date.now() - (ALERT.adres - 1) * 60000;
+  const kolej = Object.keys(alerty).filter(o => alerty[o].adres && !(alerty[o].sprawdzony > dawno));
+  if (!kolej.length) return;
+  kolej.forEach(o => {
+    const a = alerty[o], kod = wyslijAlert_(a.adres, klucz_('kluczProbny'));
+    a.sprawdzony = Date.now();
+    if (!przepadl_(kod)) return;
+    a.ostatni = { kiedy: a.sprawdzony, kod: kod }; // po tym kodzie telefon wie, że ma odnowić adres
+    zgubAdres_(a, []);
+  });
+  zapamietaj_('alerty', alerty);
+}
+
+/** Telefon cofnął zgodę, usunął aplikację albo otworzył inną spod tego samego adresu (ustalenie 146). */
+const przepadl_ = kod => kod === 404 || kod === 410;
+/** „mail” to pory, które nie dotarły. Nowy adres z telefonu kasuje cały ten zapis, więc mail idzie tylko wtedy, gdy jest potrzebny. */
+function zgubAdres_(a, pory) { a.adres = null; a.mail = pory.map(p => p.co + ' o ' + p.godzina); }
+
+/** Jeden mail na jedną utratę adresu, do właściciela arkusza. Niewysłany czeka na następne sprawdzenie. */
+function wyslijMaile_() {
+  osobyZ_('mail').forEach(o => {
+    const alerty = zapisane_('alerty'), pory = alerty[o].mail;
+    try {
+      MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: 'Filip', subject: 'Filip: alerty są wyłączone (' + o + ')',
+        body: 'Alerty o karmieniu i spacerach nie docierają na telefon. Osoba: ' + o + '.\n\n'
+          + (pory.length ? 'Nie dotarło: ' + pory.join(', ') + '.\n\n' : '')
+          + 'Co zrobić: otwórz na tym telefonie aplikację Filip → Ustawienia i dotknij „Włącz alerty”. Gdy tego przycisku nie ma, '
+          + 'alerty już działają.\n' + ADRES_APLIKACJI + '#/ustawienia\n\n'
+          + 'Zwykle wyłącza je otwarcie innej Twojej aplikacji spod tego samego adresu. Żeby się to nie powtarzało, włącz jej '
+          + 'powiadomienia: ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia.' });
+    } catch (x) { return; }
+    delete alerty[o].mail;
+    zapamietaj_('alerty', alerty);
   });
 }
 
@@ -696,17 +745,21 @@ function odbiorcy_(pora, wpisy) {
 
 /** Wysyła jeden alert i zostawia dla telefonu listę por, bo sam alert idzie bez treści. */
 function wyslijOsobie_(osoba, pory) {
-  const alerty = zapisane_('alerty'), a = alerty[osoba], kod = wyslijAlert_(a.adres), dobrze = kod >= 200 && kod < 300;
+  const alerty = zapisane_('alerty'), a = alerty[osoba];
+  const kod = wyslijAlert_(a.adres, zapisane_('kluczAlertow')), dobrze = kod >= 200 && kod < 300;
   a.ostatni = { kiedy: Date.now(), kod: kod };
-  if (dobrze) a.czekaja = swieze_(a.czekaja).concat(pory.map(p => ({ co: p.co, godzina: p.godzina, kiedy: Date.now() })));
-  if (kod === 404 || kod === 410) a.adres = null; // telefon cofnął zgodę albo usunął aplikację
+  if (dobrze) {
+    a.czekaja = swieze_(a.czekaja).concat(pory.map(p => ({ co: p.co, godzina: p.godzina, kiedy: Date.now() })));
+    a.sprawdzony = Date.now();
+  }
+  if (przepadl_(kod)) zgubAdres_(a, pory);
   zapamietaj_('alerty', alerty);
   return dobrze;
 }
 
 /** Zwraca kod odpowiedzi (201 to przyjęty alert) albo opis błędu, bez adresu telefonu. Pokazuje go aplikacja. */
-function wyslijAlert_(adres) {
-  const klucz = zapisane_('kluczAlertow'), kod = x => bezDopelnienia_(Utilities.base64EncodeWebSafe(JSON.stringify(x)));
+function wyslijAlert_(adres, klucz) {
+  const kod = x => bezDopelnienia_(Utilities.base64EncodeWebSafe(JSON.stringify(x)));
   const tresc = kod({ typ: 'JWT', alg: 'ES256' }) + '.' +
     kod({ aud: /^https:\/\/[^\/]+/.exec(adres)[0], exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: ADRES_APLIKACJI });
   try {
@@ -827,12 +880,14 @@ const zBajtow_ = b => BigInt('0x' + b.map(x => ('0' + (x & 255).toString(16)).sl
 /** Google trzyma bajty jako liczby od -128 do 127. */
 const naBajty_ = n => n.toString(16).padStart(64, '0').match(/../g).map(h => { const x = parseInt(h, 16); return x > 127 ? x - 256 : x; });
 
-/** Klucz powstaje raz, w skrypcie, i nigdzie z niego nie wychodzi. Telefon dostaje tylko część publiczną. */
-function kluczAlertow_() {
-  if (zapisane_('kluczAlertow').tajny) return;
-  const tajny = losowa_('klucz alertów', ''), g = pomnozPunkt_(tajny);
-  zapamietaj_('kluczAlertow', { tajny: tajny.toString(16),
-    publiczny: bezDopelnienia_(Utilities.base64EncodeWebSafe([4].concat(naBajty_(g.x), naBajty_(g.y)))) });
+/** Klucz powstaje raz, w skrypcie, i nigdzie z niego nie wychodzi. Telefon dostaje tylko część publiczną klucza alertów. */
+function klucz_(nazwa) {
+  if (!zapisane_(nazwa).tajny) {
+    const tajny = losowa_('klucz alertów', ''), g = pomnozPunkt_(tajny);
+    zapamietaj_(nazwa, { tajny: tajny.toString(16),
+      publiczny: bezDopelnienia_(Utilities.base64EncodeWebSafe([4].concat(naBajty_(g.x), naBajty_(g.y)))) });
+  }
+  return zapisane_(nazwa);
 }
 
 /** Liczba od 1 do n-1. Losowość daje getUuid, a dodatek tajnego klucza chroni podpis, nawet gdyby była słaba. */

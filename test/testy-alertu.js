@@ -79,6 +79,45 @@ async function testySkryptu(ok) {
   ok('odłączona osoba nie dostaje alertu', [zapisane(), o('2027-07-14T16:00+02:00')], [{}, 0]);
 }
 
+/** Co pół godziny skrypt po cichu sprawdza adres, a po jego utracie wysyła jednego maila (ustalenia 148 i 149). */
+async function testyBezpiecznika(ok) {
+  const { g, o, ala, olek, zapisane } = await skryptZPorami(['spacer', '19.00', 'Ala'], ['karmienie', '20.00', 'Olek']);
+  const maile = () => g.maile.slice(2), ile = (...godziny) => { const przed = g.sprawdzenia.length; o(...godziny);
+    return g.sprawdzenia.length - przed; };
+  const { publiczny, tajny } = JSON.parse(g.wl.get('kluczAlertow')), d = '2027-03-10T';
+  ok('nikt nie włączył alertów: nie ma czego sprawdzać', ile(`${d}10:00+01:00`), 0);
+  g.zapytaj(ala, 'alert', { adres: ADRES });
+  ok('co pół godziny, choć zegar rusza co 5 minut', ile(...['00', '05', '10', '15', '20', '25', '30', '35']
+    .map(m => `${d}10:${m}+01:00`)), 2);
+  const s = g.sprawdzenia[0], p = await sprawdzPodpis(s.headers.Authorization), obcy = JSON.parse(g.wl.get('kluczProbny'));
+  ok('innym kluczem, więc Google niczego nie dostarczy', [s.url, p.dobry, p.k === obcy.publiczny, p.k === publiczny, obcy.tajny === tajny],
+    [ADRES, true, true, false, false]);
+  ok('działający adres: bez maila i bez zmian', [maile(), zapisane().Ala.adres, zapisane().Ala.ostatni], [[], ADRES, undefined]);
+  g.kodAlertu = 0; o(`${d}11:05+01:00`); g.kodAlertu = 503; o(`${d}11:40+01:00`);
+  ok('awaria Google to nie utrata adresu', [maile(), zapisane().Ala.adres], [[], ADRES]);
+
+  g.kodAlertu = 410; o(`${d}12:15+01:00`);
+  ok('utrata adresu: jeden mail do właściciela', [maile().length, maile()[0]?.to, maile()[0]?.subject], [1, 'ja@example.com',
+    'Filip: alerty są wyłączone (Ala)']);
+  ok('mówi, co zrobić, i nie zdradza adresu ani klucza', ['Włącz alerty', '/filip/#/ustawienia', 'Nie dotarło', ADRES, ala]
+    .map(x => maile()[0].body.includes(x)), [true, true, false, false, false]);
+  ok('telefon wie, że ma odnowić adres', [zapisane().Ala.adres, g.zapytaj(ala, 'synchronizuj').alert.ostatni.kod], [null, 410]);
+  ok('następnych maili nie ma', [ile(`${d}12:20+01:00`, `${d}13:00+01:00`, `${d}19:05+01:00`), maile().length], [0, 1]);
+
+  g.kodAlertu = 201; g.oGodzinie(`${d}18:00+01:00`, () => g.zapytaj(ala, 'alert', { adres: ADRES })); o(`${d}18:00+01:00`);
+  g.kodAlertu = 410; g.brakPoczty = true; o(`${d}19:01+01:00`);
+  ok('poczta nie działa: skrypt się nie przerywa', [maile().length, zapisane().Ala.mail], [1, ['spacer o 19.00']]);
+  g.brakPoczty = false; o(`${d}19:06+01:00`, `${d}19:11+01:00`);
+  ok('mail idzie później, raz, z porą, która nie dotarła', [maile().length, maile()[1].body.includes('Nie dotarło: spacer o 19.00.')],
+    [2, true]);
+
+  g.kodAlertu = 201; g.zapytaj(olek, 'alert', { adres: `${ADRES}2` }); g.kodAlertu = 410; g.zapytaj(olek, 'proba');
+  g.zapytaj(olek, 'alert', { adres: `${ADRES}3` }); g.kodAlertu = 201; o(`${d}19:16+01:00`);
+  ok('telefon zdążył odnowić adres: maila nie ma', maile().length, 2);
+  g.kodAlertu = 404; o(`${d}19:50+01:00`); ok('druga osoba: mail z jej imieniem', maile()[2]?.subject, 'Filip: alerty są wyłączone (Olek)');
+  g.zapytaj(olek, 'alert', { adres: null }); o(`${d}20:30+01:00`); ok('ręczne wyłączenie bez maila', maile().length, 3);
+}
+
 /** Alert idzie bez treści, a telefon pyta skrypt, o czym przypomnieć. */
 async function testyTresci(ok) {
   const { g, o, ala, olek } = await skryptZPorami(['spacer', '7.00', 'Ala'], ['karmienie', '7.30', 'Ala'], ['karmienie', '12.00', 'Ala'],
@@ -107,12 +146,13 @@ async function testyTresci(ok) {
 
 /** Przeglądarka z testów nie ma sw.js ani zgody, więc udajemy zgodę i usługę powiadomień. */
 function udawanePowiadomienia() {
-  const p = { zgoda: 'granted', zapisany: null, klucze: [], nr: 0 };
+  const p = { zgoda: 'granted', zapisany: null, klucze: [], nr: 0, pytan: 0, odpowiedz: null };
   const zapis = () => ({ endpoint: `${ADRES}-${++p.nr}`, unsubscribe: async () => { p.zapisany = null; return true; } });
   const pushManager = { getSubscription: async () => p.zapisany,
     subscribe: async o => { if (p.blad) throw p.blad; p.klucze.push(o.applicationServerKey); return (p.zapisany = zapis()); } };
   const Prawdziwe = globalThis.Notification;
-  globalThis.Notification = { get permission() { return p.zgoda; }, requestPermission: async () => p.zgoda };
+  globalThis.Notification = { get permission() { return p.zgoda; },
+    requestPermission: async () => { p.pytan++; return (p.zgoda = p.odpowiedz ?? p.zgoda); } };
   Object.defineProperty(navigator, 'serviceWorker', { value: { ready: Promise.resolve({ pushManager }) }, configurable: true });
   return Object.assign(p, { koniec: () => { globalThis.Notification = Prawdziwe; delete navigator.serviceWorker; } });
 }
@@ -194,6 +234,13 @@ async function testyOdnowienia(ok) {
   ok('włączonych na innym telefonie nie przejmuje', [adres(), p.nr], [`${ADRES}-inny`, 4]);
   g.zapytaj(ala, 'alert', { adres: null }); await odczyt(); ok('wyłączonych na innym telefonie nie włącza', [adres(), p.nr], [null, 4]);
   await A.wlaczAlert(); await A.wylaczAlert(); await odczyt(); ok('wyłączonych ręcznie też nie', [adres(), p.nr], [null, 5]);
+  p.pytan = 0; p.zgoda = 'default'; await odczyt(); ok('i nie pyta o zgodę', p.pytan, 0);
+
+  // Po otwarciu innej aplikacji zgoda znika, choć Filip nadal działa w tle. Najpierw telefon ją oddaje, potem ktoś odmawia.
+  p.zgoda = 'granted'; await A.wlaczAlert(); Object.assign(p, { pytan: 0, zgoda: 'default', zapisany: null, odpowiedz: 'granted' });
+  await odczyt(); ok('po powrocie do Filipa sam odzyskuje zgodę', [p.pytan, wszedzie(7)], [1, true]);
+  Object.assign(p, { zgoda: 'default', zapisany: null, odpowiedz: 'default' }); await odczyt(); await odczyt();
+  ok('po odmowie nie pyta w kółko', [p.pytan, p.nr], [2, 7]);
   await P.rozlacz(); p.koniec();
 }
 
@@ -241,6 +288,7 @@ async function testyPokazania(ok) {
 
 export default async function testy() {
   const { ok } = wyniki('alert');
-  await testySkrotow(ok); await testySkryptu(ok); await testyTresci(ok); await testyEkranu(ok); await testyPokazania(ok);
+  await testySkrotow(ok); await testySkryptu(ok); await testyBezpiecznika(ok); await testyTresci(ok);
+  await testyEkranu(ok); await testyPokazania(ok);
   await testyOdnowienia(ok);
 }

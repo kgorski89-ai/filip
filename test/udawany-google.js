@@ -84,7 +84,7 @@ export async function udawanyGoogle(tresc) {
   const { default: uruchom } = await import('/test/kod-gs.js');
   const wl = new Map(), karty = new Map(Object.entries(tresc).map(([n, d]) => [n, new Karta(n, d)]));
   const g = { siec: true, zapytan: 0, maile: [], okna: [], odpowiedzi: [], kopie: [], zgubOdpowiedz: false, opoznienie: 0,
-    przerob: null, zegary: [], alerty: [], kodAlertu: 201, dysk: udawanyDysk() };
+    przerob: null, zegary: [], alerty: [], sprawdzenia: [], kodAlertu: 201, dysk: udawanyDysk() };
   let nr = 0, blokada = false;
   const skoroszyt = {
     getId: () => 'A1', getName: () => 'Arkusz próbny', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1',
@@ -117,15 +117,18 @@ export async function udawanyGoogle(tresc) {
       parseDate: t => { for (const h of ['+01:00', '+02:00']) { const x = new Date(`${t}T00:00:00${h}`);
         if (dzienWarszawy.format(x) === t && dzienWarszawy.format(new Date(x - 1)) !== t) return x; } throw new Error('Zła data'); },
     },
-    MailApp: { sendEmail: m => g.maile.push(m) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'ja@example.com' }) },
+    MailApp: { sendEmail: m => { if (g.brakPoczty) throw new Error('Limit maili'); g.maile.push(m); } },
+      Session: { getEffectiveUser: () => ({ getEmail: () => 'ja@example.com' }) },
       ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }), getOAuthToken: () => 'przepustka',
         getProjectTriggers: () => g.zegary, newTrigger: n => ({ timeBased: () => ({ everyMinutes: ile => ({ create: () => {
           if (![1, 5, 10, 15, 30].includes(ile)) throw new Error('Zły odstęp zegara');
           g.zegary.push({ getHandlerFunction: () => n }); } }) }) }) },
     UrlFetchApp: { fetch: (url, opcje) => {
       if (url.startsWith('https://www.googleapis.com/')) return g.dysk.zeSkryptu(url, opcje);
-      g.alerty.push({ url, ...opcje }); if (!g.kodAlertu) throw new Error(`Address unavailable: ${url}`);
-      return { getResponseCode: () => g.kodAlertu }; } },
+      const obcy = !opcje.headers.Authorization.endsWith(`k=${JSON.parse(wl.get('kluczAlertow')).publiczny}`);
+      (obcy ? g.sprawdzenia : g.alerty).push({ url, ...opcje }); if (!g.kodAlertu) throw new Error(`Address unavailable: ${url}`);
+      // Alert podpisany obcym kluczem Google odrzuca. Kod mówi wtedy, czy adres jeszcze działa (sprawdzone 30.12.2026).
+      return { getResponseCode: () => (obcy && ![404, 410].includes(g.kodAlertu) ? 403 : g.kodAlertu) }; } },
     HtmlService: { createHtmlOutput: t => t },
       ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
   });

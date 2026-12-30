@@ -47,7 +47,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
 | `docs/grafiki/` | pięć póz Filipa. Która jest na którym ekranie, mówi ustalenie 135 |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu i jego treść |
-| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis, zdjęcia na Dysku |
+| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis, mail o wyłączonych alertach, zdjęcia na Dysku |
 | `google/appsscript.json` | lista uprawnień skryptu, Karol wkleja ją osobno |
 | `test/` | testy, udawany Google i Dysk, `skroty.js` (SHA-256 dla udawanego Google), `serwer.py` |
 
@@ -85,6 +85,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
 - **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. O pory `sw.js` pyta skrypt (`tresc`), a zapasem jest lista w telefonie (ustalenie 104). Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
 - **Zgoda na powiadomienia jest wspólna z innymi aplikacjami Karola** spod tego adresu. Otwarcie takiej bez zgody kasuje adres alertów (kod 410), a `odnowAlert` w `akcje-alertu.js` zakłada nowy (ustalenia 146 i 147).
+- **Ciche sprawdzanie adresu** (`sprawdzAdresy_`) musi mieć inny klucz niż alerty. Z właściwym co pół godziny pokazywałoby się powiadomienie (ustalenie 148).
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
 - **Zdjęcie jest w dwóch miejscach** (`filip-zdjecia` i link w arkuszu), dopóki następna wymiana nie potwierdzi linku. Pokazuje je `zdjeciaWpisu`, a porządkuje `uporzadkuj` w `wysylka-zdjec.js` (ustalenia 125–128).

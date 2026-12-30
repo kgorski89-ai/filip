@@ -34,14 +34,26 @@ export async function wlaczAlert() {
   }
 }
 
-let odnawiam = false;
-/** Po każdej wymianie z arkuszem. Adres kasuje między innymi otwarcie innej aplikacji spod tego samego adresu (ustalenie 146). */
+let odnawiam = false, odmowa = false;
+/**
+ * Zgodę zabiera otwarcie innej aplikacji spod tego adresu, a Chrome oddaje ją dopiero po pełnym uruchomieniu Filipa. Po zwykłym powrocie
+ * do niego prosimy o nią sami. Po odmowie nie pytamy drugi raz, zostaje przycisk „Włącz alerty”.
+ */
+async function zgodaWrocila() {
+  if (Notification.permission === 'default' && !odmowa && document.visibilityState === 'visible') {
+    odmowa = true;
+    odmowa = await zLimitem(Notification.requestPermission()) !== 'granted';
+  }
+  return Notification.permission === 'granted';
+}
+
+/** Po każdej wymianie z arkuszem zakłada nowy adres, gdy poprzedni przepadł (ustalenia 146 i 147). */
 export async function odnowAlert() {
-  if (odnawiam || !S.set.alertTu || globalThis.Notification?.permission !== 'granted') return;
+  if (odnawiam || !S.set.alertTu || !globalThis.Notification) return;
   odnawiam = true;
   try {
     const { pushManager } = await zLimitem(navigator.serviceWorker.ready), zapis = await pushManager.getSubscription();
-    if (!doOdnowienia(S.set, zapis?.endpoint)) return;
+    if (!doOdnowienia(S.set, zapis?.endpoint) || !await zgodaWrocila()) return;
     await ustawAlert(await nowyAdres());
     if (!czekaNaDotkniecie()) pokazDymek('Alerty na tym telefonie przestały działać. Są znowu włączone.');
   } catch { /* następna próba po następnej wymianie */ } finally { odnawiam = false; }

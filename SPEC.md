@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026 i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026. Na telefonie okazało się, że nie działa po samym powrocie do Filipa, dlatego wersja 0.10.2 ze skryptem 0.9 dodaje odzyskiwanie zgody i mail z ostrzeżeniem (ustalenia 147–149). Jest opublikowana 30.12.2026 i czeka na wklejenie skryptu oraz sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -20,7 +20,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
-10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109, 146 i 147).
+10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109 i 146–149).
 11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99, 111–130 i 140–143).
 
 ## Nie robimy
@@ -263,8 +263,10 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 
 ### Alerty, które same się wyłączały (zgłoszenie Karola z 30.12.2026)
 
-146. **Zgoda na powiadomienia jest wspólna dla całego adresu `kgorski89-ai.github.io`**, a są pod nim też inne aplikacje Karola. Według kodu Chromium (sprawdzone 30.12.2026) przy każdym otwarciu zainstalowanej aplikacji Chrome przyjmuje jej zgodę dla całego adresu. Gdy otwarta aplikacja zgody nie ma, Chrome kasuje adres alertów Filipa, a następna wysyłka kończy się kodem 410. Taki kod był w raporcie Karola. Pomaga włączenie powiadomień tamtych aplikacji w ustawieniach telefonu, choć same nic nie wysyłają.
-147. **Telefon sam odnawia adres** po odczycie arkusza, czyli przy każdym otwarciu aplikacji, i mówi o tym w dymku. Robi to tylko wtedy, gdy alerty były włączone na tym telefonie i jest zgoda. Alertów wyłączonych ręcznie i włączonych na innym telefonie nie rusza. Dopóki nikt nie otworzy Filipa, alerty nie przychodzą, bo zamknięta aplikacja o stracie nie wie.
+146. **Zgoda na powiadomienia jest wspólna dla całego adresu `kgorski89-ai.github.io`**, a są pod nim też inne aplikacje Karola. Według kodu Chromium (sprawdzone 30.12.2026) przy każdym otwarciu zainstalowanej aplikacji Chrome przyjmuje jej zgodę dla całego adresu. Gdy otwarta aplikacja zgody nie ma, Chrome kasuje adres alertów Filipa, a następna wysyłka kończy się kodem 410. Taki kod był w raporcie Karola, a próba na telefonie to potwierdziła: po otwarciu Zakupów alerty zniknęły, a po włączeniu powiadomień Zakupów już nie znikały. Pomaga więc włączenie powiadomień tamtych aplikacji w ustawieniach telefonu, choć same nic nie wysyłają.
+147. **Telefon sam odnawia adres** po odczycie arkusza, czyli przy każdym otwarciu aplikacji, i mówi o tym w dymku. Robi to tylko wtedy, gdy alerty były włączone na tym telefonie. Chrome oddaje Filipowi zgodę dopiero przy pełnym uruchomieniu, a nie po powrocie z tła. Dlatego Filip prosi o nią wtedy sam, a po odmowie nie pyta drugi raz. Tej prośby bez telefonu nie dało się sprawdzić. Alertów wyłączonych ręcznie i włączonych na innym telefonie nie rusza. Dopóki nikt nie otworzy Filipa, alerty nie przychodzą, bo zamknięta aplikacja o stracie nie wie.
+148. **Bezpiecznik** (prośba Karola z 30.12.2026): skrypt co pół godziny sprawdza po cichu, czy telefon może dostać alert. Wysyła zapytanie podpisane innym kluczem, które Google zawsze odrzuca, więc na telefonie nic się nie pokazuje. Sprawdzone w prawdziwej usłudze 30.12.2026: działający adres daje 403, a skasowany po kilkunastu sekundach 410. Inne kody i brak odpowiedzi skrypt pomija, żeby awaria Google nie wysyłała fałszywych maili.
+149. **Mail o wyłączonych alertach** idzie do właściciela arkusza, także wtedy, gdy chodzi o drugą osobę. Jest jeden na każdą utratę adresu, a nie co pół godziny (wybór Claude'a). Gdy przez to nie dotarł alert, mail podaje jego porę. Nie ma go po ręcznym wyłączeniu alertów ani wtedy, gdy telefon zdążył odnowić adres.
 
 ## Scenariusze testowe
 
@@ -294,6 +296,7 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 24. Nietypowy: zdjęcie nie ma daty ani w pliku, ani w nazwie. Aplikacja prosi o wybranie dnia, zanim zapisze.
 25. Dodaję zdjęcie wymiotów i zaznaczam „Treść wrażliwa”. W Dzienniku jest rozmazane, a po dotknięciu wyraźne. To samo robię ze zdjęciem wgranym wcześniej.
 26. Zapisałem samo zdjęcie kału. Następnego dnia wchodzę do wpisu i zaznaczam „inny kolor”.
+27. Otwieram inną swoją aplikację bez zgody na powiadomienia i odkładam telefon. W ciągu ok. pół godziny przychodzi jeden mail, że alerty są wyłączone. Dotykam „Włącz alerty” i następny alert przychodzi.
 
 ## Etapy
 

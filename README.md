@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.10.1 (wszystkie etapy, nowy wygląd i treść wrażliwa). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.10.2 (wszystkie etapy, nowy wygląd i treść wrażliwa). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -96,7 +96,8 @@ Alert przychodzi codziennie o ustawionej godzinie, także gdy aplikacja jest zam
 - **Gdy nieobecność zaznaczą wszyscy**, alerty przychodzą jak zwykle, a aplikacja o tym mówi.
 - **Ustawienia → Włącz alerty** włącza je na tym telefonie. Każda osoba ma alerty na jednym telefonie, tym ostatnio włączonym.
 - **Wyślij próbny alert** sprawdza, czy ten telefon je dostaje. Powinien przyjść w ciągu minuty.
-- **Włącz też powiadomienia innych swoich aplikacji spod tego samego adresu** (Zakupy, Moje seriale, skaner książek): ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia. One same nic nie wysyłają, ale bez tej zgody ich otwarcie wyłącza alerty Filipa. Gdy tak się stanie, Filip włączy je sam przy następnym otwarciu i powie o tym na dole ekranu.
+- **Włącz też powiadomienia innych swoich aplikacji spod tego samego adresu** (Zakupy, Moje seriale, skaner książek): ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia. One same nic nie wysyłają, ale bez tej zgody ich otwarcie wyłącza alerty Filipa. Gdy tak się stanie, Filip spróbuje włączyć je sam przy następnym otwarciu i powie o tym na dole ekranu.
+- **Mail „Filip: alerty są wyłączone”** przychodzi, gdy telefon przestał przyjmować alerty. Skrypt sprawdza to co pół godziny, także przy zamkniętej aplikacji. Otwórz wtedy Filipa → Ustawienia i dotknij **Włącz alerty**. Za każdym razem przychodzi jeden mail.
 - **Plan dnia i alerty są niezależne.** Gdy zmienisz godzinę karmienia w Planie dnia, zmień ją też w Alertach.
 
 Gdy alert nie przyszedł, sprawdź po kolei:
@@ -104,7 +105,7 @@ Gdy alert nie przyszedł, sprawdź po kolei:
 1. **Karta → Alerty:** czy ta pora ma osobę i czy pod jej imieniem nie ma napisu „alerty nie są włączone”.
 2. **Ustawienia → Ostatnia wysyłka:**
    - **jest właściwa godzina, bez słowa „nieudana”** – skrypt wysłał alert, a zatrzymał go telefon. Sprawdź, czy telefon miał internet i czy powiadomienia aplikacji Filip są włączone,
-   - **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód. **410** znaczy, że telefon stracił adres powiadomień: otwórz Filipa, a alerty włączą się same,
+   - **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód. **410** znaczy, że telefon stracił adres powiadomień: otwórz Filipa → Ustawienia i, jeśli jest tam ten przycisk, dotknij **Włącz alerty**,
    - **jest starsza godzina** – skrypt nie zadziałał. Wyślij Claude'owi raport.
 
 ### Zdjęcia przy objawach
@@ -153,6 +154,8 @@ Tylko gdy Claude o to poprosi:
 3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Przy przejściu z 0.8 na 0.9** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody.
 
 **Przy przejściu z 0.7 na 0.8** wystarczą kroki 1–3. W Rejestrze pojawi się na końcu kolumna **Zdjęcie**. Google nie powinien prosić o nowe zgody.
 
