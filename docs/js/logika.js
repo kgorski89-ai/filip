@@ -1,6 +1,6 @@
 // Czysta logika: daty, terminy, serie Cartrophenu, ochrona przed podwójną dawką i nakładanie kolejki na dane z arkusza.
 // Nie zna ekranu, pamięci telefonu ani internetu. Terminy liczy tak samo jak formuły w zakładce Terminy.
-import { CARTROPHEN, KAFELKI, KATEGORIE, SERIA, kafelekRodzaju } from './config.js';
+import { CARTROPHEN, KAFELKI, KATEGORIE, NA_ZMIANE, SERIA, kafelekRodzaju } from './config.js';
 
 // ───────── Daty (tekst RRRR-MM-DD) ─────────
 
@@ -90,11 +90,20 @@ function trwajacaSeria(dane, dzis) {
 
 // ───────── Terminy ─────────
 
+/** Ostatni wpis i termin z odstępu. Dla rzeczy robionych na zmianę liczy się ta, która była później. Tak samo liczy arkusz. */
+function zOdstepu(dane, t, ostatnio) {
+  const para = NA_ZMIANE[t.co], drugie = para && wpisyRodzaju(dane, para.drugie)[0]?.data;
+  const liczySieDrugie = drugie && (drugie > (ostatnio ?? '') || (para.remis && drugie === ostatnio));
+  const od = liczySieDrugie ? drugie : ostatnio;
+  const nast = od && t.miesiace ? dodajMiesiace(od, liczySieDrugie ? Math.trunc(t.miesiace / 2) : t.miesiace) : null;
+  return { od, nast };
+}
+
 export function terminy(dane, dzis) {
   return dane.terminy.map(t => {
     const ostatnio = wpisyRodzaju(dane, t.co)[0]?.data ?? null, seria = t.co === CARTROPHEN ? trwajacaSeria(dane, dzis) : null;
-    const zOdstepu = ostatnio && t.miesiace ? dodajMiesiace(ostatnio, t.miesiace) : null;
-    const nast = seria?.nast ?? (t.recznie && t.recznie > (ostatnio ?? '') ? t.recznie : zOdstepu);
+    const odstep = zOdstepu(dane, t, ostatnio);
+    const nast = seria?.nast ?? (t.recznie && t.recznie > (odstep.od ?? '') ? t.recznie : odstep.nast);
     const zostalo = nast ? roznicaDni(dzis, nast) : null;
     const status = !nast ? 'brak' : zostalo < 0 ? 'po' : zostalo <= t.prog ? 'wkrotce' : 'ok';
     return { co: t.co, ostatnio, nast, dni: zostalo, status, dawka: seria?.dawka ?? null, kiedy: nast ? kiedy(nast, dzis) : 'brak daty' };

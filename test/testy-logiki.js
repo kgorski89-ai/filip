@@ -28,6 +28,18 @@ export default function testy() {
     stan(dane([wpis('2026-03-20', 'S')], [{ co: 'S', miesiace: 12, recznie: '2027-03-15' }])), [['2027-03-15', 'wkrotce']]);
   ok('stara ręczna data nie liczy się', stan(dane([wpis('2027-03-01', 'S')], [{ co: 'S', miesiace: 12, recznie: '2026-12-01' }])),
     [['2028-03-01', 'ok']]);
+  const T = 'Odrobaczanie', B = 'Badanie kału', para = (wpisy, recznie = null) =>
+    stan(dane(wpisy, [{ co: T, miesiace: 6, recznie }, { co: B, miesiace: 6 }]), '2026-12-30');
+  ok('na zmianę: po badaniu kału tabletka za 3 miesiące', para([wpis('2025-09-09', T), wpis('2026-12-04', B)]),
+    [['2027-03-04', 'ok'], ['2027-06-04', 'ok']]);
+  ok('na zmianę: po tabletce badanie za 3 miesiące', para([wpis('2026-12-04', B), wpis('2026-12-20', T)]),
+    [['2027-06-20', 'ok'], ['2027-03-20', 'ok']]);
+  ok('na zmianę: spóźniona tabletka przesuwa rytm', para([wpis('2026-08-04', B)]), [['2026-11-04', 'po'], ['2027-02-04', 'ok']]);
+  ok('na zmianę: obie jednego dnia, następne jest badanie', para([wpis('2026-12-04', B), wpis('2026-12-04', T)]),
+    [['2027-06-04', 'ok'], ['2027-03-04', 'ok']]);
+  ok('na zmianę: nie było żadnej', para([]), [[null, 'brak'], [null, 'brak']]);
+  ok('na zmianę: ręczna data ważna do następnej kontroli', [para([wpis('2026-12-04', B)], '2027-02-01')[0][0],
+    para([wpis('2026-12-04', B)], '2026-11-01')[0][0]], ['2027-02-01', '2027-03-04']);
   ok('bez wpisu i odstępu', stan(dane([], [{ co: 'Echo' }])), [[null, 'brak']]);
   ok('waga ma termin z zakładki Waga', stan(dane([], [{ co: 'Waga', miesiace: 1 }], [{ id: '1', data: '2027-01-05', kg: 20 }])),
     [['2027-02-05', 'po']]);

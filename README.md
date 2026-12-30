@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.1 (etap 1). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.1.1 (etap 1). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -75,6 +75,7 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
 - Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.
+- **Odrobaczanie i badanie kału** wypadają na zmianę co 3 miesiące. Liczy się to, co było ostatnio. Wyniku badania aplikacja nie ocenia.
 - Nie zmieniaj nazw zakładek i kolumn i nie usuwaj kolumny ID. Jeśli zniknie, wybierz ponownie **Filip → 1. Przygotuj arkusz**.
 
 ## Kopia danych

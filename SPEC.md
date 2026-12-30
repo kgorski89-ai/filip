@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 zbudowany 30.12.2026, czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -108,6 +108,8 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 34. Usunięcie wiersza ze środka zakładki: skrypt wstawia pusty wiersz przed ostatnim i dopiero potem usuwa wskazany, dzięki czemu zakresy formuł mają nadal tę samą długość. W Wadze odtwarza też formułę „Zmiana” w następnym wierszu.
 35. Filtr w Rejestrze musi obejmować ukrytą kolumnę ID. Inaczej sortowanie rozdzieliłoby wpisy od ich ID.
 36. Sprawdzone w arkuszu 30.12.2026 (sam odczyt): kolumna „Rodzaj” nie ma listy wyboru, więc nowe rodzaje się zapiszą, a wszystkie daty w Rejestrze są pełne. Data wpisana słowami nie bierze udziału w liczeniu terminów.
+37. **Odrobaczanie i badanie kału na zmianę** (wybór Karola z 30.12.2026). Po badaniu kału tabletka wypada za 3 miesiące, po tabletce badanie za 3 miesiące. Liczy się to, co było później, więc opóźnienie samo przesuwa rytm. Gdy obie rzeczy zrobiono jednego dnia, następne jest badanie. Oba rodzaje mają w Terminach odstęp 6 miesięcy, a po tej drugiej rzeczy liczy się jego połowa. Aplikacja nie ocenia wyniku badania. ESCCAP dopuszcza badanie kału zamiast tabletki, jeśli jest tak samo częste.
+38. Regułę z ustalenia 37 liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły „Następny termin” w Terminach. Formuła dla odrobaczania (przy badaniu kału nazwy są zamienione, a porównanie to `>=`): `=LET(badanie;MAXIFS(Rejestr!$A$5:$A$1008;Rejestr!$C$5:$C$1008;"Badanie kału");ostatnio;MAX(N($B10);badanie);IF(N($D10)>ostatnio;$D10;IF(OR($C10="";ostatnio=0);"";IF(badanie>N($B10);EDATE(badanie;$C10/2);EDATE($B10;$C10)))))`
 
 ## Scenariusze testowe
 
@@ -124,6 +126,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 11. Tę samą komórkę zmieniono w telefonie i w arkuszu. Aplikacja pokazuje obie wartości.
 12. Pomyłka: „Cofnij” usuwa wpis, a termin wraca do poprzedniego.
 13. Lek sezonowy: „Zaczynam” 5 czerwca, „Kończę” 12 października. Plan na 1 sierpnia go pokazuje, na 1 listopada nie. Rok później powstaje drugi wiersz.
+14. Badanie kału 4 grudnia: odrobaczanie wypada 4 marca, a badanie 4 czerwca. Po tabletce podanej 20 marca badanie przesuwa się na 20 czerwca.
 
 ## Etapy
 

@@ -54,6 +54,7 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 ## Pułapki
 
 - **Ręczny termin liczą dwa miejsca:** `naloz` w `logika.js` i `zdejmijRecznyTermin_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
+- **Odrobaczanie i badanie kału na zmianę** też liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły w Terminach (treść w `SPEC.md`, ustalenie 38).
 - **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.
 - **Bez stylów w HTML** (`style="…"`): blokuje je zabezpieczenie strony w `index.html`. Tam też dopisz każdy nowy adres w internecie.
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.

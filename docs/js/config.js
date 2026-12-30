@@ -1,9 +1,15 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.1';
+export const WERSJA = '0.1.1';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
 export const SERIA = { dawek: 4, co: 7, przerwa: 21, zaWczesnie: 4 };
+
+/**
+ * Kontrola pasożytów na zmianę: po badaniu kału tabletka, po tabletce badanie, za każdym razem po połowie odstępu.
+ * „remis”: gdy obie rzeczy zrobiono jednego dnia, liczy się tabletka, więc następne jest badanie.
+ */
+export const NA_ZMIANE = { Odrobaczanie: { drugie: 'Badanie kału' }, 'Badanie kału': { drugie: 'Odrobaczanie', remis: true } };
 
 export const SZCZEPIENIA = ['Szczepienie: wścieklizna', 'Szczepienie: DHPP', 'Szczepienie: leptospiroza'];
 
