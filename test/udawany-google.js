@@ -134,11 +134,13 @@ export async function udawanyGoogle(tresc) {
     if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
     return new Response(odp, { status: 200 });
   };
-  /** Uruchamia zegar skryptu tak, jakby była podana chwila, na przykład „2027-03-10T16:02+01:00”. */
-  const oGodzinie = chwila => {
+  /** Uruchamia zegar skryptu (albo inną pracę) tak, jakby była podana chwila, na przykład „2027-03-10T16:02+01:00”. */
+  const oGodzinie = (chwila, praca = f.wyslijAlerty) => {
     const Prawdziwa = Date, t = new Prawdziwa(chwila).getTime();
-    globalThis.Date = class extends Prawdziwa { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } };
-    try { f.wyslijAlerty(); } finally { globalThis.Date = Prawdziwa; }
+    // Daty z komórek powstały wcześniej, a skrypt ma je nadal rozpoznać.
+    globalThis.Date = class extends Prawdziwa { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; }
+      static [Symbol.hasInstance](x) { return x instanceof Prawdziwa; } };
+    try { return praca(); } finally { globalThis.Date = Prawdziwa; }
   };
   /** Wiersze zakładki jako teksty, bez nagłówka: tylko te, w których coś jest poza formułami. */
   const wiersze = (n, od = 5) => { const k = karty.get(n), w = k.getLastRow(); return w < od ? []

@@ -101,7 +101,7 @@ export const oknoPytania = (tytul, tresc, tak, nie = 'Nie zapisuj') => html`<for
     <button type="button" class="guzik cichy szeroki" data-zamknij>${nie}</button></div></form>`;
 
 const POLA = { data: 'dzień', co: 'co', szczegoly: 'notatka', sprawdz: 'do sprawdzenia', kg: 'waga', uwagi: 'notatka',
-  placowka: 'placówka', nazwa: 'nazwa', ilosc: 'ilość', od: 'pierwszy dzień', do: 'ostatni dzień' };
+  placowka: 'placówka', nazwa: 'nazwa', ilosc: 'ilość', od: 'pierwszy dzień', do: 'ostatni dzień', godzina: 'godzina', osoba: 'osoba' };
 export function oknoKonfliktu(k) {
   const pokaz = v => (v === '' || v == null ? 'puste' : ['data', 'od', 'do'].includes(k.pole) ? dataKrotka(v) : String(v)),
     naglowek = `${k.opis} ${k.data && dataKrotka(k.data)}`;

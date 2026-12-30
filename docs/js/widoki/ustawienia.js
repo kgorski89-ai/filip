@@ -1,6 +1,7 @@
-// Ustawienia: połączenie z arkuszem, alert próbny, kopia danych, raport i numer wersji.
+// Ustawienia: połączenie z arkuszem, alerty na tym telefonie, kopia danych, raport i numer wersji.
 import { html, ik } from '../html.js';
-import { ALERT, JAK_ZAKTUALIZOWAC, WERSJA } from '../config.js';
+import { stanTelefonu } from '../alerty.js';
+import { ALERTY, JAK_ZAKTUALIZOWAC, WERSJA } from '../config.js';
 
 const kiedyOdczyt = t => (t ? new Date(t).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   : 'jeszcze nie');
@@ -21,28 +22,29 @@ const brakPolaczenia = html`<p class="cicho">Otwórz na tym telefonie link z mai
   <form data-form="polacz"><label class="pole">Link z maila<input name="link" autocomplete="off" inputmode="url" required></label>
   <p class="blad" data-blad></p><button class="guzik szeroki">Połącz</button></form>`;
 
-/** Zgodę na powiadomienia można cofnąć w telefonie, wtedy alert nie przychodzi, choć skrypt nadal go wysyła. */
-const stanAlertu = ({ alert, alertTu }, zgoda) => (!alert.adres ? 'wyłączony' : alert.adres !== alertTu ? 'włączony na innym urządzeniu'
-  : zgoda === 'granted' ? 'włączony na tym telefonie' : 'telefon blokuje powiadomienia');
+const STANY = { wylaczone: 'wyłączone', 'gdzie-indziej': 'włączone na innym urządzeniu', tu: 'włączone na tym telefonie',
+  blokada: 'telefon blokuje powiadomienia' };
 const przyjety = kod => kod >= 200 && kod < 300;
 
-const alertProbny = ({ set, zgoda }) => {
-  if (Number(set.skrypt) < Number(ALERT.skrypt)) return html`<p class="cicho">Alert wymaga nowszego skryptu w arkuszu. ${
+const alerty = ({ set, zgoda }) => {
+  if (Number(set.skrypt) < Number(ALERTY.skrypt)) return html`<p class="cicho">Alerty wymagają nowszego skryptu w arkuszu. ${
     JAK_ZAKTUALIZOWAC}</p>`;
   if (!set.alert) return html`<p class="cicho">W arkuszu wybierz menu: Filip → 1. Przygotuj arkusz. Potem dotknij „Odczytaj teraz”.</p>`;
-  const { godzina, ostatni } = set.alert, stan = stanAlertu(set, zgoda), tu = stan.endsWith('na tym telefonie');
-  return html`<p class="cicho">Przychodzi codziennie o ${godzina}, także gdy aplikacja jest zamknięta. Może się spóźnić o kilka minut.</p>
-    <dl class="dane"><div><dt>Stan</dt><dd data-stan-alertu>${stan}</dd></div>
+  const { ostatni } = set.alert, stan = stanTelefonu(set, zgoda);
+  return html`<p class="cicho">Przypominają o karmieniu i spacerach, także przy zamkniętej aplikacji.</p>
+    <dl class="dane"><div><dt>Stan</dt><dd data-stan-alertu>${STANY[stan]}</dd></div>
     ${ostatni && html`<div><dt>Ostatnia wysyłka</dt><dd>${kiedyOdczyt(ostatni.kiedy)}${przyjety(ostatni.kod) ? ''
       : ` – nieudana (${ostatni.kod})`}</dd></div>`}</dl>
-    <div class="akcje">${tu ? html`<button class="guzik cichy" data-a="wylacz-alert">Wyłącz alert</button>`
-      : html`<button class="guzik" data-a="wlacz-alert">Włącz alert próbny</button>`}</div>`;
+    <div class="akcje">${stan === 'tu' ? html`<button class="guzik cichy" data-a="probny-alert">Wyślij próbny alert</button>
+      <button class="guzik cichy" data-a="wylacz-alert">Wyłącz alerty</button>`
+      : html`<button class="guzik" data-a="wlacz-alert">Włącz alerty</button>`}
+      <button class="guzik cichy" data-a="alerty">Godziny i osoby</button></div>`;
 };
 
 export const widokUstawien = s => html`<header class="gora"><a class="okragly" href="#/"
   aria-label="Wróć">${ik('wstecz')}</a><div><h1>Ustawienia</h1></div></header>
   <h2 class="grupa">Arkusz Google</h2>${s.set.url ? polaczenie(s) : brakPolaczenia}
-  ${s.set.url && html`<h2 class="grupa">Alert próbny</h2>${alertProbny(s)}`}
+  ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}`}
   <h2 class="grupa">Kopia danych</h2>
   <p class="cicho">Wszystko jest w arkuszu i w telefonie. Plik z kopią przyda się, gdyby z arkusza zniknęły wpisy.</p>
   <div class="akcje"><button class="guzik cichy" data-a="kopia">Zapisz kopię</button>

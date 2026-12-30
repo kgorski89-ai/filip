@@ -1,5 +1,5 @@
-// Próba z etapu 5: alert o stałej godzinie. Skrypt podpisuje i wysyła, telefon włącza, sw.js pokazuje.
-// Dostarczenia przez Google nie da się tu sprawdzić. Od tego jest próba na telefonie (ustalenie 76).
+// Droga alertu: skrypt podpisuje i wysyła o właściwej porze, telefon włącza, sw.js pokazuje. Kto dostaje alert, sprawdza testy-etapu-5.js.
+// Dostarczenia przez Google nie da się tu sprawdzić. Potwierdziła je próba na obu telefonach (ustalenie 76).
 import { cz, doskutku, idz, klik, q, tekst, wyniki, wyslij, zmyslonyArkusz } from '/test/pomoc.js';
 import { udawanyGoogle } from '/test/udawany-google.js';
 import { hmac256, sha256 } from '/test/skroty.js';
@@ -25,25 +25,33 @@ async function testySkrotow(ok) {
   }
 }
 
-async function testySkryptu(ok) {
-  const g = await udawanyGoogle(zmyslonyArkusz()), zapisane = () => JSON.parse(g.wl.get('alerty') ?? '{}');
+/** Dwie połączone osoby i lista por wpisana w arkuszu. */
+async function skryptZPorami(...pory) {
+  const g = await udawanyGoogle(zmyslonyArkusz());
   g.przygotuj(); g.doGet(); g.odpowiedzi.push('Ala', ''); g.polaczTelefon(); g.odpowiedzi.push('Olek', ''); g.polaczTelefon();
-  const ala = g.klucz('Ala'), olek = g.klucz('Olek'), klucz = g.wl.get('kluczAlertow');
+  g.karty.get('Alerty').dane.push(...pory.map(([co, godzina, osoba]) => [co, godzina, osoba, '', '', 'Opiekun']));
+  const o = (...godziny) => { const przed = g.alerty.length; godziny.forEach(h => g.oGodzinie(h)); return g.alerty.length - przed; };
+  return { g, o, ala: g.klucz('Ala'), olek: g.klucz('Olek'), zapisane: () => JSON.parse(g.wl.get('alerty') ?? '{}') };
+}
+
+async function testySkryptu(ok) {
+  const { g, o, ala, olek, zapisane } = await skryptZPorami(['karmienie', '16.00', 'Ala'], ['spacer', '23:55', 'Olek']);
+  const klucz = g.wl.get('kluczAlertow'), { publiczny, tajny } = JSON.parse(klucz);
   g.przygotuj();
   ok('zegar i klucz powstają raz', [g.zegary.map(z => z.getHandlerFunction()), g.wl.get('kluczAlertow') === klucz],
     [['wyslijAlerty'], true]);
-  const { publiczny, tajny } = JSON.parse(klucz);
-  ok('bez włączenia', g.zapytaj(ala, 'synchronizuj').alert, { klucz: publiczny, godzina: '16.00', adres: null, ostatni: null });
-  g.oGodzinie('2027-03-10T16:02+01:00'); ok('nikt nie włączył: nic nie wychodzi', g.alerty.length, 0);
-
+  ok('bez włączenia', g.zapytaj(ala, 'synchronizuj').alert, { klucz: publiczny, adres: null, ostatni: null,
+    osoby: [{ imie: 'Ala', wlaczone: false }, { imie: 'Olek', wlaczone: false }] });
+  ok('nikt nie włączył: nic nie wychodzi', [o('2027-03-10T16:02+01:00'), g.zapytaj(ala, 'proba').kod], [0, 'ALERT']);
   ok('włączenie', g.zapytaj(ala, 'alert', { adres: ADRES }).alert.adres, ADRES);
   ok('tajny klucz nie wychodzi ze skryptu', JSON.stringify(g.zapytaj(ala, 'synchronizuj')).includes(tajny), false);
-  ok('druga osoba nie widzi cudzego adresu', g.zapytaj(olek, 'synchronizuj').alert.adres, null);
+  const uOlka = g.zapytaj(olek, 'synchronizuj').alert;
+  ok('druga osoba wie, że alerty są włączone, ale nie widzi adresu', [uOlka.adres, uOlka.osoby[0], JSON.stringify(uOlka).includes(ADRES)],
+    [null, { imie: 'Ala', wlaczone: true }, false]);
   ok('zły adres', ['http://a.pl/x', 'https://a.pl', 'jutro'].map(adres => g.zapytaj(ala, 'alert', { adres }).kod),
     ['ALERT', 'ALERT', 'ALERT']);
 
-  const o = (...godziny) => { const przed = g.alerty.length; godziny.forEach(h => g.oGodzinie(h)); return g.alerty.length - przed; };
-  ok('przed 16.00 i po 16.30 nic', o('2027-03-10T15:59+01:00', '2027-03-10T16:30+01:00', '2027-03-10T09:00+01:00'), 0);
+  ok('przed porą i pół godziny po niej nic', o('2027-03-10T15:59+01:00', '2027-03-10T16:30+01:00', '2027-03-10T09:00+01:00'), 0);
   ok('raz dziennie, choć zegar sprawdza co 5 minut', o('2027-03-10T16:02+01:00', '2027-03-10T16:07+01:00', '2027-03-10T16:12+01:00'), 1);
   ok('następnego dnia znowu, także w czasie letnim', o('2027-03-11T16:00+01:00', '2027-07-10T16:04+02:00'), 2);
   const a = g.alerty[0], p = await sprawdzPodpis(a.headers.Authorization), t = Date.parse('2027-03-10T16:02+01:00') / 1000;
@@ -58,12 +66,43 @@ async function testySkryptu(ok) {
   g.kodAlertu = 503; ok('nieudana wysyłka jest ponawiana', o('2027-07-11T16:05+02:00', '2027-07-11T16:10+02:00'), 2);
   g.kodAlertu = 201; ok('aż się uda', o('2027-07-11T16:15+02:00', '2027-07-11T16:20+02:00'), 1);
   ok('telefon widzi wynik', g.zapytaj(ala, 'synchronizuj').alert.ostatni, { kiedy: Date.parse('2027-07-11T16:15+02:00'), kod: 201 });
-  g.zapytaj(olek, 'alert', { adres: `${ADRES}2` });
-  g.kodAlertu = 410; ok('dwie osoby, dwa alerty', o('2027-07-12T16:00+02:00'), 2);
-  ok('nieważny adres wypada', [zapisane().Ala.adres, zapisane().Ala.ostatni.kod, o('2027-07-12T16:05+02:00')], [null, 410, 0]);
-  g.kodAlertu = 201; g.zapytaj(ala, 'alert', { adres: ADRES }); g.zapytaj(olek, 'alert', { adres: ADRES });
-  ok('wyłączenie', [g.zapytaj(ala, 'alert', { adres: null }).alert.adres, Object.keys(zapisane())], [null, ['Olek']]);
-  g.odpowiedzi.push('olek'); g.odlaczOsobe(); ok('odłączona osoba nie dostaje alertu', [zapisane(), o('2027-07-13T16:00+02:00')], [{}, 0]);
+  g.kodAlertu = 410; ok('nieważny adres wypada', [o('2027-07-12T16:00+02:00', '2027-07-12T16:05+02:00'), zapisane().Ala.adres,
+    zapisane().Ala.ostatni.kod], [1, null, 410]);
+  g.kodAlertu = 201; g.zapytaj(olek, 'alert', { adres: `${ADRES}2` });
+  ok('pora przed północą: raz, także gdy zegar sprawdzi po północy', [o('2027-07-13T00:01+02:00', '2027-07-13T00:06+02:00'),
+    o('2027-07-13T23:55+02:00', '2027-07-14T00:00+02:00'), g.alerty.at(-1).url], [1, 1, `${ADRES}2`]);
+  ok('pamięta tylko ostatnie wysyłki', Object.keys(JSON.parse(g.wl.get('wyslane'))).length, 2);
+  g.karty.get('Alerty').dane[5][1] = '23.58';
+  ok('zmieniona godzina działa jeszcze tego samego dnia', o('2027-07-14T00:03+02:00'), 1);
+  ok('wyłączenie', [g.zapytaj(olek, 'alert', { adres: null }).alert.adres, Object.keys(zapisane())], [null, ['Ala']]);
+  g.zapytaj(ala, 'alert', { adres: ADRES }); g.odpowiedzi.push('ala'); g.odlaczOsobe();
+  ok('odłączona osoba nie dostaje alertu', [zapisane(), o('2027-07-14T16:00+02:00')], [{}, 0]);
+}
+
+/** Alert idzie bez treści, a telefon pyta skrypt, o czym przypomnieć. */
+async function testyTresci(ok) {
+  const { g, o, ala, olek } = await skryptZPorami(['spacer', '7.00', 'Ala'], ['karmienie', '7.30', 'Ala'], ['karmienie', '12.00', 'Ala'],
+    ['spacer', '12.03', 'Ala'], ['jutro', 'rano', 'Ala']);
+  const tresc = (chwila, kto = ala) => g.oGodzinie(chwila, () => g.zapytaj(kto, 'tresc')).pory.map(p => `${p.co} ${p.godzina}`);
+  g.wl.set('alerty', JSON.stringify({ Ala: { adres: ADRES, dzien: '2027-03-10', ostatni: { kiedy: 1, kod: 201 } } })); // zapis z wersji 0.5
+  ok('przed pierwszym alertem', [tresc('2027-03-10T06:00+01:00'), tresc('2027-03-10T06:00+01:00', olek)], [[], []]);
+  o('2027-03-10T07:01+01:00');
+  ok('pora i czynność', tresc('2027-03-10T07:01+01:00'), ['spacer 7.00']);
+  o('2027-03-10T07:32+01:00');
+  ok('następny alert nie powtarza poprzedniego', tresc('2027-03-10T07:32+01:00'), ['karmienie 7.30']);
+  ok('dwie pory w jednym alercie', [o('2027-03-10T12:04+01:00'), tresc('2027-03-10T12:04+01:00')],
+    [1, ['karmienie 12.00', 'spacer 12.03']]);
+  o('2027-03-11T07:01+01:00', '2027-03-11T07:31+01:00');
+  ok('telefon bez internetu: po powrocie oba alerty mają obie pory', [tresc('2027-03-11T07:45+01:00'), tresc('2027-03-11T07:45+01:00')],
+    [['spacer 7.00', 'karmienie 7.30'], ['spacer 7.00', 'karmienie 7.30']]);
+  o('2027-03-12T07:01+01:00', '2027-03-12T12:00+01:00');
+  ok('niedostarczony alert sprzed godziny nie wraca', tresc('2027-03-12T12:01+01:00'), ['karmienie 12.00']);
+  ok('stara treść też nie', tresc('2027-03-12T18:00+01:00'), []);
+  g.kodAlertu = 503; o('2027-03-13T07:00+01:00'); ok('nieudana wysyłka nie zostawia treści', tresc('2027-03-13T07:01+01:00'), []);
+  g.kodAlertu = 201; g.oGodzinie('2027-03-13T17:05+01:00', () => g.zapytaj(ala, 'proba'));
+  ok('próbny alert', [tresc('2027-03-13T17:05+01:00'), g.alerty.at(-1).url], [['próbny alert 17.05'], ADRES]);
+  g.karty.delete('Alerty');
+  ok('bez zakładki „Alerty” nic się nie psuje', [o('2027-03-14T07:00+01:00'), g.zapytaj(ala, 'synchronizuj').dane.alerty], [0, null]);
 }
 
 /** Przeglądarka z testów nie ma sw.js ani zgody, więc udajemy zgodę i usługę powiadomień. */
@@ -85,56 +124,88 @@ async function testyEkranu(ok) {
     await cz(20); };
   const stan = () => tekst('[data-stan-alertu]'), guzik = n => q(`#ekran [data-a=${n}-alert]`), wskrypcie = () => g.wl.get('alerty') ?? '';
   g.przygotuj(); g.doGet(); g.odpowiedzi.push('Ala', ''); g.polaczTelefon();
-  g.przerob = o => { delete o.alert; return { ...o, wersja: '0.4' }; };
+  g.przerob = o => { delete o.alert?.osoby; if (o.dane) delete o.dane.alerty; return { ...o, wersja: '0.5' }; };
   await idz(`#/polacz/${/polacz\/([\w-]+)/.exec(g.maile[0].htmlBody)[1]}`);
   await doskutku(() => q('#okno').open, 'pytanie o połączenie'); await wyslij(); await odczyt(); await idz('#/ustawienia');
-  ok('stary skrypt: mówi, że trzeba nowszego', [tekst('#ekran').includes('Alert wymaga nowszego skryptu'), guzik('wlacz')], [true, null]);
+  ok('stary skrypt: mówi, że trzeba nowszego', [tekst('#ekran').includes('Alerty wymagają nowszego skryptu'), guzik('wlacz')],
+    [true, null]);
   const klucz = g.wl.get('kluczAlertow'); g.wl.delete('kluczAlertow'); g.przerob = null; await odczyt();
   ok('bez przygotowania: mówi, co wybrać w menu', [tekst('#ekran').includes('1. Przygotuj arkusz'), guzik('wlacz')], [true, null]);
-  g.wl.set('kluczAlertow', klucz); await odczyt(); ok('można włączyć', [stan(), Boolean(guzik('wlacz'))], ['wyłączony', true]);
+  g.wl.set('kluczAlertow', klucz); await odczyt(); ok('można włączyć', [stan(), Boolean(guzik('wlacz'))], ['wyłączone', true]);
 
   p.zgoda = 'denied'; await klik(guzik('wlacz'));
-  ok('bez zgody', [tekst('#dymek span'), wskrypcie()], ['Bez zgody na powiadomienia alert nie przyjdzie.', '']);
+  ok('bez zgody', [tekst('#dymek span'), wskrypcie()], ['Bez zgody na powiadomienia alerty nie przyjdą.', '']);
   p.zgoda = 'granted'; p.blad = new DOMException('x', 'AbortError'); await klik(guzik('wlacz'));
   ok('telefon odmówił', [tekst('#dymek span'), wskrypcie()], ['Nie udało się włączyć powiadomień (AbortError).', '']);
   p.blad = null; await klik(guzik('wlacz'), 60);
-  ok('włączony, z kluczem ze skryptu', [stan(), wskrypcie().includes(`${ADRES}-1`), p.klucze], ['włączony na tym telefonie', true,
+  ok('włączony, z kluczem ze skryptu', [stan(), wskrypcie().includes(`${ADRES}-1`), p.klucze], ['włączone na tym telefonie', true,
     [JSON.parse(klucz).publiczny]]);
+  g.karty.get('Alerty').dane.push(['karmienie', '16.00', 'Ala', '', '', 'Opiekun']);
   g.oGodzinie('2027-03-10T16:02+01:00'); await odczyt();
   ok('widać ostatnią wysyłkę', /Ostatnia wysyłka10 marca.* 16:02(?! –)/.test(tekst('#ekran')), true);
   g.kodAlertu = 403; g.oGodzinie('2027-03-11T16:02+01:00'); await odczyt();
   ok('i nieudaną', tekst('#ekran').includes('nieudana (403)'), true);
-  ok('raport bez adresu telefonu', [Kopia.raport(P.stan).includes('Alert: tu, zgoda granted, wysyłka 403'),
+  ok('raport bez adresu telefonu', [Kopia.raport(P.stan).includes('Alerty: tu, zgoda granted, wysyłka 403'),
     Kopia.raport(P.stan).includes('fcm')], [true, false]);
+  await klik('[data-a=probny-alert]', 60);
+  ok('próbny alert: nieudany', [tekst('#dymek span'), g.alerty.length], ['Nie udało się wysłać (403).', 3]);
+  g.kodAlertu = 201; await klik('[data-a=probny-alert]', 60);
+  ok('i udany', [tekst('#dymek span'), tekst('#ekran').includes('nieudana')], ['Wysłano. Alert przyjdzie za chwilę.', false]);
   p.zgoda = 'denied'; await idz('#/'); await idz('#/ustawienia');
   ok('zgoda cofnięta w telefonie', stan(), 'telefon blokuje powiadomienia');
   p.zgoda = 'granted'; g.zapytaj(g.klucz('Ala'), 'alert', { adres: `${ADRES}-inny` }); await odczyt();
-  ok('włączony na innym', [stan(), Boolean(guzik('wlacz'))], ['włączony na innym urządzeniu', true]);
+  ok('włączony na innym', [stan(), Boolean(guzik('wlacz'))], ['włączone na innym urządzeniu', true]);
   await klik(guzik('wlacz'), 60); await klik(guzik('wylacz'), 60);
-  ok('wyłączony, a telefon zapomina adres', [stan(), wskrypcie(), p.zapisany], ['wyłączony', '{}', null]);
-  g.siec = false; await klik(guzik('wlacz'), 60); ok('bez internetu', [tekst('#dymek span'), stan()], ['Arkusz nie odpowiada.', 'wyłączony']);
+  ok('wyłączony, a telefon zapomina adres', [stan(), wskrypcie(), p.zapisany], ['wyłączone', '{}', null]);
+  g.siec = false; await klik(guzik('wlacz'), 60);
+  ok('bez internetu', [tekst('#dymek span'), stan()], ['Arkusz nie odpowiada.', 'wyłączone']);
   g.siec = true; await klik(guzik('wlacz'), 60); await klik('[data-a=rozlacz]'); await wyslij(60);
   ok('odłączony telefon nie ma adresu', [p.zapisany, guzik('wlacz'), D.S.set.alert, D.S.set.alertTu], [null, null, null, null]);
   p.koniec(); await idz('#/');
 }
 
-/** Uruchamia prawdziwy sw.js na udawanym telefonie. */
+/** Uruchamia prawdziwy sw.js na udawanym telefonie. „pamiec” to dane, które aplikacja zapisała w telefonie. */
 async function testyPokazania(ok) {
+  const D = await import('/js/dane.js'), P = await import('/js/polaczenie.js');
+  const { g, ala } = await skryptZPorami(['karmienie', '16.00', 'Ala']);
   const reakcje = {}, pokazane = [], otwarte = [];
   let okna = [];
   const self = { addEventListener: (n, f) => { reakcje[n] = f; }, registration: { showNotification: async (...x) => { pokazane.push(x); } },
     clients: { matchAll: async () => okna, openWindow: async u => { otwarte.push(u); } } };
   new Function('self', 'location', await (await fetch('/sw.js')).text())(self, location);
   const zdarzenie = async (n, e = {}) => { let koniec; reakcje[n]({ ...e, waitUntil: x => { koniec = x; } }); await koniec; };
-  await zdarzenie('push', { data: null });
-  ok('alert bez treści coś pokazuje', [pokazane[0][0], /^Próbny alert, dotarł o \d\d\.\d\d\.$/.test(pokazane[0][1].body)], ['Filip', true]);
+  const alert = async () => { await zdarzenie('push', { data: null }); return pokazane.at(-1); };
+
+  ok('niepołączony telefon też coś pokazuje', [(await alert())[0], pokazane[0][1].body],
+    ['Filip: karmienie albo spacer', 'Godziny są w aplikacji: Karta → Alerty.']);
+  await P.polacz({ url: `${location.origin}/exec`, klucz: ala }, { osoba: 'Ala', nazwa: 'x', url: '', wersja: '0.6' });
+  await doskutku(() => !P.stan.trwa && D.dane().alerty?.length === 1, 'odczyt');
+  g.zapytaj(ala, 'alert', { adres: ADRES }); g.zapytaj(ala, 'proba');
+  ok('treść ze skryptu', /^Filip: próbny alert o \d\d\.\d\d$/.test((await alert())[0]), true);
+  ok('ten sam napis zastępuje poprzedni i znowu daje znać', [pokazane.at(-1)[1].tag === pokazane.at(-1)[0], pokazane.at(-1)[1].renotify],
+    [true, true]);
+
+  // Skrypt milczy: telefon szuka pory na własnej liście.
+  const temu = min => { const x = new Date(Date.now() - min * 60000); return `${x.getHours()}.${String(x.getMinutes()).padStart(2, '0')}`; };
+  const zLista = async lista => { await D.przyjmij({ ...D.S.serwer, alerty: lista }, [], []); return (await alert())[0]; };
+  const w = (co, godzina, osoba) => ({ id: `${co}${godzina}`, co, godzina, osoba }), [t20, t4, t50] = [temu(20), temu(4), temu(50)];
+  g.siec = false;
+  ok('bez skryptu: ostatnia pora z listy', await zLista([w('karmienie', t20, 'Ala'), w('spacer', t4, 'Ala'), w('spacer', t50, 'Ala')]),
+    `Filip: spacer o ${t4}`);
+  ok('najpierw własna', await zLista([w('karmienie', t20, 'Ala'), w('spacer', t4, 'Olek')]), `Filip: karmienie o ${t20}`);
+  ok('cudza, gdy własnej nie ma', await zLista([{ id: 'n', co: 'nieobecność', osoba: 'Olek' }, w('spacer', t4, 'Olek')]),
+    `Filip: spacer o ${t4}`);
+  ok('pusta lista i brak zakładki', [await zLista([]), await zLista(null)], Array(2).fill('Filip: karmienie albo spacer'));
+  g.siec = true;
+
   let zamkniete = 0; const notification = { close: () => { zamkniete++; } };
   await zdarzenie('notificationclick', { notification });
   okna = [{ focus: async () => { otwarte.push('focus'); } }]; await zdarzenie('notificationclick', { notification });
   ok('dotknięcie otwiera aplikację', [zamkniete, otwarte], [2, ['./', 'focus']]);
+  await P.rozlacz();
 }
 
 export default async function testy() {
   const { ok } = wyniki('alert');
-  await testySkrotow(ok); await testySkryptu(ok); await testyEkranu(ok); await testyPokazania(ok);
+  await testySkrotow(ok); await testySkryptu(ok); await testyTresci(ok); await testyEkranu(ok); await testyPokazania(ok);
 }

@@ -3,6 +3,7 @@ import { html, ik, pies } from '../html.js';
 import { dataKrotka, dzienMiesiaca, ekranGlowny, zDniemTygodnia } from '../logika.js';
 import { LOAD, SERIA } from '../config.js';
 import { pytanieOPlan } from '../plan.js';
+import { NIKOGO_NIE_MA } from './alerty.js';
 
 const klasy = { po: 'po', wkrotce: 'wk', ok: '', brak: '' };
 /** Ankieta ma pytania, więc jej przycisk niczego od razu nie zapisuje. */
@@ -50,7 +51,7 @@ export function widokDzis(dane, dzis, pasek) {
 }
 
 /** Pasek pod kartą: tylko wtedy, gdy trzeba o czymś wiedzieć. */
-export function pasekStanu({ polaczony, stan, czeka, konflikty }) {
+export function pasekStanu({ polaczony, stan, czeka, konflikty, nikogo }) {
   const wpisow = czeka === 1 ? '1 zmiana czeka' : `Zmiany czekające na wysłanie: ${czeka}`;
   return html`${konflikty > 0 && html`<button class="pasek-stanu uwaga"
     data-a="konflikt">Ta sama rzecz jest inna w telefonie i w arkuszu. Dotknij, żeby wybrać.</button>`}
@@ -58,5 +59,6 @@ export function pasekStanu({ polaczony, stan, czeka, konflikty }) {
       href="#/ustawienia">Telefon nie jest połączony z arkuszem. Wpisy zostają tylko tutaj.</a>`
     : stan.klucz ? html`<a class="pasek-stanu uwaga" href="#/ustawienia">${stan.blad}</a>`
     : stan.blad && (czeka > 0 || navigator.onLine)
-      && html`<p class="pasek-stanu">${stan.blad} ${czeka > 0 && `${wpisow}. Wyślą się same.`}</p>`}`;
+      && html`<p class="pasek-stanu">${stan.blad} ${czeka > 0 && `${wpisow}. Wyślą się same.`}</p>`}
+    ${nikogo && html`<button class="pasek-stanu uwaga" data-a="alerty">${NIKOGO_NIE_MA}</button>`}`;
 }

@@ -47,11 +47,19 @@ export async function rozlacz() {
   oglos();
 }
 
-/** Podaje skryptowi adres tego telefonu w usłudze powiadomień. Pusty adres wyłącza alert. */
+/** Podaje skryptowi adres tego telefonu w usłudze powiadomień. Pusty adres wyłącza alerty. */
 export async function ustawAlert(adres) {
   const { alert } = await wyslij('alert', { adres }, S.set);
   await zapiszUstawienia({ alert, alertTu: adres });
   oglos();
+}
+
+/** Wysyła alert na ten telefon od razu, bez czekania na porę. Zwraca chwilę i kod wysyłki. */
+export async function wyslijProbny() {
+  const { alert } = await wyslij('proba', {}, S.set);
+  await zapiszUstawienia({ alert });
+  oglos();
+  return alert.ostatni;
 }
 
 let zegar, prob = 0, jeszczeRaz = false;

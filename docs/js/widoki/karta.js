@@ -1,5 +1,6 @@
-// Karta psa: zdrowie, plan dnia i kontakty. Działa też bez internetu. Plan rysuje plan.js.
+// Karta psa: zdrowie, plan dnia, alerty i kontakty. Działa też bez internetu. Plan rysuje plan.js, a alerty alerty.js.
 import { html, ik, pies } from '../html.js';
+import { widokAlertow } from './alerty.js';
 import { widokPlanu } from './plan.js';
 
 /** Zakładka „Karta Filipa” to wiersze: sam nagłówek części albo „nazwa, treść, dopisek”. */
@@ -32,14 +33,17 @@ const kontakt = k => html`<li class="kontakt"><strong>${k.nazwa}</strong>${k.zak
 
 const brakKarty = html`<div class="pusto"><p>Karta pojawi się po połączeniu z arkuszem. Potem działa też bez internetu.</p></div>`;
 const CZESCI = {
-  karta: dane => (dane.karta.length ? widokKarty(dane.karta) : brakKarty),
-  plan: (dane, skrypt) => widokPlanu(dane, skrypt),
-  kontakty: dane => (dane.kontakty.length ? html`<ul class="kontakty">${dane.kontakty.map(kontakt)}</ul>` : brakKarty),
+  karta: ({ dane }) => (dane.karta.length ? widokKarty(dane.karta) : brakKarty),
+  plan: ({ dane, set }) => widokPlanu(dane, set.skrypt),
+  alerty: widokAlertow,
+  kontakty: ({ dane }) => (dane.kontakty.length ? html`<ul class="kontakty">${dane.kontakty.map(kontakt)}</ul>` : brakKarty),
 };
 
-export function widokPsa(dane, czesc, skrypt) {
+/** „s” to { dane, set, zgoda, dzis }. */
+export function widokPsa(czesc, s) {
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
   return html`<header class="gora"><div><h1>Karta Filipa</h1></div>${pies('pies-karta')}</header>
-    <div class="przelacz">${zakladka('karta', 'Zdrowie')}${zakladka('plan', 'Plan dnia')}${zakladka('kontakty', 'Kontakty')}</div>
-    ${CZESCI[czesc](dane, skrypt)}`;
+    <div class="przelacz">${zakladka('karta', 'Zdrowie')}${zakladka('plan', 'Plan dnia')}${zakladka('alerty', 'Alerty')}
+      ${zakladka('kontakty', 'Kontakty')}</div>
+    ${CZESCI[czesc](s)}`;
 }

@@ -131,6 +131,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .akcje.rowno .tekstowy { margin: 0; }
 .filtry { margin-bottom: calc(-1 * var(--o2)); }
 
+/* Alerty */
+.wpisy.pory time { width: 52px; color: var(--tekst); font-size: var(--t-nazwa); font-variant-numeric: tabular-nums; }
+
 /* Wyniki badań */
 .pigulka[aria-pressed=true] span { background: var(--akcent); color: var(--na-akcencie); }
 .wpisy em small { display: block; }

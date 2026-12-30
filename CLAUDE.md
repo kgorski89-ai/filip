@@ -32,16 +32,17 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
 | `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
 | `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
-| `docs/js/akcje-alertu.js` | alert próbny: zgoda na powiadomienia, adres telefonu |
+| `docs/js/alerty.js` | alerty: pory, nieobecności, kto dostaje, stan telefonu |
+| `docs/js/akcje-alertu.js` | alerty: zgoda na powiadomienia, adres telefonu, zapis por i nieobecności |
 | `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla plików z akcjami |
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
 | `docs/js/kopia.js` | kopia danych i raport |
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
-| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` jest częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza |
+| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` i `alerty.js` są częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
-| `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu |
-| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertu i jego podpis |
+| `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu i jego treść |
+| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis |
 | `test/` | testy, udawany Google, `skroty.js` (SHA-256 dla udawanego Google), `serwer.py` |
 
 ## Jak płyną dane
@@ -64,7 +65,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 ## Pułapki
 
 - **„Do” w planie to ostatni dzień**, a nie pierwszy bez pozycji. Lek sezonowy bez „Od” czeka na sezon i nie jest w planie.
-- **`dane().plan` może być `null`:** stary skrypt albo brak zakładki „Plan dzienny”. Reszta aplikacji ma wtedy działać.
+- **`dane().plan` i `dane().alerty` mogą być `null`:** stary skrypt albo brak zakładki. Reszta aplikacji ma wtedy działać.
 - **Wyniki przychodzą jako surowe tabele** (`dane().wyniki`, komórka z linkiem to `{ t, u }`), a porządkuje je telefon. Dzięki temu zmiana wyglądu nie wymaga nowego skryptu. `null` oznacza stary skrypt albo brak zakładki.
 - **Normy krwi są z jednego laboratorium** (`WYNIKI.laboratorium` w `config.js`). Badania z innego nie oceniaj.
 - **Treść pytań LOAD nie może trafić do repozytorium**, także po polsku i w testach (ustalenie 57). Jest w arkuszu i w `prywatne/`.
@@ -75,6 +76,8 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.
 - **Bez stylów w HTML** (`style="…"`): blokuje je zabezpieczenie strony w `index.html`. Tam też dopisz każdy nowy adres w internecie.
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
-- **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. Tekst jest w `sw.js`. Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
+- **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. O pory `sw.js` pyta skrypt (`tresc`), a zapasem jest lista w telefonie (ustalenie 104). Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
+- **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
+- **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
 - **Formuły w arkuszu:** nie zapisuj do kolumn z formułami. Wiersz ze środka usuwa `usunWiersz_`, które pilnuje długości zakresów.
 - **Podgląd w aplikacji Claude nie włącza `sw.js`.** Pracę bez internetu sprawdzaj w zwykłym Chrome.

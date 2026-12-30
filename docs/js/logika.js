@@ -202,16 +202,17 @@ function oddajRecznyTermin(d, id) {
 /** Dane z arkusza razem ze zmianami, które jeszcze czekają na wysłanie. Niczego nie zmienia w podanych obiektach. */
 export function naloz(serwer, kolejka) {
   const d = { ...serwer, rejestr: serwer.rejestr.map(w => ({ ...w })), waga: serwer.waga.map(w => ({ ...w })),
-    terminy: serwer.terminy.map(t => ({ ...t })), plan: serwer.plan?.map(w => ({ ...w })) ?? null };
+    terminy: serwer.terminy.map(t => ({ ...t })), plan: serwer.plan?.map(w => ({ ...w })) ?? null,
+    alerty: serwer.alerty?.map(w => ({ ...w })) ?? null };
   for (const z of kolejka) {
     const lista = d[z.zakladka];
-    if (!lista) continue; // w arkuszu nie ma jeszcze zakładki „Plan dzienny”
+    if (!lista) continue; // w arkuszu nie ma jeszcze zakładki „Plan dzienny” albo „Alerty”
     const i = lista.findIndex(w => w.id === z.id);
     if (z.op === 'dodaj' || z.op === 'przywroc') {
       if (i >= 0) continue;
       const wpis = { skad: `Aplikacja: ${z.osoba}`, ...z.pola, id: z.id, czeka: true };
       lista.push(wpis);
-      if (z.zakladka !== 'plan') zdejmijRecznyTermin(d, z.zakladka === 'waga' ? 'Waga' : wpis.rodzaj, wpis);
+      if (['rejestr', 'waga'].includes(z.zakladka)) zdejmijRecznyTermin(d, z.zakladka === 'waga' ? 'Waga' : wpis.rodzaj, wpis);
     } else if (i >= 0 && z.op === 'zmien') Object.assign(lista[i], { [z.pole]: z.jest, czeka: true });
     else if (i >= 0 && z.op === 'usun') { lista.splice(i, 1); oddajRecznyTermin(d, z.id); }
   }

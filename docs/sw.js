@@ -3,9 +3,9 @@
 // Gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 const PAMIEC = 'filip-pliki';
 const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
-  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'ankieta', 'config', 'dane', 'formularze', 'html', 'kopia',
+  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'alerty', 'ankieta', 'config', 'dane', 'formularze', 'html', 'kopia',
     'logika', 'okno', 'pdf', 'plan', 'polaczenie', 'wyniki'].map(n => `js/${n}.js`),
-  ...['ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki',
+  ...['alerty', 'ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki',
     'zestawienie'].map(n => `js/widoki/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI)).then(() => self.skipWaiting())));
@@ -35,12 +35,50 @@ self.addEventListener('fetch', e => {
   if (req.method === 'GET' && u.origin === location.origin && u.href.startsWith(self.registration.scope)) e.respondWith(zSieci(req));
 });
 
-// Alert przychodzi bez treści, więc tekst jest tutaj. Chrome wymaga, żeby po każdym coś było widać.
-self.addEventListener('push', e => {
-  const teraz = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-  e.waitUntil(self.registration.showNotification('Filip', { body: `Próbny alert, dotarł o ${teraz}.`, icon: 'icons/ikona-192.png',
-    lang: 'pl' }));
+// ───────── Alerty o karmieniu i spacerach ─────────
+// Alert przychodzi bez treści. O pory pytamy skrypt, bo lista w telefonie bywa stara, a gdy skrypt nie zdąży, bierzemy je z listy.
+// „limit” to ms czekania na skrypt: uśpiony telefon daje na pokazanie alertu tylko kilka sekund. „okno” to minuty od pory.
+
+const ALERT = { limit: 6000, okno: 35 };
+
+/** Ustawienia i ostatni odczyt arkusza. Bazy nie zakładamy, bo pusta zepsułaby aplikację. */
+const zPamieci = () => new Promise(ok => {
+  const r = indexedDB.open('filip-dane', 1);
+  r.onupgradeneeded = () => r.transaction.abort();
+  r.onerror = () => ok({});
+  r.onsuccess = () => {
+    const t = r.result.transaction('stan'), set = t.objectStore('stan').get('ustawienia'), serwer = t.objectStore('stan').get('serwer');
+    t.oncomplete = () => { r.result.close(); ok({ set: set.result, lista: serwer.result?.alerty }); };
+    t.onerror = t.onabort = () => ok({});
+  };
 });
+
+async function zeSkryptu({ url, klucz }) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ klucz, akcja: 'tresc' }), signal: AbortSignal.timeout(ALERT.limit) });
+  return (await r.json()).pory ?? [];
+}
+
+/** Ostatnia miniona pora tej osoby. Gdy takiej nie ma, czyjakolwiek, bo w czasie nieobecności alerty dostaje druga osoba. */
+function zListy({ set, lista }) {
+  const teraz = new Date(), minelo = ({ godzina }) => { const [, g, m] = /^(\d{1,2})[.:](\d\d)$/.exec(godzina ?? '') ?? [];
+    return g ? (teraz.getHours() * 60 + teraz.getMinutes() - g * 60 - m + 1440) % 1440 : Infinity; };
+  const blisko = (lista ?? []).filter(w => minelo(w) < ALERT.okno), moje = blisko.filter(w => w.osoba === set?.osoba);
+  const wybrane = moje.length ? moje : blisko, ostatnia = Math.min(...wybrane.map(minelo));
+  return wybrane.filter(w => minelo(w) === ostatnia);
+}
+
+/** Chrome wymaga, żeby po każdym alercie coś było widać. Ten sam napis zastępuje poprzedni, ale znowu daje znać. */
+async function pokazAlert() {
+  const pamiec = await zPamieci();
+  let pory = [];
+  try { pory = await zeSkryptu(pamiec.set); } catch { /* brak odpowiedzi albo telefon nie jest połączony */ }
+  if (!pory.length) pory = zListy(pamiec);
+  const napis = `Filip: ${pory.map(p => `${p.co} o ${p.godzina}`).join(', ') || 'karmienie albo spacer'}`;
+  return self.registration.showNotification(napis, { body: pory.length ? '' : 'Godziny są w aplikacji: Karta → Alerty.', tag: napis,
+    renotify: true, icon: 'icons/ikona-192.png', lang: 'pl' });
+}
+self.addEventListener('push', e => e.waitUntil(pokazAlert()));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(o => (o[0] ? o[0].focus() : self.clients.openWindow('./'))));

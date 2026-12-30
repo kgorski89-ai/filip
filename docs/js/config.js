@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.5.0';
+export const WERSJA = '0.6.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -71,8 +71,11 @@ export const LOAD = { rodzaj: 'Ankieta LOAD', skrypt: '0.4', pytan: 13, maks: 52
   autorzy: 'LOAD (Liverpool Osteoarthritis in Dogs): autorem i właścicielem jest University of Liverpool, wyłącznym dystrybutorem ' +
     'Elanco Animal Health. Tłumaczenie pytań jest nieoficjalne.' };
 
-/** Alert próbny. Godzinę podaje skrypt, bo to on wysyła. „limit” to czas w ms, po którym nie czekamy na odpowiedź telefonu. */
-export const ALERT = { skrypt: '0.5', limit: 20000 };
+/**
+ * Alerty o karmieniu i spacerach. Nieobecność to wiersz tej samej zakładki, tylko bez godziny. Tak samo nazywa ją Kod.gs.
+ * „limit” to czas w ms, po którym nie czekamy na odpowiedź telefonu.
+ */
+export const ALERTY = { skrypt: '0.6', limit: 20000, czynnosci: ['karmienie', 'spacer'], nieobecnosc: 'nieobecność' };
 
 /** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
 export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';

@@ -7,7 +7,9 @@ import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPoz
   from './akcje-planu.js';
 import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, wyslijZestawienie, zapamietajOdpowiedz, zapiszAnkiete }
   from './akcje-ankiety.js';
-import { wlaczAlert, wylaczAlert, zapomnijAdres } from './akcje-alertu.js';
+import { FORMULARZE_ALERTOW, dodajPore, jestem, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert, zapomnijAdres }
+  from './akcje-alertu.js';
+import { nikogoNieMa, osobyZeSkryptu } from './alerty.js';
 import { pytania } from './ankieta.js';
 import { wyslijFormularz } from './formularze.js';
 import { brakujace, nazwaPliku, raport, trescKopii } from './kopia.js';
@@ -29,11 +31,11 @@ const ekran = document.querySelector('#ekran'), okno = document.querySelector('#
 
 const czesc = { dziennik: 'objawy', karta: 'karta', wyniki: 'krew' };
 const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url),
-  zgoda: globalThis.Notification?.permission });
+  nikogo: nikogoNieMa(dane(), osobyZeSkryptu(S.set), dzis()), zgoda: globalThis.Notification?.permission });
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
   dziennik: () => widokDziennika(dane(), czesc.dziennik, czesc.wyniki, S.set.skrypt),
-  karta: () => widokPsa(dane(), czesc.karta, S.set.skrypt),
+  karta: () => widokPsa(czesc.karta, { dane: dane(), set: S.set, zgoda: globalThis.Notification?.permission, dzis: dzis() }),
   ustawienia: () => widokUstawien(stanPolaczenia()),
   ankieta: () => widokAnkiety(dane(), naWejsciu),
 };
@@ -113,6 +115,7 @@ async function odtworz(plik) {
     await przywroc('rejestr', ...k.rejestr);
     await przywroc('waga', ...k.waga);
     await przywroc('plan', ...k.plan);
+    await przywroc('alerty', ...k.alerty);
     pokazDymek(`Dopisano wpisy: ${k.razem}.`);
   } catch (e) { pokazDymek(e.message); }
 }
@@ -137,6 +140,11 @@ function koniecAnkiety(f) {
 
 // ───────── Dotknięcia ─────────
 
+function pokazKarte(ktora) {
+  czesc.karta = ktora;
+  if (strona() === 'karta') rysuj(); else location.hash = '#/karta';
+}
+
 const AKCJE = {
   kafelek: d => dotknijKafelka(d.id),
   zapisz: d => (d.rodzaj === LOAD.rodzaj ? wypelnijAnkiete() : dotknijRodzaju(d.rodzaj)),
@@ -157,13 +165,19 @@ const AKCJE = {
   sezon: d => dotknijSezonu(d.nazwa, d.trwa === 'tak'),
   'plan-dzis': () => { filtr.dzien = ''; rysujListe(); },
   'plan-bez-zmian': potwierdzPlan,
-  'plan-zmien': () => { czesc.karta = 'plan'; location.hash = '#/karta'; },
+  'plan-zmien': () => pokazKarte('plan'),
+  alerty: () => pokazKarte('alerty'),
+  pora: d => otworzPore(d.id),
+  'dodaj-pore': dodajPore,
+  nieobecnosc: otworzNieobecnosc,
+  jestem,
   konflikt: () => { if (S.konflikty.length) otworz(oknoKonfliktu(S.konflikty[0])); },
   rozstrzygnij: d => { zamknij(); rozstrzygnij(Number(d.nr), Boolean(d.moje)); },
   synchronizuj: () => odRazu(),
   kopia: () => zapiszPlik(new Blob([trescKopii()], { type: 'application/json' }), nazwaPliku()),
   'wlacz-alert': wlaczAlert,
   'wylacz-alert': wylaczAlert,
+  'probny-alert': probnyAlert,
   raport: async () => {
     try { await navigator.clipboard.writeText(raport(stan)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
       } catch { pokazDymek('Telefon nie pozwolił skopiować raportu.'); }
@@ -192,7 +206,7 @@ document.addEventListener('submit', async e => {
       'To nie jest link z maila. Skopiuj cały adres przycisku „Połącz telefon”.';
     return;
   }
-  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU, ankieta: koniecAnkiety });
+  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU, ...FORMULARZE_ALERTOW, ankieta: koniecAnkiety });
 });
 
 okno.addEventListener('click', e => {

@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) jest gotowa i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0) jest gotowy i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -20,7 +20,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
-10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76).
+10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76 i 100–109).
 11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99).
 
 ## Nie robimy
@@ -179,7 +179,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 85. Sprawdzone na komputerze 30.12.2026 w prawdziwej usłudze, w tymczasowym profilu Chrome'a: dobry podpis jest przyjęty (kod 201), zły odrzucony (403), a `sw.js` pokazuje powiadomienie. Zapytanie bez nagłówka `Content-Length` usługa odrzuca (411). Nie wiadomo, czy Apps Script dodaje go przy pustej treści. Pokaże to próba.
 86. **Alert idzie bez treści**, bo treść trzeba by szyfrować. Tekst zna telefon. W pełnym etapie telefon weźmie porę i czynność z listy, którą i tak pobiera z arkusza.
 87. **Limity bezpłatnego konta Google** (sprawdzone 30.12.2026): 90 minut pracy zegara i 20 000 zapytań dziennie. Zegar co 5 minut to 288 uruchomień. Odstęp może wynosić tylko 1, 5, 10, 15 albo 30 minut. Limitu usługi powiadomień Google nie podaje, dla kilku alertów dziennie nie ma znaczenia.
-88. **Próba:** alert przychodzi codziennie o 16.00, dopóki ktoś go nie wyłączy. Skrypt wysyła go między 16.00 a 16.30, a nieudaną wysyłkę ponawia co 5 minut. Gdy telefon nie ma internetu, usługa trzyma alert przez godzinę.
+88. **Próba** (skończyła się w wersji 0.6.0): alert przychodzi codziennie o 16.00, dopóki ktoś go nie wyłączy. Skrypt wysyła go między 16.00 a 16.30, a nieudaną wysyłkę ponawia co 5 minut. Gdy telefon nie ma internetu, usługa trzyma alert przez godzinę.
 89. Każda osoba ma alert na jednym telefonie, ostatnio włączonym. Odłączenie osoby albo telefonu kończy alert.
 90. W Ustawieniach i w raporcie widać ostatnią wysyłkę i jej kod. Dzięki temu wiadomo, czy zawiódł skrypt, usługa Google czy telefon.
 91. Zegar zakłada menu „Przygotuj arkusz”, bo tylko tam Google może poprosić o nową zgodę. Dlatego przy aktualizacji skryptu to polecenie jest teraz przed wdrożeniem nowej wersji.
@@ -194,6 +194,19 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 97. Link do oryginału zapisuje się w Rejestrze, w nowej kolumnie „Zdjęcie”. Kopia danych zawiera linki, a nie same zdjęcia.
 98. Mniejszą wersję widzą w aplikacji obie osoby. Link do oryginału otworzy się drugiej osobie tylko wtedy, gdy Karol udostępni jej ten folder na Dysku.
 99. Wpis wysyła się od razu, a zdjęcie osobno, więc duży plik nie zatrzymuje innych wpisów. Oryginał zostaje w telefonie, dopóki skrypt nie potwierdzi, że jest na Dysku.
+
+### Z budowy reszty etapu 5 (30.12.2026)
+
+100. **Miejsce:** Karta → Alerty, między „Plan dnia” i „Kontakty”, bo dolne menu ma zostać takie, jak w ustaleniu 29. W Ustawieniach są: stan na tym telefonie, ostatnia wysyłka, próbny alert i wyłączenie.
+101. **Zakładka „Alerty”:** Co, Godzina, Osoba, Od, Do, Skąd wpis. Pora ma godzinę, a nieobecność dni. Jedna zakładka wystarcza na obie rzeczy.
+102. **Na start** skrypt wpisuje godziny karmienia z Planu dziennego, ale bez osoby, bo jej nie zgaduje. Pora bez osoby nikogo nie powiadamia, a na liście ma czerwony napis „wybierz osobę”.
+103. Alert wychodzi do 30 minut od swojej pory, raz. Nieudaną wysyłkę skrypt ponawia co 5 minut. Pora dodana albo przesunięta tuż po swojej godzinie może przyjść od razu.
+104. **Treść** telefon pobiera ze skryptu w chwili alertu, bo lista w telefonie bywa stara, gdy ktoś dawno nie otwierał aplikacji. Gdy skrypt nie odpowie w 6 sekund, telefon bierze ostatnią minioną porę ze swojej listy. To uzupełnia ustalenie 86.
+105. Kilka por z tego samego sprawdzenia przychodzi w jednym alercie. Gdy telefon był bez internetu, po powrocie pokazuje wszystkie pory z ostatniej godziny. Starszych alertów Google nie dostarcza.
+106. Pory osoby odłączonej w arkuszu przejmuje ta, która została. Osoba bez włączonych alertów ma na liście czerwony napis, a jej alerty nie przechodzą na drugą osobę.
+107. „Jestem” kończy nieobecność wczorajszym dniem, więc wiersz zostaje w arkuszu. Nieobecność zaznaczona tego samego dnia trafia do Kosza. Nieobecność zawsze zaczyna się dziś.
+108. Kto dostaje alert, liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Test porównuje je w 392 układach.
+109. Skrypt otwiera teraz arkusz przy każdym sprawdzeniu godziny. Przy 288 sprawdzeniach dziennie i szacowanych 2 sekundach na jedno to ok. 10 minut z 90 dostępnych.
 
 ## Scenariusze testowe
 
@@ -231,12 +244,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 6. **Zdjęcia przy objawach.** Ostatni etap. Dopiero gdy cały etap 5 jest potwierdzony na telefonie.
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 jest potwierdzony na telefonie. Z etapu 5 gotowa jest próba.
-
-### Przed resztą etapu 5
-
-- Zrobione 30.12.2026: droga powiadomień jest sprawdzona (ustalenia 84–87), a próba z ustalenia 76 gotowa (ustalenia 88–91).
-- Reszta etapu dopiero, gdy Karol potwierdzi, że alert przyszedł przy zamkniętej aplikacji na obu telefonach.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 i próba z etapu 5 są potwierdzone na telefonie. Reszta etapu 5 jest gotowa i czeka na potwierdzenie.
 
 ### Przed kodem etapu 6
 

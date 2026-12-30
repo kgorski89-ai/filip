@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.5.0 (etap 4 i próba do etapu 5). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.6.0 (etap 5). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -35,7 +35,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
    - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu) i adres e-mail (dokąd go wysłać).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
-Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny** i **Ankieta LOAD**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
 
 ### Krok 3. Połączenie z telefonem
 
@@ -87,20 +87,24 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 - **Po zapisaniu** widać sumę, stopień i wykres razem z wynikami z 2024 roku. Im więcej punktów, tym gorsza sprawność.
 - **Zestawienie dla lekarza** przygotowuje stronę PDF. **Wyślij PDF** otwiera listę aplikacji, na przykład Gmail albo WhatsApp.
 
-### Alert próbny
+### Alerty o karmieniu i spacerach
 
-To próba przed alertami o karmieniu i spacerach. Jeden alert przychodzi codziennie o 16.00, także gdy aplikacja jest zamknięta.
+Alert przychodzi codziennie o ustawionej godzinie, także gdy aplikacja jest zamknięta. Może się spóźnić o kilka minut.
 
-1. Otwórz **Ustawienia → Włącz alert próbny** i pozwól na powiadomienia.
-2. Zamknij aplikację i poczekaj do 16.00. Alert może się spóźnić o kilka minut. Jest w nim godzina, o której dotarł.
-3. Gdy u Ciebie zadziała, to samo robi druga osoba na swoim telefonie. Każda osoba ma alert na jednym telefonie, tym ostatnio włączonym.
-4. **Wyłącz alert** kończy próbę.
+- **Karta → Alerty** pokazuje listę godzin i osób. Dotknij pory, żeby zmienić godzinę, czynność albo osobę. **Dodaj porę** dopisuje nową. Zmiana działa od razu na wszystkie dni.
+- **Nie ma mnie** zaznaczasz przed wyjazdem albo w chorobie. Wszystkie alerty dostaje wtedy druga osoba. Możesz podać ostatni dzień, a następnego alerty wrócą same. Bez daty wrócą, gdy dotkniesz **Jestem**.
+- **Gdy nieobecność zaznaczą wszyscy**, alerty przychodzą jak zwykle, a aplikacja o tym mówi.
+- **Ustawienia → Włącz alerty** włącza je na tym telefonie. Każda osoba ma alerty na jednym telefonie, tym ostatnio włączonym.
+- **Wyślij próbny alert** sprawdza, czy ten telefon je dostaje. Powinien przyjść w ciągu minuty.
+- **Plan dnia i alerty są niezależne.** Gdy zmienisz godzinę karmienia w Planie dnia, zmień ją też w Alertach.
 
-Gdy alert nie przyszedł, zajrzyj do **Ustawienia → Ostatnia wysyłka** i wyślij Claude'owi raport:
+Gdy alert nie przyszedł, sprawdź po kolei:
 
-- **jest dzisiejsza godzina, bez słowa „nieudana”** – skrypt wysłał alert, a zatrzymał go telefon. Sprawdź, czy telefon miał internet i czy powiadomienia aplikacji Filip są włączone,
-- **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód,
-- **nie ma tego pola albo jest wczorajsza data** – skrypt o 16.00 nie zadziałał.
+1. **Karta → Alerty:** czy ta pora ma osobę i czy pod jej imieniem nie ma napisu „alerty nie są włączone”.
+2. **Ustawienia → Ostatnia wysyłka:**
+   - **jest właściwa godzina, bez słowa „nieudana”** – skrypt wysłał alert, a zatrzymał go telefon. Sprawdź, czy telefon miał internet i czy powiadomienia aplikacji Filip są włączone,
+   - **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód,
+   - **jest starsza godzina** – skrypt nie zadziałał. Wyślij Claude'owi raport.
 
 ### Plan dnia
 
@@ -112,7 +116,7 @@ Gdy alert nie przyszedł, zajrzyj do **Ustawienia → Ostatnia wysyłka** i wyś
 
 ## Co dzieje się w arkuszu
 
-- Aplikacja dopisuje wpisy do Rejestru, Wagi i Planu dziennego. Kto dodał, widać w kolumnie „Skąd wpis”.
+- Aplikacja dopisuje wpisy do Rejestru, Wagi, Planu dziennego i Alertów. Kto dodał, widać w kolumnie „Skąd wpis”.
 - Zakładki **Krew**, **Mocz**, **Kał** i **Ankieta LOAD** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
@@ -134,7 +138,16 @@ Tylko gdy Claude o to poprosi:
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
 
-**Tylko przy przejściu na skrypt 0.5:** w kroku 2 Google poprosi o dwie nowe zgody. Zaznacz wszystkie.
+**Tylko przy przejściu na skrypt 0.6:** po kroku 3 ustaw alerty.
+
+1. Otwórz aplikację na obu telefonach. Dopiero wtedy każdy telefon pobierze nową wersję.
+2. Na jednym telefonie wejdź w **Karta → Alerty**. Są tam godziny karmienia z Planu dnia. Dotknij każdej i zaznacz, kto dostaje alert. Bez osoby alert nie przyjdzie.
+3. Dodaj spacery przyciskiem **Dodaj porę**.
+4. Alerty włączone w czasie próby działają dalej. Próbny o 16.00 już nie przychodzi.
+
+Google nie powinien prosić o nowe zgody.
+
+**Tylko przy przejściu ze skryptu starszego niż 0.5:** w kroku 2 Google poprosi o dwie nowe zgody. Zaznacz wszystkie.
 
 - **Łączenie się z usługą zewnętrzną:** skrypt przekazuje alert usłudze powiadomień Google, która dostarcza go na telefon.
 - **Działanie pod Twoją nieobecność:** zegar sprawdza godzinę co 5 minut, także gdy arkusz jest zamknięty.

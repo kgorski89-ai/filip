@@ -1,16 +1,17 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.5)
+ * FILIP – część w Arkuszu Google (wersja 0.6)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
- * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga” i „Plan dzienny” i oddaje telefonowi aktualne dane.
+ * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga”, „Plan dzienny” i „Alerty” i oddaje telefonowi
+ * aktualne dane.
  * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) i z pytaniami ankiety („Ankieta LOAD”) tylko czyta.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
- * O stałej godzinie wysyła próbny alert na telefony, które go włączyły.
+ * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.5';
+const WERSJA = '0.6';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. */
@@ -22,6 +23,8 @@ const ZAKLADKI = {
     pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
   plan: { arkusz: 'Plan dzienny', formuly: [], skad: 'skad', wymagane: 'nazwa',
     pola: { od: 'Od', do: 'Do', pora: 'Pora', rodzaj: 'Rodzaj', nazwa: 'Nazwa', ilosc: 'Ilość', uwagi: 'Uwagi', skad: 'Skąd wpis' } },
+  alerty: { arkusz: 'Alerty', formuly: [], skad: 'skad', wymagane: 'co',
+    pola: { co: 'Co', godzina: 'Godzina', osoba: 'Osoba', od: 'Od', do: 'Do', skad: 'Skąd wpis' } },
 };
 /** Wyniki badań. Porządkuje je dopiero telefon, więc nowy parametr albo inny wygląd nie wymagają nowego skryptu. */
 const WYNIKI = {
@@ -34,10 +37,10 @@ const ANKIETA = { arkusz: 'Ankieta LOAD', kolumny: ['Nr', 'Część', 'Pytanie',
 const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /**
- * Alert próbny: wychodzi raz dziennie między „od” i „do” (czas arkusza). „coIle” to minuty między sprawdzeniami godziny.
- * „waznosc” to sekundy, przez które Google czeka na telefon bez internetu.
+ * Alert wychodzi w ciągu „okno” minut od swojej pory. „coIle” to minuty między sprawdzeniami godziny, a „waznosc” to sekundy,
+ * przez które Google czeka na telefon bez internetu. Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
  */
-const ALERT = { od: '16.00', do: '16.30', coIle: 5, waznosc: 3600 };
+const ALERT = { okno: 30, coIle: 5, waznosc: 3600, nieobecnosc: 'nieobecność' };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
 const NOWE_RODZAJE = [
   { co: 'Groomer', miesiace: 4, uwagi: 'Około 3 razy w roku. Wpis dodaje aplikacja.' },
@@ -73,12 +76,16 @@ function przygotuj() {
     w.setProperty('kopia', kopia);
   }
   w.setProperty('arkusz', s.getId());
-  nowaZakladka_(s, ZAKLADKI.plan.arkusz, Object.keys(ZAKLADKI.plan.pola).map(p => ZAKLADKI.plan.pola[p]), 2,
+  const kolumny = opis => Object.keys(opis.pola).map(p => opis.pola[p]);
+  nowaZakladka_(s, ZAKLADKI.plan.arkusz, kolumny(ZAKLADKI.plan), ['Od', 'Do'],
     'Co pies dostaje i co dostawał. „Do” to ostatni dzień, a puste „Do” znaczy, że dostaje to teraz. Każda zmiana to nowy wiersz.');
-  nowaZakladka_(s, ANKIETA.arkusz, ANKIETA.kolumny, 0,
+  nowaZakladka_(s, ANKIETA.arkusz, ANKIETA.kolumny, [],
     'Pytania dla aplikacji, od wiersza 5. Treść należy do University of Liverpool i jest tylko do prywatnego użytku.');
+  const noweAlerty = nowaZakladka_(s, ZAKLADKI.alerty.arkusz, kolumny(ZAKLADKI.alerty), ['Od', 'Do'],
+    'Kiedy i komu przypomnieć o karmieniu i spacerach. Nieobecność ma dni zamiast godziny. Najprościej zmieniać to w telefonie.');
   Object.keys(ZAKLADKI).forEach(t => kolumnaId_(s, ZAKLADKI[t]));
   kosz_(s);
+  if (noweAlerty) karmieniaZPlanu_(s);
   dopiszRodzaje_(s);
   dopiszTerminy_(s);
   kluczAlertow_();
@@ -87,17 +94,27 @@ function przygotuj() {
     ui.ButtonSet.OK);
 }
 
-/** Pusta zakładka z opisem i nagłówkiem w 4. wierszu. „daty” to liczba pierwszych kolumn z datą. Istniejącej nie zmienia. */
+/** Pusta zakładka z opisem i nagłówkiem w 4. wierszu. „daty” to nazwy kolumn z datą. Istniejącej nie zmienia i oddaje wtedy false. */
 function nowaZakladka_(s, nazwa, kolumny, daty, opis) {
   const naglowek = 4;
-  if (s.getSheetByName(nazwa)) return;
+  if (s.getSheetByName(nazwa)) return false;
   const a = s.insertSheet(nazwa, s.getNumSheets()), ile = a.getMaxRows() - naglowek;
   a.getRange(1, 1).setValue(nazwa).setFontWeight('bold');
   a.getRange(2, 1).setValue(opis);
   a.getRange(naglowek, 1, 1, kolumny.length).setValues([kolumny]).setFontWeight('bold');
   a.setFrozenRows(naglowek);
-  if (daty) a.getRange(naglowek + 1, 1, ile, daty).setNumberFormat('yyyy-mm-dd');
-  a.getRange(naglowek + 1, daty + 1, ile, kolumny.length - daty).setNumberFormat('@'); // inaczej „12.00” mogłoby stać się liczbą
+  a.getRange(naglowek + 1, 1, ile, kolumny.length).setNumberFormat('@'); // inaczej „12.00” mogłoby stać się liczbą
+  daty.forEach(n => a.getRange(naglowek + 1, kolumny.indexOf(n) + 1, ile, 1).setNumberFormat('yyyy-mm-dd'));
+  return true;
+}
+
+/** Na start lista alertów ma godziny karmienia z planu. Osoby skrypt nie zgaduje, wybiera się ją w telefonie. */
+function karmieniaZPlanu_(s) {
+  const k = { s: s, strefa: s.getSpreadsheetTimeZone(), tabele: {} }, dzis = Utilities.formatDate(new Date(), k.strefa, 'yyyy-MM-dd');
+  tabela_(k, 'plan').wpisy.filter(w => /^karma/i.test(w.rodzaj) && minuty_(w.pora) !== null && !(w.od > dzis) && (!w.do || w.do >= dzis))
+    .map(w => w.pora).filter((g, i, lista) => lista.indexOf(g) === i).sort((a, b) => minuty_(a) - minuty_(b))
+    .forEach(g => dodaj_(k, { op: 'przywroc', zakladka: 'alerty', id: noweId_(),
+      pola: { co: 'karmienie', godzina: g, skad: ZAKLADKI.plan.arkusz } }));
 }
 
 function kolumnaId_(s, opis) {
@@ -184,7 +201,7 @@ function kluczOsoby_(imie) {
 }
 
 function odlaczOsobe() {
-  const ui = SpreadsheetApp.getUi(), osoby = zapisane_('osoby'), imiona = Object.keys(osoby).map(k => osoby[k]);
+  const ui = SpreadsheetApp.getUi(), osoby = zapisane_('osoby'), imiona = imiona_();
   const imie = pytanie_(ui, 'Kogo odłączyć?',
     'Połączone osoby: ' + (imiona.join(', ') || 'nikt') + '. Wpisz imię. Wpisy tej osoby zostaną w arkuszu.');
   if (!imie) return;
@@ -223,7 +240,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents), osoba = z_(zapisane_('osoby'), d.klucz);
     if (!osoba) throw blad_('KLUCZ', 'Ten klucz dostępu nie działa. Połącz telefon ponownie.');
-    const akcje = { stan: stan_, synchronizuj: synchronizuj_, alert: ustawAlert_ };
+    const akcje = { stan: stan_, synchronizuj: synchronizuj_, alert: ustawAlert_, proba: probnyAlert_, tresc: trescAlertu_ };
     if (!z_(akcje, d.akcja)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
     wynik = Object.assign({ ok: true, wersja: WERSJA, osoba: osoba }, akcje[d.akcja](d, osoba));
   } catch (x) {
@@ -372,6 +389,7 @@ function dane_(k) {
     waga: tabela_(k, 'waga').wpisy.map(bezPustych),
     // Brak zakładki nie może zatrzymać reszty danych. Telefon sam powie, że trzeba ją dodać z menu.
     plan: k.s.getSheetByName(ZAKLADKI.plan.arkusz) ? tabela_(k, 'plan').wpisy.map(bezPustych) : null,
+    alerty: k.s.getSheetByName(ZAKLADKI.alerty.arkusz) ? tabela_(k, 'alerty').wpisy.map(bezPustych) : null,
     wyniki: { krew: wyniki_(k, WYNIKI.krew), mocz: wyniki_(k, WYNIKI.mocz), kal: wyniki_(k, WYNIKI.kal) },
     ankieta: wyniki_(k, ANKIETA),
     terminy: terminy_(k.s).wiersze.map(t => ({
@@ -396,6 +414,7 @@ function bezpieczny_(v, zakres) {
 function doKomorki_(k, pole, v) {
   if (v === '' || v === null || v === undefined) return '';
   if (pole === 'kg') { if (typeof v !== 'number' || !(v > 0 && v < 200)) throw new Error('Niepoprawna waga.'); return v; }
+  if (pole === 'godzina' && minuty_(v) === null) throw new Error('Niepoprawna godzina.');
   if (DATY.indexOf(pole) < 0) return String(v).slice(0, 5000);
   if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Error('Niepoprawna data.');
   return Utilities.parseDate(v, k.strefa, 'yyyy-MM-dd');
@@ -556,9 +575,9 @@ function oddajRecznyTermin_(k, id) {
   if (komorka.getValues()[0][0] === '') komorka.setValue(doKomorki_(k, 'data', o.data));
 }
 
-// ───────── Alert próbny ─────────
+// ───────── Alerty o karmieniu i spacerach ─────────
 // Web Push: Google dostarcza powiadomienie do Chrome'a w telefonie, także gdy aplikacja jest zamknięta. Nie trzeba do tego konta
-// w Firebase, wystarczy podpis kluczem skryptu. Alert idzie bez treści, bo treść trzeba by szyfrować. Tekst zna telefon (sw.js).
+// w Firebase, wystarczy podpis kluczem skryptu. Alert idzie bez treści, bo treść trzeba by szyfrować. Telefon pyta o nią sam (sw.js).
 
 /** Zegar sprawdza godzinę także wtedy, gdy arkusz jest zamknięty. Zakłada go menu, bo tam Google może zapytać o zgodę. */
 function zegarAlertow_() {
@@ -566,13 +585,16 @@ function zegarAlertow_() {
   ScriptApp.newTrigger('wyslijAlerty').timeBased().everyMinutes(ALERT.coIle).create();
 }
 
+function imiona_() { const osoby = zapisane_('osoby'); return Object.keys(osoby).map(k => osoby[k]); }
+
 /** Stan dla telefonu tej osoby. Bez klucza (null) telefon każe wybrać „Przygotuj arkusz”. */
 function stanAlertu_(osoba) {
-  const klucz = zapisane_('kluczAlertow').publiczny, a = z_(zapisane_('alerty'), osoba) || {};
-  return klucz ? { klucz: klucz, godzina: ALERT.od, adres: a.adres || null, ostatni: a.ostatni || null } : null;
+  const klucz = zapisane_('kluczAlertow').publiczny, alerty = zapisane_('alerty'), a = z_(alerty, osoba) || {};
+  return klucz ? { klucz: klucz, adres: a.adres || null, ostatni: a.ostatni || null,
+    osoby: imiona_().map(o => ({ imie: o, wlaczone: Boolean((z_(alerty, o) || {}).adres) })) } : null;
 }
 
-/** „adres” to adres telefonu w usłudze powiadomień. Osoba ma alert na jednym telefonie, ostatnio włączonym. Pusty adres wyłącza alert. */
+/** „adres” to adres telefonu w usłudze powiadomień. Osoba ma alerty na jednym telefonie, ostatnio włączonym. Pusty adres je wyłącza. */
 function ustawAlert_(d, osoba) {
   if (d.adres && !/^https:\/\/[\w.-]+\/[\w.~:%=\/-]{1,1000}$/.test(d.adres)) throw blad_('ALERT', 'Telefon podał niepoprawny adres.');
   return podBlokada_(() => {
@@ -583,22 +605,89 @@ function ustawAlert_(d, osoba) {
   });
 }
 
-/** Uruchamia ją zegar. Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „do”. */
-function wyslijAlerty() {
-  if (!Object.keys(zapisane_('alerty')).length) return;
-  const teraz = new Date(), strefa = skoroszyt_().getSpreadsheetTimeZone(), czas = wzor => Utilities.formatDate(teraz, strefa, wzor);
-  const dzien = czas('yyyy-MM-dd'), godzina = czas('HH.mm');
-  if (godzina < ALERT.od || godzina >= ALERT.do) return;
-  podBlokada_(() => {
-    const alerty = zapisane_('alerty');
-    Object.keys(alerty).filter(o => alerty[o].adres && alerty[o].dzien !== dzien).forEach(o => {
-      const kod = wyslijAlert_(alerty[o].adres);
-      alerty[o].ostatni = { kiedy: Date.now(), kod: kod };
-      if (kod >= 200 && kod < 300) alerty[o].dzien = dzien;
-      if (kod === 404 || kod === 410) alerty[o].adres = null; // telefon cofnął zgodę albo usunął aplikację
-    });
-    zapamietaj_('alerty', alerty);
+function probnyAlert_(d, osoba) {
+  return podBlokada_(() => {
+    if (!(z_(zapisane_('alerty'), osoba) || {}).adres) throw blad_('ALERT', 'Alerty nie są włączone. Włącz je i spróbuj jeszcze raz.');
+    const godzina = Utilities.formatDate(new Date(), skoroszyt_().getSpreadsheetTimeZone(), 'HH.mm');
+    wyslijOsobie_(osoba, [{ co: 'próbny alert', godzina: godzina }]);
+    return { alert: stanAlertu_(osoba) };
   });
+}
+
+/**
+ * Pory, o których właśnie przyszedł alert. Gdy po powrocie internetu przychodzi kilka alertów naraz, pierwszy dostaje wszystkie pory,
+ * a następne to samo. Blokada czeka, aż skończy się wysyłka, bo telefon bywa szybszy od zapisu.
+ */
+function trescAlertu_(d, osoba) {
+  return podBlokada_(() => {
+    const alerty = zapisane_('alerty'), a = z_(alerty, osoba);
+    if (!a) return { pory: [] };
+    if (swieze_(a.czekaja).length) {
+      a.pokazane = swieze_(a.czekaja);
+      a.czekaja = [];
+      zapamietaj_('alerty', alerty);
+    }
+    return { pory: swieze_(a.pokazane) };
+  });
+}
+
+/** Starszych alertów Google już nie dostarczy, więc nie mogą pojawić się przy następnym. */
+const swieze_ = pory => (pory || []).filter(p => p.kiedy > Date.now() - ALERT.waznosc * 1000);
+
+/** „12.00” i „12:00” to minuty od północy, a wszystko inne to null. */
+function minuty_(godzina) {
+  const g = /^(\d{1,2})[.:](\d\d)$/.exec(godzina || '');
+  return g && Number(g[1]) < 24 && Number(g[2]) < 60 ? Number(g[1]) * 60 + Number(g[2]) : null;
+}
+
+/** Uruchamia ją zegar. Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „okno”. */
+function wyslijAlerty() {
+  const zTelefonem = () => { const a = zapisane_('alerty'); return Object.keys(a).filter(o => a[o].adres); };
+  if (!zTelefonem().length) return;
+  podBlokada_(() => {
+    const k = { s: skoroszyt_(), tabele: {} };
+    if (!k.s.getSheetByName(ZAKLADKI.alerty.arkusz)) return; // nowy skrypt, a „Przygotuj arkusz” jeszcze nie wybrane
+    k.strefa = k.s.getSpreadsheetTimeZone();
+    const wyslane = zapisane_('wyslane'), wpisy = tabela_(k, 'alerty').wpisy, pory = poryTeraz_(k, wpisy).filter(p => !wyslane[p.klucz]);
+    if (!pory.length) return;
+    zTelefonem().forEach(o => {
+      const moje = pory.filter(p => odbiorcy_(p, wpisy).indexOf(o) >= 0);
+      if (moje.length && wyslijOsobie_(o, moje)) moje.forEach(p => { wyslane[p.klucz] = Date.now(); });
+    });
+    Object.keys(wyslane).filter(p => wyslane[p] < Date.now() - 2 * 864e5).forEach(p => { delete wyslane[p]; });
+    zapamietaj_('wyslane', wyslane);
+  });
+}
+
+/** Pory, które minęły przed chwilą. Pora tuż przed północą należy jeszcze do poprzedniego dnia. */
+function poryTeraz_(k, wpisy) {
+  const teraz = Date.now(), czas = (kiedy, wzor) => Utilities.formatDate(new Date(kiedy), k.strefa, wzor);
+  const minut = minuty_(czas(teraz, 'HH.mm'));
+  return wpisy.filter(w => w.co !== ALERT.nieobecnosc && minuty_(w.godzina) !== null)
+    .map(w => Object.assign({}, w, { minelo: (minut - minuty_(w.godzina) + 1440) % 1440 })).filter(w => w.minelo < ALERT.okno)
+    .map(w => { const dzien = czas(teraz - w.minelo * 60000, 'yyyy-MM-dd');
+      return { co: w.co, godzina: w.godzina, osoba: w.osoba, dzien: dzien, klucz: [dzien, w.godzina, w.id].join(' ') }; });
+}
+
+/**
+ * Kto dostaje alert: przypisana osoba, a w czasie jej nieobecności ci, którzy są. Gdy nie ma nikogo, alert idzie do przypisanej,
+ * bo inaczej nikt by nie wiedział, że przypomnienia ucichły. Tak samo liczy telefon (alerty.js).
+ */
+function odbiorcy_(pora, wpisy) {
+  const trwa = w => w.co === ALERT.nieobecnosc && !(jestDniem_(w.od) && w.od > pora.dzien) && !(jestDniem_(w.do) && w.do < pora.dzien);
+  const obecni = imiona_().filter(o => !wpisy.some(w => w.osoba === o && trwa(w)));
+  if (!pora.osoba) return [];
+  return !obecni.length || obecni.indexOf(pora.osoba) >= 0 ? [pora.osoba] : obecni;
+}
+
+/** Wysyła jeden alert i zostawia dla telefonu listę por, bo sam alert idzie bez treści. */
+function wyslijOsobie_(osoba, pory) {
+  const alerty = zapisane_('alerty'), a = alerty[osoba], kod = wyslijAlert_(a.adres), dobrze = kod >= 200 && kod < 300;
+  a.ostatni = { kiedy: Date.now(), kod: kod };
+  if (dobrze) a.czekaja = swieze_(a.czekaja).concat(pory.map(p => ({ co: p.co, godzina: p.godzina, kiedy: Date.now() })));
+  if (kod === 404 || kod === 410) a.adres = null; // telefon cofnął zgodę albo usunął aplikację
+  zapamietaj_('alerty', alerty);
+  return dobrze;
 }
 
 /** Zwraca kod odpowiedzi (201 to przyjęty alert) albo opis błędu, bez adresu telefonu. Pokazuje go aplikacja. */
