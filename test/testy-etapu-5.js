@@ -11,8 +11,12 @@ const blad = () => tekst('#okno [data-blad]');
 
 function testyGodzin(ok, A) {
   ok('godziny', ['7.00', '07:00', '23.59', '24.00', '7.5', 'rano', '', undefined].map(A.minuty), [420, 420, 1439, ...Array(5).fill(null)]);
-  ok('pole z zegarem', [A.zPolaGodziny('07:05'), A.zPolaGodziny('16:00'), A.zPolaGodziny(''), A.zPolaGodziny(null), A.doPolaGodziny('7.05'),
-    A.doPolaGodziny('16:00'), A.doPolaGodziny('rano')], ['7.05', '16.00', '', '', '07:05', '16:00', '']);
+  ok('godzina z dwóch list', [A.zlozGodzine('7', '05'), A.zlozGodzine('0', '00'), A.zlozGodzine('', '00'), A.zlozGodzine(null, null)],
+    ['7.05', '0.00', '', '']);
+  ok('godzina na dwie listy', ['7.05', '07:00', '16.30', 'rano', undefined].map(x => Object.values(A.rozlozGodzine(x)).join(' ')),
+    ['7 05', '7 00', '16 30', ' 00', ' 00']);
+  ok('minuty co 5 i ta z arkusza', [A.listaMinut('00').length, A.listaMinut('00').at(-1), A.listaMinut('03').slice(0, 3)],
+    [12, '55', ['00', '03', '05']]);
 }
 
 /** Kto dostaje alert, liczą dwa miejsca: telefon i skrypt. Tu widać, czy zgadzają się w każdym układzie. */
@@ -89,8 +93,9 @@ export default async function testy() {
   for (const [h, o] of [['12.00', 'Ala'], ['16.00', 'Olek'], ['20.00', 'Ala']]) {
     await klik(pora(h)); await wybierz('osoba', o); await wyslij();
   }
-  await klik('[data-a=dodaj-pore]'); await wyslij(); const bledy = [blad()];
-  wpisz('godzina', '07:00'); await wyslij(); bledy.push(blad());
+  await klik('[data-a=dodaj-pore]'); ok('bez zegara Androida, który ucina przycisk', qa('#okno input[type=time]').length, 0);
+  await wyslij(); const bledy = [blad()];
+  wpisz('godzina', '7'); await wyslij(); bledy.push(blad());
   await wybierz('co', 'spacer'); await wyslij(); bledy.push(blad());
   ok('brakujące pola', bledy, ['Wybierz godzinę.', 'Zaznacz karmienie albo spacer.', 'Zaznacz, kto dostaje alert.']);
   await wybierz('osoba', 'Olek'); await wyslij();
@@ -99,9 +104,9 @@ export default async function testy() {
   await spokoj(); await cz(20);
   ok('w arkuszu', arkusz().at(-1), ['spacer', '7.00', 'Olek', '', '', 'Aplikacja: Ala']);
   ok('pory są po kolei', listaPor(), ['7.00Spacer Olek', '12.00Karmienie Ala', '16.00Karmienie Olek', '20.00Karmienie Ala']);
-  await klik(pora('7.00')); ok('okno zna obecne wartości', [q('#okno [name=godzina]').value, qa('#okno :checked').map(x => x.value)],
-    ['07:00', ['spacer', 'Olek']]);
-  wpisz('godzina', '06:30'); await wyslij(); ok('zmiana godziny', Boolean(pora('6.30')), true);
+  await klik(pora('7.00')); ok('okno zna obecne wartości', [q('#okno [name=godzina]').value, q('#okno [name=minuty]').value,
+    qa('#okno input:checked').map(x => x.value)], ['7', '00', ['spacer', 'Olek']]);
+  wpisz('godzina', '6'); wpisz('minuty', '30'); await wyslij(); ok('zmiana godziny', Boolean(pora('6.30')), true);
   await klik(dymek('Cofnij')); ok('i jej cofnięcie', [Boolean(pora('6.30')), Boolean(pora('7.00'))], [false, true]);
   await klik(pora('7.00')); await klik('#okno [data-a=usun]');
   ok('usunięcie', [tekst('#dymek span'), listaPor().length], ['Usunięto: spacer', 3]);

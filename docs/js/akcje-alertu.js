@@ -1,7 +1,7 @@
 // Alerty o karmieniu i spacerach: zgoda na powiadomienia, adres tego telefonu, zapis por i nieobecności.
 // Alert wysyła skrypt w arkuszu, a pokazuje sw.js.
 import { ALERTY } from './config.js';
-import { nieobecnosci, obecni, osobyZeSkryptu, zPolaGodziny } from './alerty.js';
+import { nieobecnosci, obecni, osobyZeSkryptu, zlozGodzine } from './alerty.js';
 import { brakMiejsca, popraw, zmienZCofnieciem } from './akcje.js';
 import { S, dane, dodaj, dzis, usun, wpis } from './dane.js';
 import { Blad } from './formularze.js';
@@ -84,7 +84,8 @@ export function jestem() {
 
 export const FORMULARZE_ALERTOW = {
   pora(f, { id }) {
-    const nowa = { co: f.get('co'), godzina: zPolaGodziny(f.get('godzina')), osoba: f.get('osoba') }, w = id && wpis('alerty', id);
+    const nowa = { co: f.get('co'), godzina: zlozGodzine(f.get('godzina'), f.get('minuty')), osoba: f.get('osoba') };
+    const w = id && wpis('alerty', id);
     if (!nowa.godzina) throw new Blad('Wybierz godzinę.');
     if (!nowa.co) throw new Blad('Zaznacz karmienie albo spacer.');
     if (!nowa.osoba) throw new Blad('Zaznacz, kto dostaje alert.');

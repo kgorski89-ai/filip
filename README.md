@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.6.0 (etap 5). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.6.1 (etap 5). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł

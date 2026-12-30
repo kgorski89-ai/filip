@@ -8,9 +8,13 @@ export function minuty(godzina) {
   const g = /^(\d{1,2})[.:](\d\d)$/.exec(godzina ?? '');
   return g && +g[1] < 24 && +g[2] < 60 ? +g[1] * 60 + +g[2] : null;
 }
-/** W arkuszu i na ekranie jest „7.00”, a pole z zegarem w telefonie zna tylko „07:00”. */
-export const zPolaGodziny = t => (minuty(t) === null ? '' : t.replace(/^0(?=\d)/, '').replace(':', '.'));
-export const doPolaGodziny = g => (minuty(g) === null ? '' : g.replace('.', ':').padStart(5, '0'));
+const dwieCyfry = n => String(n).padStart(2, '0');
+/** Okno ma osobne listy godzin i minut, a w arkuszu jest „7.00”. Bez wybranej godziny wychodzi pusty tekst. */
+export const zlozGodzine = (g, m) => (minuty(`${g}.${m}`) === null ? '' : `${g}.${m}`);
+export const rozlozGodzine = godzina => { const n = minuty(godzina);
+  return n === null ? { g: '', m: '00' } : { g: String(Math.floor(n / 60)), m: dwieCyfry(n % 60) }; };
+/** Minuty co 5, bo tak często skrypt sprawdza godzinę. Inna wartość wpisana w arkuszu też jest na liście, żeby zapis jej nie zmienił. */
+export const listaMinut = m => [...new Set([...Array.from({ length: 12 }, (_, i) => dwieCyfry(i * 5)), m])].sort();
 
 const wiersze = dane => dane.alerty ?? [];
 /** Pory po kolei. Wiersz z niepoprawną godziną jest pierwszy, bo trzeba go poprawić. */

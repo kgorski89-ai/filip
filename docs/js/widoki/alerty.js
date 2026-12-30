@@ -1,7 +1,8 @@
 // Alerty o karmieniu i spacerach: kto dostaje, lista por i okna do zmiany. Część ekranu Karta.
 import { html, ik, pies } from '../html.js';
 import { ALERTY, JAK_ZAKTUALIZOWAC } from '../config.js';
-import { doPolaGodziny, minuty, nieobecnosci, nikogoNieMa, obecni, odbiorcy, osobyZeSkryptu, pory, stanTelefonu } from '../alerty.js';
+import { listaMinut, minuty, nieobecnosci, nikogoNieMa, obecni, odbiorcy, osobyZeSkryptu, pory, rozlozGodzine,
+  stanTelefonu } from '../alerty.js';
 import { dataKrotka, jestDniem } from '../logika.js';
 import { dol, gora, pigulka } from './okna.js';
 
@@ -57,9 +58,18 @@ export function widokAlertow(s) {
 const wybor = (nazwa, napis, lista, wybrany) => html`<div class="pole" role="radiogroup" aria-label="${napis}">${napis}<div class="pigulki">
   ${[...new Set([...lista, wybrany].filter(Boolean))].map(x => pigulka('radio', nazwa, x, wielka(x), x === wybrany))}</div></div>`;
 
+const lista = (nazwa, napis, wartosci, wybrana) => html`<label class="pole">${napis}<select name="${nazwa}">${wartosci.map(x =>
+  html`<option value="${x}" ${x === wybrana && 'selected'}>${x || '–'}</option>`)}</select></label>`;
+/** Dwie listy zamiast type="time", bo zegar Androida potrafi uciąć przycisk „Ustaw” (ustalenie 110). */
+function poleGodziny(godzina) {
+  const { g, m } = rozlozGodzine(godzina), godziny = Array.from({ length: 24 }, (_, i) => String(i));
+  return html`<div class="dwa">${lista('godzina', 'Godzina', g ? godziny : ['', ...godziny], g)}
+    ${lista('minuty', 'Minuty', listaMinut(m), m)}</div>`;
+}
+
 export const oknoPory = (osoby, w = {}) => html`<form novalidate data-form="pora" data-id="${w.id}">
   ${gora(w.id ? 'Zmień porę' : 'Nowa pora')}
-  <label class="pole">Godzina<input type="time" name="godzina" value="${doPolaGodziny(w.godzina)}"></label>
+  ${poleGodziny(w.godzina)}
   ${wybor('co', 'Co', ALERTY.czynnosci, w.co)}${wybor('osoba', 'Kto dostaje alert', osoby, w.osoba)}
   <p class="podpowiedz">Tak samo każdego dnia, także w weekend.</p>${dol()}
   ${w.id && html`<button type="button" class="tekstowy grozny" data-a="usun" data-zakladka="alerty" data-id="${w.id}">Usuń porę</button>`}

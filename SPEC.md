@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0) jest gotowy i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest gotowy i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -207,6 +207,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 107. „Jestem” kończy nieobecność wczorajszym dniem, więc wiersz zostaje w arkuszu. Nieobecność zaznaczona tego samego dnia trafia do Kosza. Nieobecność zawsze zaczyna się dziś.
 108. Kto dostaje alert, liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Test porównuje je w 392 układach.
 109. Skrypt otwiera teraz arkusz przy każdym sprawdzeniu godziny. Przy 288 sprawdzeniach dziennie i szacowanych 2 sekundach na jedno to ok. 10 minut z 90 dostępnych.
+110. **Godzinę wybiera się z dwóch list:** godzina i minuty co 5. Zegar rysowany przez Androida ucinał u Karola przycisk „Ustaw”, a aplikacja nie ma wpływu na jego wygląd. Inne minuty, wpisane w arkuszu, zostają na liście.
 
 ## Scenariusze testowe
 
