@@ -1,6 +1,9 @@
 // Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
 // Formuły nie liczą się naprawdę. Są po to, żeby sprawdzić, czy skrypt ich nie kasuje i czy je naprawia.
 const formula = v => typeof v === 'string' && /^(=|R1C1=|#ADR)/.test(v);
+/** Zwykła wartość albo { v, widac, u }: liczba z formatem („6,00”) lub napis z linkiem. */
+const zFormatem = v => v !== null && typeof v === 'object' && !(v instanceof Date);
+const wartosc = v => (zFormatem(v) ? v.v : v);
 const dzienWarszawy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 class Zakres {
@@ -22,9 +25,13 @@ class Zakres {
   }
   setValue(v) { return this.setValues([[v]]); }
   // Apostrof na początku komórki jest niewidoczny: znaczy „to jest tekst”.
-  getValues() { return this.surowe().map(x => x.map(v => (formula(v) ? '' : typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)));
-    }
-  getDisplayValues() { return this.getValues().map(x => x.map(v => (v instanceof Date ? dzienWarszawy.format(v) : String(v)))); }
+  getValues() { return this.surowe().map(x => x.map(wartosc).map(v => (formula(v) ? '' : typeof v === 'string' && v.startsWith("'")
+    ? v.slice(1) : v))); }
+  getDisplayValues() { const s = this.surowe(); return this.getValues().map((x, i) => x.map((v, j) => s[i][j]?.widac
+    ?? (v instanceof Date ? dzienWarszawy.format(v) : String(v)))); }
+  // Prawdziwy Google dla liczb i dat oddaje null.
+  getRichTextValues() { return this.surowe().map(x => x.map(v => (typeof wartosc(v) === 'string' ? { getLinkUrl: () => v.u ?? null }
+    : null))); }
   getFormulas() { return this.surowe().map(x => x.map(v => (formula(v) ? v : ''))); }
   getFormulaR1C1() { return this.getFormulas()[0][0]; }
   setFormulaR1C1(f) { this.wpisz(0, 0, f); return this; }
@@ -70,7 +77,8 @@ class Karta {
 export async function udawanyGoogle(tresc) {
   const { default: uruchom } = await import('/test/kod-gs.js');
   const wl = new Map(), karty = new Map(Object.entries(tresc).map(([n, d]) => [n, new Karta(n, d)]));
-  const g = { siec: true, zapytan: 0, maile: [], okna: [], odpowiedzi: [], kopie: [], zgubOdpowiedz: false, opoznienie: 0 };
+  const g = { siec: true, zapytan: 0, maile: [], okna: [], odpowiedzi: [], kopie: [], zgubOdpowiedz: false, opoznienie: 0,
+    przerob: null };
   let nr = 0, blokada = false;
   const skoroszyt = {
     getId: () => 'A1', getName: () => 'Arkusz próbny', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1',
@@ -108,7 +116,8 @@ export async function udawanyGoogle(tresc) {
     g.zapytan++;
     if (g.opoznienie) await new Promise(r => setTimeout(r, g.opoznienie));
     if (!g.siec) throw new TypeError('Failed to fetch');
-    const odp = f.doPost({ postData: { contents: o.body } });
+    let odp = f.doPost({ postData: { contents: o.body } });
+    if (g.przerob) odp = JSON.stringify(g.przerob(JSON.parse(odp))); // na przykład odpowiedź starszego skryptu
     if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
     return new Response(odp, { status: 200 });
   };

@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.2.0';
+export const WERSJA = '0.3.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -55,6 +55,13 @@ export const OSTRZEZENIA = { [SMOLISTY]: 'Czarny, smolisty kał: do lekarza tego
 export const SEZONOWY = 'lek sezonowy';
 export const PLAN = { rodzaje: ['karma mokra', 'karma sucha', 'suplement', 'lek', SEZONOWY, 'smaczki'], przeglad: 'Plan dzienny', coIle: 3,
   skrypt: '0.2' };
+
+/** Wyniki badań. Normy w zakładce Krew pochodzą z jednego laboratorium, więc wyników z innego aplikacja nie ocenia. */
+export const WYNIKI = { skrypt: '0.3', laboratorium: 'Vetlab', rodzaje: [{ id: 'krew', nazwa: 'Krew' }, { id: 'mocz', nazwa: 'Mocz' },
+  { id: 'kal', nazwa: 'Kał' }, { id: 'waga', nazwa: 'Waga' }] };
+
+/** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
+export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';
 
 /** Granice, które wyłapują pomyłkę przy wpisywaniu wagi (kg). */
 export const WAGA = { od: 5, do: 60, krok: 0.1 };

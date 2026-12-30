@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.2.0 (etap 2). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.3.0 (etap 3). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -64,11 +64,20 @@ Dostęp odbierasz w arkuszu: **Filip → Odłącz osobę**.
 - **Cofnij** i **Zmień** są na dole przez 10 sekund po zapisie. „Zmień” pozwala wybrać wczoraj, inny dzień albo inny preparat.
 - **Gdy wpis jest za wcześnie**, aplikacja pyta, zanim zapisze. To ochrona przed podwójną dawką.
 - **Szczepienie** zawsze wymaga dokładnego dnia.
-- **Dziennik → Objawy** pokazuje zapisane objawy, a **Wszystko** cały Rejestr i wagę. Możesz szukać słowa albo wybrać kategorię. Dotknij wpisu, żeby go poprawić albo usunąć.
+- **Dziennik → Objawy** pokazuje zapisane objawy, **Wyniki** badania krwi, moczu i kału oraz wagę, a **Wszystko** cały Rejestr. We „Wszystko” możesz szukać słowa albo wybrać kategorię. Dotknij wpisu, żeby go poprawić albo usunąć.
 - **Karta → Plan dnia** pokazuje, co Filip dostaje i o której. Wybierz inny dzień, żeby zobaczyć, co dostawał wtedy.
 - **Bez internetu** wszystko działa. Wpisy czekają w telefonie i wysyłają się same, gdy wróci zasięg.
 
 Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
+
+### Wyniki badań
+
+- **Dziennik → Wyniki** pokazuje ostatnie badanie. Starsze wybierzesz w polu „Badanie”, a **Dokument** otwiera skan z Dysku (potrzebny internet).
+- **Krew:** na górze są wyniki poza normą, niżej grupy takie jak w arkuszu. Dotknij grupy, żeby ją rozwinąć.
+- **Dotknij parametru**, żeby zobaczyć wykres i wszystkie wcześniejsze wartości. Zielone pole to norma, czerwony punkt to wynik poza normą.
+- **Ocena „poniżej” i „powyżej normy”** porównuje liczbę z normą z arkusza. Nie zastępuje lekarza. Badanie krwi z innego laboratorium nie jest oceniane, bo ma inne normy. Mocz nie ma w arkuszu norm, więc aplikacja go nie ocenia.
+- **Waga:** wykres i pomiary. Dotknij pomiaru, żeby go poprawić.
+- **Nowe wyniki** dopisujesz jak dotąd w arkuszu, najprościej przez Claude'a. W telefonie pojawią się same.
 
 ### Plan dnia
 
@@ -81,6 +90,7 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 ## Co dzieje się w arkuszu
 
 - Aplikacja dopisuje wpisy do Rejestru, Wagi i Planu dziennego. Kto dodał, widać w kolumnie „Skąd wpis”.
+- Zakładki **Krew**, **Mocz** i **Kał** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
 - Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.

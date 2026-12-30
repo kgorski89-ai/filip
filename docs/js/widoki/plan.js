@@ -1,6 +1,6 @@
 // Plan dnia: co pies dostaje danego dnia, leki sezonowe i historia. Jest częścią ekranu Karta.
 import { html, ik, pies } from '../html.js';
-import { PLAN } from '../config.js';
+import { JAK_ZAKTUALIZOWAC, PLAN } from '../config.js';
 import { dataKrotka } from '../logika.js';
 import { historiaPlanu, lekiSezonowe, okres, pierwszyDzien, planNaDzien, zmianaSezonu } from '../plan.js';
 
@@ -26,7 +26,7 @@ const historia = lista => html`<details class="zwijane"><summary>Historia planu<
 /** Bez zakładki „Plan dzienny” nie ma dokąd zapisywać, więc zamiast planu jest informacja, co zrobić. */
 const brakZakladki = skrypt => html`<div class="pusto">${pies('pies-pusty')}<p>${!skrypt ? 'Plan pojawi się po połączeniu z arkuszem.'
   : Number(skrypt) < Number(PLAN.skrypt)
-    ? 'Plan dnia wymaga nowszego skryptu w arkuszu. Kroki są w README, w części „Aktualizacja skryptu”.'
+    ? `Plan dnia wymaga nowszego skryptu w arkuszu. ${JAK_ZAKTUALIZOWAC}`
   : 'W arkuszu wybierz: Filip → 1. Przygotuj arkusz. Powstanie zakładka „Plan dzienny”.'}</p></div>`;
 
 export const widokPlanu = (dane, skrypt) => (dane.plan ? html`<label class="pole">Plan na dzień<input type="date" name="dzien"

@@ -115,6 +115,18 @@ export default async function testy() {
   g.karty.set('Plan dzienny', zakladkaPlanu); g.przygotuj();
   ok('ponowne przygotowanie nie czyści planu', s().dane.plan.length, 3);
 
+  // Wyniki badań: surowe tabele od nagłówka, liczby jak w arkuszu, linki do dokumentów
+  const { krew, mocz, kal } = s().dane.wyniki;
+  ok('krew: nagłówek z datami', [krew[0][0], krew[0].slice(7), krew.length], ['Parametr', ['2026-02-01', '2026-12-01', '2026-08-15'], 11]);
+  ok('krew: liczby tak, jak widać, linki osobno', [krew[4].slice(2, 10), krew[2].slice(7)], [
+    ['6,00', '12,00', '', '', '', '5,00', '5,50', '13,00'], [{ t: 'otwórz', u: 'https://drive.google.com/file/d/k1/view' },
+      { t: 'otwórz', u: 'https://drive.google.com/file/d/k3/view' }, 'brak skanu']]);
+  ok('mocz i kał', [mocz.length, mocz[1].slice(0, 4), kal[1][0]], [4, ['2026-06-01', 'M1', '1,040', '0,3 (+)'], '2026-05-01']);
+  const zakladkaKrwi = K('Krew'); g.karty.delete('Krew'); K('Mocz').dane[3][0] = 'Dzień';
+  r = s(); ok('brak zakładki albo zmieniona nazwa kolumny nie zatrzymuje reszty',
+    [r.dane.wyniki.krew, r.dane.wyniki.mocz, r.dane.wyniki.kal.length, r.dane.waga.length], [null, null, 3, 3]);
+  g.karty.set('Krew', zakladkaKrwi); K('Mocz').dane[3][0] = 'Data';
+
   // Usuwanie kolumny ID nie gubi danych: skrypt każe przygotować arkusz, a telefon zostawia zmiany w kolejce
   K('Rejestr').dane[3][10] = '';
   ok('bez kolumny ID', s(nowy).kod, 'PRZYGOTUJ');

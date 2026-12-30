@@ -28,6 +28,29 @@ export function wyniki(dzial) {
 }
 
 const d = t => new Date(`${t}T00:00:00+0${/-(0[4-9]|10)-/.test(t) ? 2 : 1}:00`); // północ w Warszawie, wystarczy do prób
+/** Wyniki są zmyślone. Badania krwi celowo nie stoją po kolei, a pierwsze zrobiło inne laboratorium. */
+function zmysloneWyniki() {
+  const n = (v, widac) => ({ v, widac }), pdf = nr => ({ v: 'otwórz', u: `https://drive.google.com/file/d/${nr}/view` });
+  const krew = (nazwa, jedn, od, doIlu, ...wyniki) => [nazwa, jedn, od, doIlu, '=OSTATNI', '=OCENA', '=SPARKLINE', ...wyniki];
+  return {
+    Krew: [['Wyniki krwi'], ['Opis nad tabelą.'], [],
+      ['Parametr', 'Jednostka', 'Norma od', 'Norma do', 'Ostatni wynik', 'Ocena ostatniego', 'Przebieg', d('2026-02-01'), d('2026-12-01'),
+        d('2026-08-15')],
+      ['Laboratorium', '', '', '', '', '', '', 'Inne, zlec. 1', 'Vetlab C3', 'Vetlab B2'],
+      ['Dokument', '', '', '', '', '', '', pdf('k1'), pdf('k3'), 'brak skanu'], ['Morfologia'],
+      krew('Leukocyty (WBC)', 'G/l', n(6, '6,00'), n(12, '12,00'), n(5, '5,00'), n(5.5, '5,50'), n(13, '13,00')),
+      krew('Płytki (PLT)', 'G/l', n(150, '150'), n(500, '500'), n(120, '120'), n(150, '150'), ''), ['Nerki'],
+      krew('Kreatynina', 'mg/dl', n(0.4, '0,400'), n(1.5, '1,500'), n(1, '1,000'), n(1.2, '1,200'), n(1.1, '1,100')),
+      krew('Bilirubina', 'mg/dl', n(0.001, '0,001'), n(0.269, '0,269'), '<0,15', n(0.2, '0,200'), n(0.1, '0,100')),
+      krew('Żelazo (tylko inne)', 'µg/dl', '', '', n(200, '200'), '', ''), [], ['Uwaga pod tabelą krwi.']],
+    Mocz: [['Wyniki moczu'], [], [], ['Data', 'Nr badania', 'Ciężar właściwy', 'Białko (g/l)', 'Wałeczki i inne', 'Dokument'],
+      [d('2026-06-01'), 'M1', n(1.04, '1,040'), '0,3 (+)', 'brak', pdf('m1')],
+      [d('2026-12-01'), 'M2', n(1.045, '1,045'), '+/-', 'pojedyncze wałeczki i krople', pdf('m2')], [], [], ['Uwaga pod tabelą moczu.']],
+    'Kał': [['Wyniki kału'], [], [], ['Data', 'Nr badania', 'Pasożyty', 'Giardia', 'Uwagi', 'Dokument'],
+      [d('2026-05-01'), '', 'ujemny', 'dodatni', '', ''], [d('2026-11-01'), '777', 'ujemny', 'ujemny', 'Wydany 3.11.', pdf('s2')]],
+  };
+}
+
 /** Zmyślony arkusz o takim samym układzie jak prawdziwy. „Dziś” w testach to 10.03.2027. */
 export const DZIS = '2027-03-10';
 export function zmyslonyArkusz() {
@@ -35,6 +58,7 @@ export function zmyslonyArkusz() {
   const termin = (nr, co, mies, recznie = '', prog = '$B$3') => [co, `=B${nr}`, mies, recznie && d(recznie), `=E${nr}`, `=F${nr}`,
     `=IF($E${nr}="";"brak daty";IF($F${nr}<0;"po terminie";IF($F${nr}<=${prog};"wkrótce";"w porządku")))`, 'uwagi'];
   return {
+    ...zmysloneWyniki(),
     Rejestr: [['Rejestr zdarzeń'], ['Opis'], [],
       ['Data', 'Kategoria', 'Rodzaj (do terminów)', 'Co', 'Szczegóły i wynik', 'Placówka, osoba', 'Dokument', 'Koszt (zł)', 'Skąd wpis',
       'Do sprawdzenia'],

@@ -131,6 +131,26 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .akcje.rowno .tekstowy { margin: 0; }
 .filtry { margin-bottom: calc(-1 * var(--o2)); }
 
+/* Wyniki badań */
+.pigulka[aria-pressed=true] span { background: var(--akcent); color: var(--na-akcencie); }
+.wpisy em small { display: block; }
+.zle, .zle small, .zwijane summary b.zle { color: var(--po); }
+.ramka { margin-top: var(--o4); padding: var(--o3); border-radius: var(--r); background: var(--pole); }
+.wykres { display: block; width: 100%; max-width: 460px; margin: 0 auto; }
+.wykres text { font-size: var(--t-drobny); fill: var(--cichy); }
+.wykres .norma { fill: var(--ok-tlo); }
+.wykres .siatka { stroke: var(--linia); stroke-width: 1; }
+.wykres .linia { fill: none; stroke: var(--akcent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wykres circle { fill: var(--akcent); stroke: var(--pole); stroke-width: 2; }
+.wykres circle.zle { fill: var(--po); }
+.ostatni { display: grid; margin-bottom: var(--o3); }
+.ostatni strong { font-size: var(--t-duzy); line-height: 1.25; overflow-wrap: anywhere; }
+.przebieg { margin-top: var(--o3); }
+.przebieg li { display: flex; align-items: baseline; gap: var(--o3); padding: 10px 0; border-top: 1px solid var(--linia); }
+.przebieg time { width: 92px; flex: none; color: var(--cichy); font-size: 15px; }
+.przebieg + .podpowiedz { margin: var(--o1) 0 0; }
+.przebieg b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+
 /* Karta psa i kontakty */
 .dane { padding: var(--o1) 14px; }
 .dane div { padding: 10px 0; }

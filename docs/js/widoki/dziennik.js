@@ -1,6 +1,7 @@
-// Dziennik: objawy oraz cały Rejestr z wagą. Każdy wpis otwiera okno z poprawianiem i usuwaniem.
+// Dziennik: objawy, wyniki badań oraz cały Rejestr z wagą. Wpis otwiera okno z poprawianiem i usuwaniem. Wyniki rysuje wyniki.js.
 import { html, ik, pies } from '../html.js';
 import { dzienMiesiaca, jestDniem, kategorieWpisow, kg, objawy, odmien, osobaWpisu, szukajWpisow, wszystkieWpisy } from '../logika.js';
+import { listaWynikow, widokWynikow } from './wyniki.js';
 
 const MIESIACE = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad',
   'Grudzień'];
@@ -32,15 +33,17 @@ const filtry = dane => html`<div class="dwa filtry"><label class="pole">Szukaj<i
     ${kategorieWpisow(dane).map(k => html`<option>${k}</option>`)}</select></label></div>`;
 
 /** Lista jest osobno (listaDziennika), żeby pisanie w polu „Szukaj” nie rysowało tego pola od nowa. */
-export function widokDziennika(dane, czesc) {
+export function widokDziennika(dane, czesc, badanie, skrypt) {
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
   return html`<header class="gora"><div><h1>Dziennik</h1></div></header>
-    <div class="przelacz">${zakladka('objawy', 'Objawy')}${zakladka('wszystko', 'Wszystko')}</div>
-    ${czesc === 'objawy' ? html`<button class="guzik szeroki" data-a="kafelek" data-id="objaw">Dodaj objaw</button>` : filtry(dane)}
+    <div class="przelacz">${zakladka('objawy', 'Objawy')}${zakladka('wyniki', 'Wyniki')}${zakladka('wszystko', 'Wszystko')}</div>
+    ${czesc === 'objawy' ? html`<button class="guzik szeroki" data-a="kafelek" data-id="objaw">Dodaj objaw</button>`
+    : czesc === 'wyniki' ? widokWynikow(dane, badanie, skrypt) : filtry(dane)}
     <div data-lista></div>`;
 }
 
 export function listaDziennika(dane, czesc, filtr) {
+  if (czesc === 'wyniki') return listaWynikow(dane, filtr.wyniki, filtr.badanie);
   const wszystko = czesc === 'objawy' ? objawy(dane) : wszystkieWpisy(dane);
   const szuka = czesc !== 'objawy' && (filtr.szukaj || filtr.kategoria);
   const lista = szuka ? szukajWpisow(wszystko, filtr) : wszystko;

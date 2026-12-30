@@ -15,27 +15,28 @@ import { listaDziennika, widokDziennika } from './widoki/dziennik.js';
 import { widokPsa } from './widoki/karta.js';
 import { listaPlanu } from './widoki/plan.js';
 import { widokUstawien } from './widoki/ustawienia.js';
+import { oknoWyniku } from './widoki/wyniki.js';
 import { oknoKonfliktu, ostrzezenieObjawu } from './widoki/okna.js';
 
 const ekran = document.querySelector('#ekran'), okno = document.querySelector('#okno'), menu = document.querySelector('#menu');
 
 // ───────── Ekrany ─────────
 
-const czesc = { dziennik: 'objawy', karta: 'karta' };
+const czesc = { dziennik: 'objawy', karta: 'karta', wyniki: 'krew' };
 const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url) });
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
-  dziennik: () => widokDziennika(dane(), czesc.dziennik),
+  dziennik: () => widokDziennika(dane(), czesc.dziennik, czesc.wyniki, S.set.skrypt),
   karta: () => widokPsa(dane(), czesc.karta, S.set.skrypt),
   ustawienia: () => widokUstawien(stanPolaczenia()),
 };
 const strona = () => location.hash.split('/')[1] ?? '';
 
 /** Pola nad listą. Lista jest rysowana osobno, więc pisanie i wybieranie dnia nie rysuje pola od nowa. */
-const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '' };
+const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '', badanie: '' };
 let filtr = { ...PUSTY_FILTR };
 const LISTY = {
-  dziennik: () => listaDziennika(dane(), czesc.dziennik, filtr),
+  dziennik: () => listaDziennika(dane(), czesc.dziennik, { ...filtr, wyniki: czesc.wyniki }),
   karta: () => listaPlanu(dane(), filtr.dzien || dzis(), dzis()),
 };
 function rysujListe() {
@@ -115,6 +116,8 @@ const AKCJE = {
   wpis: d => otworzWpis(d.zakladka, d.id),
   usun: d => usunWpis(d.zakladka, d.id),
   czesc: d => { czesc[strona()] = d.id; filtr = { ...PUSTY_FILTR }; rysuj(); },
+  wyniki: d => { czesc.wyniki = d.id; filtr = { ...PUSTY_FILTR }; rysuj(); },
+  parametr: d => otworz(oknoWyniku(dane(), czesc.wyniki, d.nazwa)),
   pozycja: d => otworzPozycje(d.id),
   'popraw-pozycje': d => poprawPozycje(d.id),
   'koniec-pozycji': d => zakonczPozycje(d.id),

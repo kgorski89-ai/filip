@@ -1,14 +1,15 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.2)
+ * FILIP – część w Arkuszu Google (wersja 0.3)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
  * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga” i „Plan dzienny” i oddaje telefonowi aktualne dane.
+ * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) tylko czyta.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.2';
+const WERSJA = '0.3';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. */
@@ -20,6 +21,12 @@ const ZAKLADKI = {
     pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
   plan: { arkusz: 'Plan dzienny', formuly: [], skad: 'skad', wymagane: 'nazwa',
     pola: { od: 'Od', do: 'Do', pora: 'Pora', rodzaj: 'Rodzaj', nazwa: 'Nazwa', ilosc: 'Ilość', uwagi: 'Uwagi', skad: 'Skąd wpis' } },
+};
+/** Wyniki badań. Porządkuje je dopiero telefon, więc nowy parametr albo inny wygląd nie wymagają nowego skryptu. */
+const WYNIKI = {
+  krew: { arkusz: 'Krew', kolumny: ['Parametr', 'Norma od', 'Norma do'] },
+  mocz: { arkusz: 'Mocz', kolumny: ['Data', 'Dokument'] },
+  kal: { arkusz: 'Kał', kolumny: ['Data', 'Dokument'] },
 };
 const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
@@ -315,6 +322,23 @@ function terminy_(s) {
   return { arkusz: a, kol: n.kol, wiersze: wiersze };
 }
 
+/**
+ * Tabela z wynikami od nagłówka w dół, bez pustych wierszy. Liczby są takie, jak je widać w arkuszu, a komórka z linkiem
+ * to { t: napis, u: adres }. Brak zakładki albo zmieniony nagłówek daje null i nie zatrzymuje reszty danych.
+ */
+function wyniki_(k, opis) {
+  const a = k.s.getSheetByName(opis.arkusz);
+  if (!a) return null;
+  let wiersz;
+  try { wiersz = naglowek_(a, opis.kolumny).wiersz; } catch (x) { return null; }
+  const z = a.getRange(wiersz, 1, a.getLastRow() - wiersz + 1, a.getLastColumn());
+  const wartosci = z.getValues(), teksty = z.getDisplayValues(), linki = z.getRichTextValues();
+  return teksty.map((w, i) => w.map((t, j) => {
+    const v = wartosci[i][j], u = linki[i][j] ? linki[i][j].getLinkUrl() : null; // liczby i daty nie mają zapisu z linkiem
+    return v instanceof Date ? wartosc_(k, 'data', v) : u ? { t: t, u: u } : t.trim();
+  })).filter(w => w.some(Boolean));
+}
+
 function dane_(k) {
   const odlozone = zapisane_('odlozone'), wg = {};
   Object.keys(odlozone).forEach(id => { wg[odlozone[id].co] = { id: id, data: odlozone[id].data }; });
@@ -328,6 +352,7 @@ function dane_(k) {
     waga: tabela_(k, 'waga').wpisy.map(bezPustych),
     // Brak zakładki nie może zatrzymać reszty danych. Telefon sam powie, że trzeba ją dodać z menu.
     plan: k.s.getSheetByName(ZAKLADKI.plan.arkusz) ? tabela_(k, 'plan').wpisy.map(bezPustych) : null,
+    wyniki: { krew: wyniki_(k, WYNIKI.krew), mocz: wyniki_(k, WYNIKI.mocz), kal: wyniki_(k, WYNIKI.kal) },
     terminy: terminy_(k.s).wiersze.map(t => ({
       co: t.co, miesiace: t.miesiace, recznie: t.recznie ? wartosc_(k, 'data', t.recznie) : null, prog: t.prog, odlozony: wg[t.co] || null,
     })),

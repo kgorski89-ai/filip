@@ -7,9 +7,9 @@ const ZAKLADKI = ['rejestr', 'waga', 'plan'];
 export const nazwaPliku = () => `filip-kopia-${dzis()}.json`;
 
 export function trescKopii() {
-  const { rejestr, waga, plan, terminy, karta, kontakty } = dane();
+  const { rejestr, waga, plan, terminy, karta, kontakty, wyniki } = dane();
   return JSON.stringify({ aplikacja: 'filip', wersja: WERSJA, zrobiona: Date.now(),
-    dane: { rejestr, waga, plan, terminy, karta, kontakty } }, null, 1);
+    dane: { rejestr, waga, plan, terminy, karta, kontakty, wyniki } }, null, 1);
 }
 
 const TRESC = {
@@ -38,10 +38,11 @@ export function brakujace(tresc) {
 
 /** Dane do zgłoszenia błędu. Bez klucza, adresów i treści wpisów. */
 export function raport(stan) {
-  const { rejestr, waga, terminy, plan } = S.serwer;
+  const { rejestr, waga, terminy, plan, wyniki } = S.serwer;
   return [`Filip ${WERSJA}, skrypt ${S.set.skrypt ?? 'brak'}`, `Połączenie: ${S.set.url ? 'tak' : 'nie'}, błąd: ${stan.blad ?? 'brak'}`,
     `Ostatni odczyt: ${S.set.kiedy ? new Date(S.set.kiedy).toLocaleString('pl-PL') : 'nigdy'}`,
     `Rejestr ${rejestr.length}, waga ${waga.length}, terminy ${terminy.length}, plan ${plan?.length ?? 'brak'}`,
+    `Wyniki: ${wyniki ? Object.entries(wyniki).map(([n, t]) => `${n} ${t?.length ?? 'brak'}`).join(', ') : 'brak'}`,
     `Kolejka ${S.kolejka.length} (${S.kolejka.map(z => `${z.op}/${z.prob}`).join(', ') || 'pusta'}), konflikty ${S.konflikty.length}`,
     `Internet: ${navigator.onLine ? 'tak' : 'nie'}, ekran ${innerWidth}×${innerHeight}`, navigator.userAgent].join('\n');
 }

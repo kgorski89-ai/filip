@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) opublikowany 30.12.2026, czeka na nowy skrypt i sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -125,6 +125,18 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 46. **Przegląd Rejestru:** Dziennik → Wszystko, razem z wagą, z polem „Szukaj” i wyborem kategorii. Poprawić można dzień, treść, placówkę, notatkę i „Do sprawdzenia”. Kategorii, rodzaju, dokumentu i kosztu aplikacja nie zmienia.
 47. Zapisują się tylko pola, które naprawdę się zmieniły. Dłuższy tekst w „Do sprawdzenia” zostaje, dopóki ktoś nie odznaczy pola.
 
+### Z budowy etapu 3 (30.12.2026)
+
+48. **Wyniki** są w Dzienniku, między „Objawy” i „Wszystko”, bo dolne menu ma zostać takie, jak w ustaleniu 29. Rodzaje: Krew, Mocz, Kał, Waga.
+49. Widać jedno badanie naraz, najpierw ostatnie, i tylko to, co wtedy zbadano. Dzięki temu dawny wynik nie udaje obecnego. Dotknięcie parametru pokazuje cały przebieg.
+50. **Ocena** to porównanie z „Norma od” i „Norma do” z zakładki Krew. Normy są z laboratorium Vetlab, więc badania z innego laboratorium aplikacja nie ocenia. Tak samo koloruje arkusz.
+51. Mocz nie ma w arkuszu norm, więc aplikacja go nie ocenia. Żółtych pól z zakładki Mocz też nie przenosi. W kale wyróżnia słowo „dodatni”.
+52. Wynik z tekstem zamiast liczby (na przykład „<0,15” albo „5-10”) jest na liście, ale nie na wykresie i bez oceny.
+53. Na wykresie odstępy między punktami są takie jak między dniami badań, a nie równe jak w miniaturach w arkuszu.
+54. Zakładki Krew, Mocz i Kał aplikacja tylko czyta. Skrypt 0.3 oddaje je w całości razem z linkami do dokumentów, a porządkuje je telefon. Nowy parametr, kolumna albo grupa w arkuszu nie wymagają zmian w aplikacji.
+55. Badanie bez dokładnej daty nie pokazuje się w Wynikach.
+56. Bez skryptu 0.3 reszta aplikacji działa, także waga z wykresem, a przy krwi, moczu i kale jest informacja, co zrobić.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -141,6 +153,8 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 12. Pomyłka: „Cofnij” usuwa wpis, a termin wraca do poprzedniego.
 13. Lek sezonowy: „Zaczynam” 5 czerwca, „Kończę” 12 października. Plan na 1 sierpnia go pokazuje, na 1 listopada nie. Rok później powstaje drugi wiersz.
 14. Badanie kału 4 grudnia: odrobaczanie wypada 4 marca, a badanie 4 czerwca. Po tabletce podanej 20 marca badanie przesuwa się na 20 czerwca.
+15. Przychodzi wynik krwi i jest dopisany w arkuszu. W telefonie sam staje się ostatnim badaniem, a wyniki poza normą są na górze. Dotykam leukocytów i widzę wykres z normą oraz wszystkie wcześniejsze wartości.
+16. Nietypowy: wybieram starsze badanie z innego laboratorium. Widzę wartości bez oceny i zdanie, dlaczego.
 
 ## Etapy
 
