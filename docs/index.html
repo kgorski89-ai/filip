@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Filip</title>
+  <meta name="description" content="Prywatna aplikacja: co zrobiono dla psa i kiedy następny termin.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#e6eef1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/ikona-192.png">
+  <link rel="stylesheet" href="css/motyw.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="ekran"></main>
+  <nav id="menu" aria-label="Główne">
+    <a href="#/" data-m=""><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h11M4 17.5h6"/></svg>Dziś</a>
+    <a href="#/dziennik" data-m="dziennik"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9.5 8.5h5M9.5 12h5M9.5 15.5h3"/></svg>Dziennik</a>
+    <a href="#/karta" data-m="karta"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9 5.2 3.2l4.9 2.3c1.2-.3 2.6-.3 3.8 0l4.9-2.3L17 9c2 2.7 1.3 5.2-1.2 6.6-.4 3.4-1.7 5.2-3.8 5.2s-3.4-1.8-3.8-5.2C5.7 14.2 5 11.7 7 9z"/><path d="M9.4 11.7h.1M14.5 11.7h.1M10.9 16h2.2L12 17.3z"/></svg>Karta</a>
+  </nav>
+  <div id="dymek" role="status" aria-live="polite"></div>
+  <dialog id="okno" aria-labelledby="tytul-okna"></dialog>
+  <noscript>Ta aplikacja wymaga włączonego JavaScriptu.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

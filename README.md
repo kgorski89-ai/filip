@@ -1,0 +1,96 @@
+# Filip
+
+Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
+
+Wersja 0.1 (etap 1). Ustalenia i zakres są w pliku `SPEC.md`.
+
+- Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
+- Koszt: 0 zł
+
+## Uruchomienie
+
+Zrobisz to raz, na komputerze. Potrwa około 15 minut.
+
+### Krok 1. Aplikacja na GitHubie
+
+1. Zaloguj się na <https://github.com> i otwórz <https://github.com/new>.
+2. W polu **Repository name** wpisz `filip`.
+3. Zostaw **Public**, bo darmowe konto inaczej nie pokaże strony. Dane z arkusza i klucze do repozytorium nie trafiają.
+4. Niczego więcej nie zaznaczaj i kliknij **Create repository**.
+5. Napisz Claude'owi, że repozytorium jest gotowe. Claude wyśle do niego pliki.
+6. W repozytorium wejdź w **Settings → Pages**. W części **Branch** wybierz `main`, obok folder `/docs`, i kliknij **Save**.
+7. Po około 2 minutach otwórz adres aplikacji. Powinien pojawić się ekran z kafelkami.
+
+### Krok 2. Skrypt w arkuszu
+
+1. Otwórz arkusz Filipa i wybierz **Rozszerzenia → Apps Script**. Otworzy się edytor.
+2. **Najpierw nazwa.** Kliknij „Projekt bez nazwy” u góry, wpisz `Filip` i zatwierdź. Google zapamiętuje pierwszą nazwę, dlatego zrób to przed udzieleniem zgody.
+3. Usuń wszystko, co jest w edytorze.
+4. Otwórz w Notatniku plik `google/Kod.gs`. Naciśnij Ctrl+A, potem Ctrl+C.
+5. Wróć do edytora, naciśnij Ctrl+V, a potem Ctrl+S.
+6. Wróć do karty z arkuszem i odśwież ją (F5). Po kilku sekundach w menu u góry pojawi się **Filip**.
+7. Wybierz **Filip → 1. Przygotuj arkusz**. Google poprosi o zgodę:
+   - wybierz swoje konto,
+   - przy ostrzeżeniu, że aplikacja jest niezweryfikowana, kliknij **Zaawansowane**, a potem **Otwórz: Filip**. To Twój własny skrypt, działa tylko na Twoim koncie,
+   - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu) i adres e-mail (dokąd go wysłać).
+8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
+
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdzie zakładka **Kosz**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+
+### Krok 3. Połączenie z telefonem
+
+1. W edytorze Apps Script kliknij **Wdróż → Nowe wdrożenie**.
+2. Kliknij koło zębate i wybierz **Aplikacja internetowa**.
+3. Ustaw **Wykonaj jako: Ja** oraz **Kto ma dostęp: Każdy**. To bezpieczne: „Każdy” może tylko zapukać do skryptu, a bez tajnego klucza skrypt niczego nie pokaże ani nie zapisze.
+4. Kliknij **Wdróż**. Potem otwórz adres, który kończy się na `/exec`. Zobaczysz zdanie „Adres jest zapisany”.
+5. W arkuszu wybierz **Filip → 2. Połącz telefon**. Wpisz swoje imię, a pole z adresem e-mail zostaw puste.
+6. Otwórz maila „Filip: połącz telefon” **na telefonie** i dotknij **Połącz telefon**, a w aplikacji **Połącz**.
+
+### Krok 4. Ikona na ekranie telefonu
+
+W Chrome na telefonie otwórz aplikację, potem **⋮ → Dodaj do ekranu głównego → Zainstaluj**.
+
+### Druga osoba
+
+W arkuszu wybierz **Filip → 2. Połącz telefon**, wpisz imię tej osoby i jej adres e-mail. Dostanie własny link i własny klucz, a przy wpisach będzie jej imię. Nie przesyłaj jej swojego maila, bo wpisy byłyby podpisane Twoim imieniem.
+
+Na iPhonie najpierw otwórz aplikację w Safari i wybierz **Udostępnij → Do ekranu początkowego**. Potem skopiuj link z maila i wklej go w aplikacji w **Ustawienia → Link z maila**.
+
+Dostęp odbierasz w arkuszu: **Filip → Odłącz osobę**.
+
+## Jak używać
+
+- **Kafelek** zapisuje dzisiejszą datę. Kleszcze i odrobaczanie biorą ten sam preparat co ostatnio, Cartrophen kolejny numer dawki.
+- **Cofnij** i **Zmień** są na dole przez 10 sekund po zapisie. „Zmień” pozwala wybrać wczoraj, inny dzień albo inny preparat.
+- **Gdy wpis jest za wcześnie**, aplikacja pyta, zanim zapisze. To ochrona przed podwójną dawką.
+- **Szczepienie** zawsze wymaga dokładnego dnia.
+- **Dziennik → Objawy** pokazuje zapisane objawy, a **Z aplikacji** wszystko, co wpisano z telefonów. Dotknij wpisu, żeby go poprawić albo usunąć.
+- **Bez internetu** wszystko działa. Wpisy czekają w telefonie i wysyłają się same, gdy wróci zasięg.
+
+Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
+
+## Co dzieje się w arkuszu
+
+- Aplikacja dopisuje wpisy do Rejestru i Wagi. Kto dodał, widać w kolumnie „Skąd wpis”.
+- Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
+- Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
+- Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.
+- Nie zmieniaj nazw zakładek i kolumn i nie usuwaj kolumny ID. Jeśli zniknie, wybierz ponownie **Filip → 1. Przygotuj arkusz**.
+
+## Kopia danych
+
+**Ustawienia → Zapisz kopię** zapisuje plik `filip-kopia-…json`. Są w nim dane z arkusza, bez klucza dostępu. **Odtwórz z kopii** dopisuje tylko brakujące wpisy i niczego nie nadpisuje.
+
+## Aktualizacja skryptu
+
+Tylko gdy Claude o to poprosi:
+
+1. Wklej nowy `google/Kod.gs` do edytora i naciśnij Ctrl+S.
+2. Kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
+
+Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+## Gdy coś nie działa
+
+- **„Ten klucz dostępu nie działa”** – w arkuszu wybierz **Filip → 2. Połącz telefon** i otwórz nowy link na telefonie. Wpisy, które czekały, wyślą się po połączeniu.
+- **Inny problem** – **Ustawienia → Skopiuj raport** i wyślij go Claude'owi. Nie ma w nim danych psa ani klucza.

@@ -1,0 +1,489 @@
+/**
+ * FILIP – część w Arkuszu Google (wersja 0.1)
+ *
+ * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
+ *
+ * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr” i „Waga” i oddaje telefonowi aktualne dane.
+ * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
+ * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
+ * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
+ */
+const WERSJA = '0.1';
+const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
+
+const ZAKLADKI = {
+  rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad',
+    pola: { data: 'Data', kategoria: 'Kategoria', rodzaj: 'Rodzaj (do terminów)', co: 'Co',
+    szczegoly: 'Szczegóły i wynik', placowka: 'Placówka, osoba', skad: 'Skąd wpis', sprawdz: 'Do sprawdzenia' } },
+  waga: { arkusz: 'Waga', formuly: ['Zmiana (kg)'], skad: 'skad', pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
+};
+const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
+/** Rodzaje, których nie było w arkuszu przed aplikacją. */
+const NOWE_RODZAJE = [
+  { co: 'Groomer', miesiace: 4, uwagi: 'Około 3 razy w roku. Wpis dodaje aplikacja.' },
+  { co: 'Gruczoły', miesiace: '', uwagi: 'Bez stałego odstępu, zwykle raz w roku, gdy pies więcej się liże.' },
+];
+
+const wlasciwosci_ = () => PropertiesService.getScriptProperties();
+const zapisane_ = nazwa => JSON.parse(wlasciwosci_().getProperty(nazwa) || '{}');
+const zapamietaj_ = (nazwa, co) => wlasciwosci_().setProperty(nazwa, JSON.stringify(co));
+/** Zwykłe obiekt[klucz] znalazłoby też wbudowane nazwy, na przykład „constructor”, i przepuściło je jako klucz dostępu. */
+const z_ = (obiekt, klucz) =>
+  (typeof klucz === 'string' && Object.prototype.hasOwnProperty.call(obiekt, klucz) ? obiekt[klucz] : undefined);
+function blad_(kod, tekst) { const e = new Error(tekst); e.kod = kod; return e; }
+
+// ───────── Menu w Arkuszu ─────────
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Filip')
+    .addItem('1. Przygotuj arkusz', 'przygotuj')
+    .addItem('2. Połącz telefon', 'polaczTelefon')
+    .addSeparator()
+    .addItem('Odłącz osobę', 'odlaczOsobe')
+    .addToUi();
+}
+
+/** Można uruchomić ponownie: dopisuje tylko to, czego brakuje. Kopię arkusza robi raz, przed pierwszą zmianą. */
+function przygotuj() {
+  const ui = SpreadsheetApp.getUi(), s = SpreadsheetApp.getActiveSpreadsheet(), w = wlasciwosci_();
+  let kopia = w.getProperty('kopia');
+  if (!kopia) {
+    kopia = s.getName() + ' – kopia przed aplikacją ' + Utilities.formatDate(new Date(), s.getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+    s.copy(kopia);
+    w.setProperty('kopia', kopia);
+  }
+  w.setProperty('arkusz', s.getId());
+  Object.keys(ZAKLADKI).forEach(t => kolumnaId_(s, ZAKLADKI[t]));
+  kosz_(s);
+  dopiszRodzaje_(s);
+  dopiszTerminy_(s);
+  ui.alert('Gotowe', 'Arkusz jest przygotowany. Kopia sprzed zmian to plik „' + kopia + '” na Twoim Dysku. Dalej prowadzi README.',
+    ui.ButtonSet.OK);
+}
+
+function kolumnaId_(s, opis) {
+  const a = arkusz_(s, opis.arkusz), n = naglowek_(a, ['Data']);
+  if (n.kol.ID === undefined) {
+    const k = Math.max.apply(null, Object.keys(n.kol).map(x => n.kol[x])) + 2;
+    if (k > a.getMaxColumns()) a.insertColumnsAfter(a.getMaxColumns(), k - a.getMaxColumns());
+    a.getRange(n.wiersz, k).setValue('ID');
+    a.hideColumns(k);
+    n.kol.ID = k - 1;
+  }
+  // Filtr musi obejmować ID, inaczej sortowanie rozdzieliłoby wpisy od ich ID.
+  const f = a.getFilter();
+  if (!f || f.getRange().getLastColumn() > n.kol.ID) return;
+  const z = f.getRange(), kryteria = [];
+  for (let k = z.getColumn(); k <= z.getLastColumn(); k++) kryteria.push([k, f.getColumnFilterCriteria(k)]);
+  f.remove();
+  const nowy = a.getRange(z.getRow(), z.getColumn(), a.getMaxRows() - z.getRow() + 1, n.kol.ID + 2 - z.getColumn()).createFilter();
+  kryteria.forEach(x => { if (x[1]) nowy.setColumnFilterCriteria(x[0], x[1]); });
+}
+
+function dopiszRodzaje_(s) {
+  const a = arkusz_(s, 'Instrukcja'), nazwa = 'Rodzaje (do terminów)', n = naglowek_(a, [nazwa]), k = n.kol[nazwa] + 1;
+  const lista = a.getRange(n.wiersz + 1, k, a.getMaxRows() - n.wiersz, 1).getValues().map(x => String(x[0]).trim());
+  NOWE_RODZAJE.filter(r => lista.indexOf(r.co) < 0).forEach(r => {
+    const i = lista.indexOf('');
+    a.getRange(n.wiersz + 1 + i, k).setValue(r.co);
+    lista[i] = r.co;
+  });
+}
+
+function dopiszTerminy_(s) {
+  const t = terminy_(s);
+  NOWE_RODZAJE.filter(r => !t.wiersze.some(w => w.co === r.co)).forEach(r => {
+    const ostatni = Math.max.apply(null, t.wiersze.map(w => w.nr)), nr = ostatni + 1, ile = t.arkusz.getLastColumn();
+    // Cały wiersz z góry, razem z formułami. Potem wymieniamy tylko komórki do wpisywania.
+    t.arkusz.getRange(ostatni, 1, 1, ile).copyTo(t.arkusz.getRange(nr, 1, 1, ile));
+    t.arkusz.getRange(nr, t.kol.Co + 1).setValue(r.co);
+    t.arkusz.getRange(nr, t.kol['Co ile miesięcy'] + 1).setValue(r.miesiace);
+    t.arkusz.getRange(nr, t.kol['Termin wpisany ręcznie'] + 1).clearContent();
+    t.arkusz.getRange(nr, t.kol['Podstawa i uwagi'] + 1).setValue(r.uwagi);
+    t.wiersze.push({ co: r.co, nr: nr });
+  });
+}
+
+// ───────── Osoby i klucze ─────────
+
+function pytanie_(ui, tytul, tekst) {
+  const o = ui.prompt(tytul, tekst, ui.ButtonSet.OK_CANCEL);
+  return o.getSelectedButton() === ui.Button.OK ? o.getResponseText().trim() : null;
+}
+
+function polaczTelefon() {
+  const ui = SpreadsheetApp.getUi(), adres = wlasciwosci_().getProperty('adres'), moj = Session.getEffectiveUser().getEmail();
+  if (!adres) {
+    ui.alert('Najpierw wdrożenie', 'W edytorze Apps Script wybierz: Wdróż → Nowe wdrożenie → Aplikacja internetowa, ' +
+      'a potem otwórz adres, który się pokaże. Dalej prowadzi README.', ui.ButtonSet.OK);
+    return;
+  }
+  const imie = pytanie_(ui, 'Czyj to telefon?', 'Wpisz imię. Będzie widoczne przy wpisach tej osoby.');
+  if (!imie) return;
+  const mail = pytanie_(ui, 'Dokąd wysłać link?',
+    'Wpisz adres e-mail tej osoby albo zostaw puste pole, wtedy link przyjdzie na ' + moj + '.');
+  if (mail === null) return;
+  if (mail && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(mail)) {
+    ui.alert('Sprawdź adres', '„' + mail + '” nie wygląda na adres e-mail. Wybierz to polecenie jeszcze raz.', ui.ButtonSet.OK);
+    return;
+  }
+  mailZLinkiem_(mail || moj, imie, adres, kluczOsoby_(imie));
+  ui.alert('Wysłane', 'Link dla osoby „' + imie + '” jest w skrzynce ' + (mail || moj) + '. Trzeba go otworzyć na telefonie.',
+    ui.ButtonSet.OK);
+}
+
+/** Ta sama osoba dostaje na każdym urządzeniu ten sam klucz. */
+function kluczOsoby_(imie) {
+  const osoby = zapisane_('osoby');
+  let klucz = Object.keys(osoby).filter(k => osoby[k].toLowerCase() === imie.toLowerCase())[0];
+  if (!klucz) {
+    klucz = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    osoby[klucz] = imie;
+    zapamietaj_('osoby', osoby);
+  }
+  return klucz;
+}
+
+function odlaczOsobe() {
+  const ui = SpreadsheetApp.getUi(), osoby = zapisane_('osoby'), imiona = Object.keys(osoby).map(k => osoby[k]);
+  const imie = pytanie_(ui, 'Kogo odłączyć?',
+    'Połączone osoby: ' + (imiona.join(', ') || 'nikt') + '. Wpisz imię. Wpisy tej osoby zostaną w arkuszu.');
+  if (!imie) return;
+  const klucze = Object.keys(osoby).filter(k => osoby[k].toLowerCase() === imie.toLowerCase());
+  klucze.forEach(k => { delete osoby[k]; });
+  zapamietaj_('osoby', osoby);
+  ui.alert(klucze.length ? 'Odłączono' : 'Nie ma takiej osoby', klucze.length ? 'Telefony osoby „' + imie + '” nie mają już dostępu.'
+    : 'Sprawdź imię i spróbuj jeszcze raz.', ui.ButtonSet.OK);
+}
+
+function mailZLinkiem_(mail, imie, adres, klucz) {
+  const link = ADRES_APLIKACJI + '#/polacz/' + Utilities.base64EncodeWebSafe(JSON.stringify({ u: adres, k: klucz })).replace(/=+$/, '');
+  MailApp.sendEmail({
+    to: mail, name: 'Filip', subject: 'Filip: połącz telefon (' + imie + ')',
+    htmlBody: '<p>Otwórz ten link na telefonie, a aplikacja Filip połączy się z arkuszem:</p><p><a href="' + link
+      + '">Połącz telefon</a></p>' +
+      '<p>Nie przesyłaj tej wiadomości dalej, bo daje dostęp do danych w arkuszu.</p>',
+  });
+}
+
+// ───────── Połączenie z telefonem ─────────
+
+/** Otwarcie adresu wdrożenia zapisuje ten adres, żeby menu mogło wysyłać linki. Niczego więcej nie pokazuje. */
+function doGet() {
+  wlasciwosci_().setProperty('adres', ScriptApp.getService().getUrl());
+  const tekst = 'Adres jest zapisany. Wróć do arkusza i wybierz menu: Filip → 2. Połącz telefon.';
+  return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:18px sans-serif;padding:24px">'
+    + tekst + '</p>');
+}
+
+function doPost(e) {
+  let wynik;
+  try {
+    const d = JSON.parse(e.postData.contents), osoba = z_(zapisane_('osoby'), d.klucz);
+    if (!osoba) throw blad_('KLUCZ', 'Ten klucz dostępu nie działa. Połącz telefon ponownie.');
+    const akcje = { stan: stan_, synchronizuj: synchronizuj_ };
+    if (!z_(akcje, d.akcja)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
+    wynik = Object.assign({ ok: true, wersja: WERSJA, osoba: osoba }, akcje[d.akcja](d, osoba));
+  } catch (x) {
+    wynik = { ok: false, kod: x.kod || 'BLAD', blad: x.kod ? x.message : 'Błąd skryptu: ' + x.message };
+  }
+  return ContentService.createTextOutput(JSON.stringify(wynik)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function skoroszyt_() {
+  const id = wlasciwosci_().getProperty('arkusz');
+  if (!id) throw blad_('PRZYGOTUJ', 'W arkuszu wybierz menu: Filip → 1. Przygotuj arkusz.');
+  return SpreadsheetApp.openById(id);
+}
+
+function stan_() {
+  const s = skoroszyt_();
+  return { nazwa: s.getName(), url: s.getUrl() };
+}
+
+/** Zapisuje zmiany po kolei i oddaje całe dane. Zmiana, która się nie udała, nie zatrzymuje następnych. */
+function synchronizuj_(d, osoba) {
+  const blokada = LockService.getScriptLock();
+  blokada.waitLock(30000);
+  try {
+    const k = { s: skoroszyt_(), osoba: osoba, tabele: {} };
+    k.strefa = k.s.getSpreadsheetTimeZone();
+    const akcje = { dodaj: dodaj_, zmien: zmien_, usun: usun_, przywroc: przywroc_ };
+    const wyniki = (d.zmiany || []).map(z => {
+      try {
+        if (!z_(akcje, z.op) || !z_(ZAKLADKI, z.zakladka) || !/^[\w-]{1,40}$/.test(z.id)) throw new Error('Nieznana zmiana.');
+        return Object.assign({ nr: z.nr, stan: 'ok' }, akcje[z.op](k, z));
+      } catch (x) {
+        if (x.kod) throw x; // źle przygotowany arkusz: telefon ma zachować zmiany w kolejce
+        return { nr: z.nr, stan: 'blad', blad: x.message };
+      }
+    });
+    if (wyniki.length) { SpreadsheetApp.flush(); k.tabele = {}; }
+    return { wyniki: wyniki, dane: dane_(k) };
+  } finally { blokada.releaseLock(); }
+}
+
+// ───────── Odczyt zakładek ─────────
+
+function arkusz_(s, nazwa) {
+  const a = s.getSheetByName(nazwa);
+  if (!a) throw blad_('ARKUSZ', 'W arkuszu nie ma zakładki „' + nazwa + '”.');
+  return a;
+}
+
+/** Wiersz nagłówka poznajemy po nazwach kolumn, więc kolumny i wiersze nad tabelą można przestawiać. */
+function naglowek_(a, nazwy) {
+  const dane = a.getRange(1, 1, Math.min(60, a.getLastRow()), a.getLastColumn()).getValues();
+  const i = dane.findIndex(w => nazwy.every(n => w.some(x => String(x).trim() === n)));
+  if (i < 0) throw blad_('ARKUSZ', 'W zakładce „' + a.getName() + '” nie ma kolumny „' + nazwy.join('”, „') + '”.');
+  const kol = {};
+  dane[i].forEach((x, j) => { const n = String(x).trim(); if (n && kol[n] === undefined) kol[n] = j; });
+  return { wiersz: i + 1, kol: kol };
+}
+
+/** Data wpisana słowami, na przykład „marzec 2024”, nie bierze udziału w liczeniu terminów. Tak samo jest w telefonie. */
+const jestDniem_ = d => /^\d{4}-\d\d-\d\d$/.test(d);
+
+function wartosc_(k, pole, v) {
+  if (v instanceof Date) return Utilities.formatDate(v, k.strefa, 'yyyy-MM-dd');
+  if (pole === 'kg') { const n = typeof v === 'number' ? v : Number(String(v).replace(',', '.')); return v === '' || isNaN(n) ? '' : n; }
+  return String(v).trim();
+}
+
+/** Wpisy z zakładki. Brakujące ID nadaje od razu, bo wierszy dopisanych poza aplikacją nic innego nie zauważa. */
+function tabela_(k, typ) {
+  if (k.tabele[typ]) return k.tabele[typ];
+  const opis = ZAKLADKI[typ], a = arkusz_(k.s, opis.arkusz), n = naglowek_(a, Object.keys(opis.pola).map(p => opis.pola[p]));
+  if (n.kol.ID === undefined) throw blad_('PRZYGOTUJ', 'W arkuszu wybierz menu: Filip → 1. Przygotuj arkusz.');
+  const pierwszy = n.wiersz + 1, ile = a.getLastRow() - n.wiersz,
+    t = { opis: opis, arkusz: a, kol: n.kol, pierwszy: pierwszy, ostatni: n.wiersz, wpisy: [] };
+  const dane = ile > 0 ? a.getRange(pierwszy, 1, ile, a.getLastColumn()).getValues() : [], znane = {}, brak = [];
+  dane.forEach((w, i) => {
+    const wpis = { nr: pierwszy + i, id: String(w[n.kol.ID] || '') };
+    Object.keys(opis.pola).forEach(p => { wpis[p] = wartosc_(k, p, w[n.kol[opis.pola[p]]]); });
+    if (!Object.keys(opis.pola).some(p => wpis[p] !== '')) return;
+    // Skopiowany wiersz ma to samo ID co wzór, więc dostaje własne.
+    if (!wpis.id || znane[wpis.id]) { wpis.id = noweId_(); brak.push(wpis); }
+    znane[wpis.id] = true;
+    t.ostatni = wpis.nr;
+    t.wpisy.push(wpis);
+  });
+  if (brak.length) {
+    const wg = {};
+    t.wpisy.forEach(w => { wg[w.nr] = w.id; });
+    const id = [];
+    for (let nr = pierwszy; nr <= t.ostatni; nr++) id.push([wg[nr] || '']);
+    a.getRange(pierwszy, n.kol.ID + 1, id.length, 1).setValues(id);
+  }
+  return (k.tabele[typ] = t);
+}
+
+const noweId_ = () => 'a' + Utilities.getUuid().replace(/-/g, '').slice(0, 15);
+
+function terminy_(s) {
+  const a = arkusz_(s, 'Terminy'), n = naglowek_(a, ['Co', 'Status', 'Termin wpisany ręcznie']), ile = a.getLastRow() - n.wiersz;
+  const wspolny = a.getRange(1, 1, n.wiersz, 2).getValues().filter(w => /^Ostrzegaj/.test(w[0]))[0];
+  const prog = wspolny && Number(wspolny[1]) || 30, z = ile > 0 ? a.getRange(n.wiersz + 1, 1, ile, a.getLastColumn()) : null;
+  const formuly = z ? z.getFormulas() : [];
+  const wiersze = (z ? z.getValues() : []).map((w, i) => {
+    // Wcześniejsze ostrzeżenie, na przykład 60 dni przy wściekliźnie, jest zapisane w formule kolumny Status.
+    const wlasny = /MAX\([^;,]+[;,]\s*(\d+)\)/.exec(formuly[i][n.kol.Status] || '');
+    return { nr: n.wiersz + 1 + i, co: String(w[n.kol.Co]).trim(), miesiace: Number(w[n.kol['Co ile miesięcy']]) || null,
+      recznie: w[n.kol['Termin wpisany ręcznie']] instanceof Date ? w[n.kol['Termin wpisany ręcznie']] : null,
+      prog: wlasny ? Math.max(prog, Number(wlasny[1])) : prog };
+  }).filter(w => w.co);
+  return { arkusz: a, kol: n.kol, wiersze: wiersze };
+}
+
+function dane_(k) {
+  const odlozone = zapisane_('odlozone'), wg = {};
+  Object.keys(odlozone).forEach(id => { wg[odlozone[id].co] = { id: id, data: odlozone[id].data }; });
+  const bezPustych = w => { const x = {}; Object.keys(w).forEach(p => { if (p !== 'nr' && (w[p] !== '' || p === 'data')) x[p] = w[p]; });
+    return x; };
+  const kontakty = arkusz_(k.s, 'Kontakty'), n = naglowek_(kontakty, ['Placówka', 'Telefon']);
+  const komorki = a => a.getRange(1, 1, a.getLastRow(), a.getLastColumn()).getDisplayValues();
+  const pola = { nazwa: 'Placówka', osoby: 'Osoby', zakres: 'Zakres', adres: 'Adres', telefon: 'Telefon', mail: 'E-mail, panel' };
+  return {
+    rejestr: tabela_(k, 'rejestr').wpisy.map(bezPustych),
+    waga: tabela_(k, 'waga').wpisy.map(bezPustych),
+    terminy: terminy_(k.s).wiersze.map(t => ({
+      co: t.co, miesiace: t.miesiace, recznie: t.recznie ? wartosc_(k, 'data', t.recznie) : null, prog: t.prog, odlozony: wg[t.co] || null,
+    })),
+    karta: komorki(arkusz_(k.s, 'Karta Filipa')).map(w => w.slice(0, 3)).filter(w => w[0]),
+    kontakty: komorki(kontakty).slice(n.wiersz).filter(w => w[n.kol['Placówka']])
+      .map(w => { const x = {}; Object.keys(pola).forEach(p => { x[p] = n.kol[pola[p]] === undefined ? '' : w[n.kol[pola[p]]]; });
+        return x; }),
+  };
+}
+
+// ───────── Zapis wpisów ─────────
+
+/** Apostrof chroni przed odczytaniem tekstu jako formuły, a poza komórkami tekstowymi także jako liczby lub daty. */
+function bezpieczny_(v, zakres) {
+  const ryzyko = /^[=+\-@']/.test(v) || (zakres.getNumberFormat() !== '@' && /^[\d.,:\/\s%-]+$|^(prawda|fałsz|true|false)$/i.test(v));
+  return ryzyko ? "'" + v : v;
+}
+
+/** Wartość gotowa do zapisu albo błąd, gdy jest niepoprawna. */
+function doKomorki_(k, pole, v) {
+  if (v === '' || v === null || v === undefined) return '';
+  if (pole === 'kg') { if (typeof v !== 'number' || !(v > 0 && v < 200)) throw new Error('Niepoprawna waga.'); return v; }
+  if (pole !== 'data') return String(v).slice(0, 5000);
+  if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Error('Niepoprawna data.');
+  return Utilities.parseDate(v, k.strefa, 'yyyy-MM-dd');
+}
+
+function wpiszPole_(k, t, nr, pole, v) {
+  const z = t.arkusz.getRange(nr, t.kol[t.opis.pola[pole]] + 1);
+  const gotowe = doKomorki_(k, pole, v);
+  z.setValue(typeof gotowe === 'string' ? bezpieczny_(gotowe, z) : gotowe);
+  if (pole === 'data') z.setNumberFormat('yyyy-mm-dd');
+}
+
+/** Pierwszy wolny wiersz. Gdy zostaje już tylko jeden, wstawia przed nim następny, żeby zakresy formuł urosły razem z zakładką. */
+function wolnyWiersz_(t) {
+  const nr = t.ostatni + 1, maks = t.arkusz.getMaxRows();
+  if (nr === maks) t.arkusz.insertRowsBefore(maks, 1);
+  else if (nr > maks) t.arkusz.insertRowsAfter(maks, 1);
+  return nr;
+}
+
+function dodaj_(k, z) {
+  const t = tabela_(k, z.zakladka);
+  // Powtórna wysyłka: wpis już jest albo zdążył trafić do Kosza.
+  if (t.wpisy.some(w => w.id === z.id) || wKoszu_(k, z.id)) return {};
+  const wpis = Object.assign({}, z.pola, { id: z.id });
+  if (z.op === 'dodaj' || !wpis[t.opis.skad]) wpis[t.opis.skad] = 'Aplikacja: ' + k.osoba;
+  if (!wpis.data) throw new Error('Brak daty.');
+  const pola = Object.keys(t.opis.pola).filter(p => wpis[p] !== undefined && wpis[p] !== '');
+  pola.forEach(p => doKomorki_(k, p, wpis[p])); // najpierw sprawdzamy wszystko, żeby nie zapisać połowy wiersza
+  const nr = wolnyWiersz_(t);
+  pola.forEach(p => wpiszPole_(k, t, nr, p, wpis[p]));
+  t.arkusz.getRange(nr, t.kol.ID + 1).setValue(z.id);
+  dopisane_(k, z.zakladka, Object.assign(wpis, { nr: nr }));
+  return {};
+}
+
+function dopisane_(k, typ, wpis) {
+  const t = tabela_(k, typ);
+  t.wpisy.push(wpis);
+  t.ostatni = wpis.nr;
+  zdejmijRecznyTermin_(k, typ, wpis);
+}
+
+/** Zapisuje pole tylko wtedy, gdy w komórce jest nadal to, co widział telefon. Inaczej oddaje obecną wartość. */
+function zmien_(k, z) {
+  const t = tabela_(k, z.zakladka), w = t.wpisy.filter(x => x.id === z.id)[0];
+  if (!z_(t.opis.pola, z.pole)) throw new Error('Nieznane pole.');
+  if (!w) return { stan: 'brak' };
+  const teraz = String(w[z.pole] === undefined ? '' : w[z.pole]);
+  if (teraz === String(z.jest)) return {};
+  if (!z.bylo.some(b => String(b) === teraz)) return { stan: 'konflikt', wArkuszu: w[z.pole] };
+  wpiszPole_(k, t, w.nr, z.pole, z.jest);
+  w[z.pole] = z.jest;
+  return {};
+}
+
+// ───────── Kosz ─────────
+
+function kosz_(s) {
+  let a = s.getSheetByName(KOSZ.arkusz);
+  if (a) return a;
+  a = s.insertSheet(KOSZ.arkusz, s.getNumSheets());
+  a.getRange(1, 1, 1, KOSZ.kolumny.length).setValues([KOSZ.kolumny]).setFontWeight('bold');
+  a.setFrozenRows(1);
+  return a;
+}
+
+function wKoszu_(k, id) {
+  const a = kosz_(k.s), ile = a.getLastRow() - 1;
+  if (ile < 1) return null;
+  const i = a.getRange(2, 4, ile, 1).getValues().map(w => String(w[0])).lastIndexOf(id);
+  return i < 0 ? null : { arkusz: a, nr: i + 2 };
+}
+
+/** Kopiuje komórki wiersza razem z linkami, ale bez kolumn z formułami. */
+function kopiujWiersz_(t, doKosza, nr, kosz, nrKosza) {
+  const omin = t.opis.formuly.map(n => t.kol[n]);
+  for (let od = 0; od <= t.kol.ID; od++) {
+    if (omin.indexOf(od) >= 0) continue;
+    let ile = 1;
+    while (od + ile <= t.kol.ID && omin.indexOf(od + ile) < 0) ile++;
+    const wZakladce = t.arkusz.getRange(nr, od + 1, 1, ile), wKoszu = kosz.getRange(nrKosza, KOSZ.od + od, 1, ile);
+    if (doKosza) wZakladce.copyTo(wKoszu); else wKoszu.copyTo(wZakladce);
+    od += ile;
+  }
+}
+
+function usun_(k, z) {
+  const t = tabela_(k, z.zakladka), w = t.wpisy.filter(x => x.id === z.id)[0];
+  if (!w) return {}; // już usunięty
+  const kosz = kosz_(k.s), nr = kosz.getLastRow() + 1, szer = KOSZ.od + t.kol.ID;
+  if (szer > kosz.getMaxColumns()) kosz.insertColumnsAfter(kosz.getMaxColumns(), szer - kosz.getMaxColumns());
+  if (nr > kosz.getMaxRows()) kosz.insertRowsAfter(kosz.getMaxRows(), 50);
+  kopiujWiersz_(t, true, w.nr, kosz, nr);
+  kosz.getRange(nr, 1, 1, 5).setValues([[new Date(), k.osoba, z.zakladka, z.id, w.data]]);
+  kosz.getRange(nr, 6).setValue(bezpieczny_(String(w.co || w.kg || ''), kosz.getRange(nr, 6)));
+  usunWiersz_(t, w.nr);
+  delete k.tabele[z.zakladka];
+  oddajRecznyTermin_(k, z.id);
+  return {};
+}
+
+function usunWiersz_(t, nr) {
+  const a = t.arkusz;
+  if (nr === t.ostatni) { // ostatni wystarczy wyczyścić, formuły w wierszu zostają
+    Object.keys(t.opis.pola).forEach(p => a.getRange(nr, t.kol[t.opis.pola[p]] + 1).clearContent());
+    Object.keys(t.kol).filter(n => t.opis.formuly.indexOf(n) < 0).forEach(n => a.getRange(nr, t.kol[n] + 1).clearContent());
+    return;
+  }
+  // Formuła „Zmiana” z następnego wiersza odwołuje się do usuwanego, więc po usunięciu trzeba ją odtworzyć.
+  const wzory = t.opis.formuly.map(n => a.getRange(nr + 1, t.kol[n] + 1).getFormulaR1C1());
+  a.insertRowsBefore(a.getMaxRows(), 1); // dzięki temu zakresy formuł, na przykład A5:A1008, mają nadal tę samą długość
+  a.deleteRow(nr);
+  t.opis.formuly.forEach((n, i) => {
+    const c = a.getRange(nr, t.kol[n] + 1);
+    if (nr === t.pierwszy) c.clearContent(); else if (wzory[i]) c.setFormulaR1C1(wzory[i]);
+  });
+}
+
+function przywroc_(k, z) {
+  const t = tabela_(k, z.zakladka), w = wKoszu_(k, z.id);
+  if (t.wpisy.some(x => x.id === z.id)) return {};
+  if (!w) return dodaj_(k, z); // z kopii danych: wpisu nie ma ani w zakładce, ani w Koszu
+  const nr = wolnyWiersz_(t);
+  kopiujWiersz_(t, false, nr, w.arkusz, w.nr);
+  w.arkusz.deleteRow(w.nr);
+  delete k.tabele[z.zakladka];
+  const wpis = tabela_(k, z.zakladka).wpisy.filter(x => x.id === z.id)[0];
+  if (wpis) zdejmijRecznyTermin_(k, z.zakladka, wpis);
+  return {};
+}
+
+// ───────── Termin wpisany ręcznie ─────────
+
+/** Nowszy wpis kończy ważność ręcznej daty. Zapamiętujemy ją, żeby „Cofnij” mogło ją oddać. Tak samo liczy telefon (logika.js). */
+function zdejmijRecznyTermin_(k, typ, wpis) {
+  const rodzaj = typ === 'waga' ? 'Waga' : wpis.rodzaj;
+  if (!rodzaj) return;
+  const inne = tabela_(k, typ).wpisy.filter(w => w.id !== wpis.id && (typ === 'waga' || w.rodzaj === rodzaj));
+  if (!jestDniem_(wpis.data) || inne.some(w => jestDniem_(w.data) && w.data >= wpis.data)) return;
+  const t = terminy_(k.s), wiersz = t.wiersze.filter(w => w.co === rodzaj)[0];
+  if (!wiersz || !wiersz.recznie) return;
+  const odlozone = zapisane_('odlozone');
+  Object.keys(odlozone).forEach(id => { if (odlozone[id].co === rodzaj) delete odlozone[id]; });
+  odlozone[wpis.id] = { co: rodzaj, data: wartosc_(k, 'data', wiersz.recznie) };
+  zapamietaj_('odlozone', odlozone);
+  t.arkusz.getRange(wiersz.nr, t.kol['Termin wpisany ręcznie'] + 1).clearContent();
+}
+
+function oddajRecznyTermin_(k, id) {
+  const odlozone = zapisane_('odlozone'), o = z_(odlozone, id);
+  if (!o) return;
+  delete odlozone[id];
+  zapamietaj_('odlozone', odlozone);
+  const t = terminy_(k.s), wiersz = t.wiersze.filter(w => w.co === o.co)[0];
+  if (!wiersz) return;
+  const komorka = t.arkusz.getRange(wiersz.nr, t.kol['Termin wpisany ręcznie'] + 1);
+  if (komorka.getValues()[0][0] === '') komorka.setValue(doKomorki_(k, 'data', o.data));
+}

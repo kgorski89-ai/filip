@@ -1,0 +1,61 @@
+# Filip – mapa kodu i zasady
+
+Prywatna PWA na telefon: zapis tego, co zrobiono dla psa, i terminy, wspólne z istniejącym Arkuszem Google. Czysty JavaScript (moduły ES), bez frameworka, kroku budowania i AI.
+
+Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dane i adres arkusza: `prywatne/` (poza Gitem).
+
+## Zasady (skrót z `../ZASADY_APLIKACJI.md`)
+
+1. **Karol nie jest programistą.** Pisz po polsku i prosto, z półpauzą (–). Czynności po jego stronie opisuj krok po kroku. Nie ma Node.js, nie proponuj instalacji.
+2. **Arkusz to prawdziwe dane.** Wolno go czytać. Testy tylko na udawanym arkuszu albo na kopii.
+3. **Nie usuwaj plików Karola.** Zbędne przenoś do podfolderu i mów o tym.
+4. **Rób tylko to, o co prosi.** Własne pomysły zaproponuj na końcu.
+5. **Podział plików.** Logika nie zna ekranu ani sieci, widoki nie zmieniają danych, kolory są tylko w `motyw.css`.
+6. **Rozmiar.** Plik do ok. 300 linii, funkcja do ok. 40, linia do 140 znaków. Wyjątki: `Kod.gs` (Karol wkleja jeden plik) i rysunki w `html.js` oraz `index.html`.
+7. **Nowa funkcja i naprawiony błąd dostają test.** Napisz wprost, czego nie dało się sprawdzić bez telefonu lub konta.
+8. **Po dwóch nieudanych poprawkach tego samego błędu przestań** i zaproponuj nową sesję.
+9. **Publikuj tylko, gdy w poleceniu jest „opublikuj”.** W innym razie zapytaj raz, na końcu.
+10. **Nie zaczynaj następnego etapu**, dopóki Karol nie potwierdzi, że poprzedni działa na telefonie.
+
+## Gdzie co jest
+
+| Plik | Co w nim jest |
+|---|---|
+| `docs/js/config.js` | wersja, kafelki, kategorie, objawy, zasady Cartrophenu |
+| `docs/js/logika.js` | terminy, numer dawki, pytanie o podwójną dawkę, `naloz` (kolejka na danych z arkusza) |
+| `docs/js/dane.js` | IndexedDB, kolejka zmian, `dodaj`, `zmien`, `usun`, `przywroc`, konflikty |
+| `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie |
+| `docs/js/akcje.js` | co robi dotknięcie kafelka i zapis formularza |
+| `docs/js/app.js` | nawigacja, przyciski (`data-a`), start |
+| `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
+| `docs/js/kopia.js` | kopia danych i raport |
+| `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
+| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` ma formularze |
+| `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
+| `docs/sw.js` | praca bez internetu, lista plików `PLIKI` |
+| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin |
+| `test/` | testy, udawany Google, `serwer.py` |
+
+## Jak płyną dane
+
+Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `dane()`, czyli odczyt z nałożoną kolejką. Skrypt przyjmuje zmiany po ID, więc powtórna wysyłka niczego nie dubluje, a w odpowiedzi oddaje całe dane. „Zmień” niesie poprzednią wartość: gdy w komórce jest inna, powstaje konflikt i aplikacja pyta.
+
+## Testy
+
+`python test/serwer.py`, potem <http://localhost:8767/test/>. Strona wypisuje liczbę zaliczonych i same błędy (ok. 25 s). Aplikacja: <http://localhost:8767>. Testy czyszczą dane podglądu.
+
+`prywatne/podglad/dane.js` ma przepisany wycinek arkusza do oceny wyglądu.
+
+## Publikacja
+
+1. Podbij `WERSJA` w `docs/js/config.js`, uruchom testy, zapisz w Gicie, `git push` na `main`. GitHub Pages publikuje `docs/`.
+2. Gdy zmienia się `google/Kod.gs`, podbij w nim `WERSJA`. Karol wkleja plik sam: Wdróż → Zarządzaj wdrożeniami → ołówek → Nowa wersja. Nigdy „Nowe wdrożenie”.
+
+## Pułapki
+
+- **Ręczny termin liczą dwa miejsca:** `naloz` w `logika.js` i `zdejmijRecznyTermin_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
+- **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.
+- **Bez stylów w HTML** (`style="…"`): blokuje je zabezpieczenie strony w `index.html`. Tam też dopisz każdy nowy adres w internecie.
+- **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
+- **Formuły w arkuszu:** nie zapisuj do kolumn z formułami. Wiersz ze środka usuwa `usunWiersz_`, które pilnuje długości zakresów.
+- **Podgląd w aplikacji Claude nie włącza `sw.js`.** Pracę bez internetu sprawdzaj w zwykłym Chrome.

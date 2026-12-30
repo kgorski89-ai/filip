@@ -1,0 +1,46 @@
+// Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
+export const WERSJA = '0.1';
+
+export const CARTROPHEN = 'Cartrophen';
+/** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
+export const SERIA = { dawek: 4, co: 7, przerwa: 21, zaWczesnie: 4 };
+
+export const SZCZEPIENIA = ['Szczepienie: wścieklizna', 'Szczepienie: DHPP', 'Szczepienie: leptospiroza'];
+
+/**
+ * Kafelki szybkiego zapisu. „rodzaje” to nazwy z kolumny „Rodzaj (do terminów)”, po nich arkusz liczy terminy.
+ * „preparat”: zapisuje się ten sam co ostatnio. „okno”: kafelek otwiera okno zamiast od razu zapisywać.
+ */
+export const KAFELKI = [
+  { id: 'kleszcze', nazwa: 'Kleszcze', ikona: 'kleszcz', rodzaje: ['Kleszcze i pchły'], kategoria: 'Kleszcze i pchły', preparat: true },
+  { id: 'odrobaczanie', nazwa: 'Odrobaczanie', ikona: 'tabletka', rodzaje: ['Odrobaczanie'], kategoria: 'Odrobaczanie', preparat: true },
+  { id: 'pazury', nazwa: 'Pazury', ikona: 'pazury', rodzaje: ['Pazury'], kategoria: 'Pielęgnacja', co: 'Obcięcie pazurów' },
+  { id: 'cartrophen', nazwa: 'Cartrophen', ikona: 'strzykawka', rodzaje: [CARTROPHEN], kategoria: 'Stawy: leki' },
+  { id: 'groomer', nazwa: 'Groomer', ikona: 'nozyczki', rodzaje: ['Groomer'], kategoria: 'Pielęgnacja', co: 'Kąpiel u groomera',
+    okno: 'groomer' },
+  { id: 'gruczoly', nazwa: 'Gruczoły', ikona: 'kropla', rodzaje: ['Gruczoły'], kategoria: 'Pielęgnacja', co: 'Czyszczenie gruczołów' },
+  { id: 'waga', nazwa: 'Waga', ikona: 'waga', rodzaje: ['Waga'], okno: 'waga' },
+  { id: 'objaw', nazwa: 'Objaw', ikona: 'objaw', rodzaje: [], kategoria: 'Objaw', okno: 'objaw' },
+  { id: 'szczepienie', nazwa: 'Szczepienie', ikona: 'tarcza', rodzaje: SZCZEPIENIA, kategoria: 'Szczepienie', okno: 'szczepienie' },
+];
+export const kafelekRodzaju = rodzaj => KAFELKI.find(k => k.rodzaje.includes(rodzaj));
+
+/** Kategorie rodzajów, które nie mają kafelka. Używane, gdy w Rejestrze nie ma jeszcze takiego wpisu. */
+export const KATEGORIE = {
+  'Badanie krwi': 'Krew', 'Badanie moczu': 'Mocz', 'Badanie kału': 'Kał', 'Iniekcje dostawowe': 'Zabieg', 'RTG i USG stawów': 'RTG i USG',
+  'Ankieta LOAD': 'Stawy: ocena', 'Sanacja zębów': 'Stomatolog', 'Echo serca': 'Wizyta', Dermatolog: 'Wizyta', Fizjoterapia: 'Fizjoterapia',
+};
+
+const SMOLISTY = 'czarny, smolisty';
+export const OBJAWY = [
+  { nazwa: 'Kał', szczegoly: ['biegunka', 'luźny', 'śluz', 'krew', SMOLISTY, 'twardy', 'inny kolor'] },
+  { nazwa: 'Wymioty', szczegoly: ['jedzenie', 'żółć lub piana', 'trawa', 'krew', 'kilka razy'] },
+  { nazwa: 'Kulawizna', szczegoly: ['prawy przód', 'lewy przód', 'prawy tył', 'lewy tył', 'sztywność po wstaniu'] },
+  { nazwa: 'Lizanie i drapanie', szczegoly: ['łapy', 'uszy', 'brzuch i pachy', 'pod ogonem', 'całe ciało'] },
+  { nazwa: 'Apetyt', szczegoly: ['nie je', 'je mniej', 'je więcej', 'pije więcej'] },
+  { nazwa: 'Inne', szczegoly: [] },
+];
+export const OSTRZEZENIA = { [SMOLISTY]: 'Czarny, smolisty kał: do lekarza tego samego dnia.' };
+
+/** Granice, które wyłapują pomyłkę przy wpisywaniu wagi (kg). */
+export const WAGA = { od: 5, do: 60, krok: 0.1 };
