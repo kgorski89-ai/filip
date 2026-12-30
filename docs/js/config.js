@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.9.0';
+export const WERSJA = '0.9.1';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */

@@ -2,7 +2,7 @@
 // Pod tym samym adresem działają też inne aplikacje, dlatego ruszamy tylko własną pamięć („filip-…”).
 // Gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 const PAMIEC = 'filip-pliki';
-const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
+const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/filip-192.png',
   ...['idzie', 'siedzi', 'cieszy', 'biegnie', 'lezy'].map(n => `grafiki/${n}.webp`),
   ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'akcje-zdjec', 'alerty', 'ankieta', 'config', 'dane',
     'formularze', 'html', 'kopia', 'logika', 'okno', 'pamiec-zdjec', 'pdf', 'plan', 'polaczenie', 'wysylka-zdjec', 'wyniki', 'zdjecia'].map(n => `js/${n}.js`),
@@ -77,7 +77,7 @@ async function pokazAlert() {
   if (!pory.length) pory = zListy(pamiec);
   const napis = `Filip: ${pory.map(p => `${p.co} o ${p.godzina}`).join(', ') || 'karmienie albo spacer'}`;
   return self.registration.showNotification(napis, { body: pory.length ? '' : 'Godziny są w aplikacji: Karta → Alerty.', tag: napis,
-    renotify: true, icon: 'icons/ikona-192.png', lang: 'pl' });
+    renotify: true, icon: 'icons/filip-192.png', lang: 'pl' });
 }
 self.addEventListener('push', e => e.waitUntil(pokazAlert()));
 self.addEventListener('notificationclick', e => {

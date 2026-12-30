@@ -7,6 +7,11 @@ const POLACZENIE = { set: {}, stan: {}, czeka: 0, zdjecia: { czeka: 0 } };
 const plik = async adres => (await fetch(adres)).text();
 const wymiary = async src => { const o = new Image(); o.src = src; await o.decode(); return [o.naturalWidth, o.naturalHeight]; };
 
+/** Początek SHA-256 każdej ikony. Nowy obraz musi mieć nową nazwę pliku, inaczej telefon zostanie przy starym (ustalenie 139). */
+const IKONY = ['icons/filip-192.png 47d5102d', 'icons/filip-512.png 9fd2349d', 'icons/filip-maska-512.png 79f54f8b'];
+const skrot = async p => { const s = await crypto.subtle.digest('SHA-256', await (await fetch(`/${p}`)).arrayBuffer());
+  return `${p} ${[...new Uint8Array(s, 0, 4)].map(b => b.toString(16).padStart(2, '0')).join('')}`; };
+
 /** Kontrast tekstu do tła według WCAG. Do zwykłego tekstu potrzeba co najmniej 4,5. */
 function kontrast(a, b) {
   const jasnosc = k => [1, 3, 5].map(i => parseInt(k.slice(i, i + 2), 16) / 255)
@@ -45,11 +50,15 @@ export default async function testy() {
   wstaw(ekran, '');
 
   // ── Ikony i kolory
-  const strona = await plik('/index.html'), manifest = JSON.parse(await plik('/manifest.webmanifest')), motyw = await plik('/css/motyw.css');
+  const strona = await plik('/index.html'), motyw = await plik('/css/motyw.css');
+  const manifest = JSON.parse(await plik('/manifest.webmanifest'));
   const kolor = n => new RegExp(`--${n}: (#[0-9a-f]{6})`).exec(motyw)[1];
   ok('głowa psa w menu jest ta sama co w html.js', strona.includes(/<path.*(?=<\/svg>)/.exec(ik('glowa').__html)[0]), true);
   ok('ikony mają rozmiary z manifestu', await Promise.all(manifest.icons.map(async i => (await wymiary(`/${i.src}`)).join('x'))),
     manifest.icons.map(i => i.sizes));
+  ok('nowy obraz ikony ma nową nazwę pliku', await Promise.all(manifest.icons.map(i => skrot(i.src))), IKONY);
+  const uzyte = [strona, await plik('/sw.js')].flatMap(t => t.match(/icons\/[\w-]+\.png/g));
+  ok('strona i alert mają ikonę z manifestu', uzyte.filter(p => !manifest.icons.some(i => i.src === p)), []);
   ok('kolor tła w trzech miejscach', [/theme-color" content="(.*?)"/.exec(strona)[1], manifest.theme_color, manifest.background_color],
     Array(3).fill(kolor('tlo')));
   ok('tekst jest czytelny', PARY.filter(([a, b]) => kontrast(kolor(a), kolor(b)) < 4.5), []);

@@ -81,6 +81,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Odrobaczanie i badanie kału na zmianę** też liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły w Terminach (treść w `SPEC.md`, ustalenie 38).
 - **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.
 - **Bez stylów w HTML** (`style="…"`): blokuje je zabezpieczenie strony w `index.html`. Tam też dopisz każdy nowy adres w internecie.
+- **Nowy obraz ikony to nowa nazwa pliku** w `docs/icons/`, inaczej telefon zostanie przy starym logo (ustalenie 139). Pilnuje tego test.
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
 - **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. O pory `sw.js` pyta skrypt (`tresc`), a zapasem jest lista w telefonie (ustalenie 104). Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.

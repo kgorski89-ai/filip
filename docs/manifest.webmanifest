@@ -11,8 +11,8 @@
   "background_color": "#e4eeee",
   "theme_color": "#e4eeee",
   "icons": [
-    { "src": "icons/ikona-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/ikona-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/ikona-maska-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/filip-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/filip-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/filip-maska-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
