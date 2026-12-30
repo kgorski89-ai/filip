@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) opublikowany 30.12.2026, czeka na nowy skrypt i sprawdzenie na telefonie. Etapy 4 i 5 omówione 30.12.2026 (ustalenia 57–76), czekają na zgodę Karola. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) opublikowany 30.12.2026, czeka na nowy skrypt i sprawdzenie na telefonie. Ustalenia do etapów 4 i 5 (57–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -140,7 +140,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 ### Do etapu 4: ankieta LOAD (odpowiedzi Karola z 30.12.2026)
 
 57. **Pytania są w prywatnej zakładce arkusza**, a telefon pobiera je po połączeniu kluczem. W kodzie, testach i tym pliku nie może być ich treści, także po polsku: ankieta należy do University of Liverpool, a warunki Elanco zabraniają publikowania pytań. Warunki są pisane dla gabinetów i takiego prywatnego użycia wprost nie opisują. Karol o tym wie i wybrał tę drogę.
-58. **Tłumaczenie.** Warunki każą użyć polskiej wersji Elanco, jeśli istnieje. Druki Karola są po angielsku.
+58. **Tłumaczenie.** Warunki każą użyć wersji Elanco w danym języku, jeśli istnieje. Polskiej nie znaleziono (szukane 30.12.2026), a druki Karola są po angielsku, więc tłumaczy Claude. Tłumaczenie jest nieoficjalne. Gdyby Elanco albo ortopeda miał polski druk, wystarczy podmienić treść w arkuszu.
 59. **Punkty według druku:** 13 pytań, każde od 0 do 4, razem od 0 do 52. Im więcej, tym gorsza sprawność. Stopnie: łagodny 0–10, umiarkowany 11–20, ciężki 21–30, skrajny 31–52. Druk zaznacza, że wynik nie zastępuje badania u lekarza.
 60. **Wypełnia zawsze Karol**, żeby wyniki dało się porównać. Druga osoba widzi wyniki. Gdy poprzednią ankietę z aplikacji wypełnił ktoś inny, aplikacja pyta przed rozpoczęciem.
 61. **Termin** zostaje co 6 miesięcy. Ankietę można też wypełnić w dowolnym dniu, na przykład przed iniekcjami i po nich. Każda liczy się do terminu.
@@ -195,12 +195,12 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76. Kod powstaje dopiero po zgodzie Karola i po potwierdzeniu, że etap 3 działa na telefonie.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Kod etapu 4 powstaje dopiero po potwierdzeniu, że etap 3 działa na telefonie.
 
 ### Przed kodem etapu 4
 
-- Sprawdzić, czy Elanco ma polską wersję LOAD (może ją mieć ortopeda). Jeśli nie, Claude tłumaczy druk, a Karol czyta tłumaczenie.
-- Claude przygotowuje pytania w pliku w `prywatne/`, a Karol wkleja je do nowej zakładki arkusza. W testach są pytania zmyślone.
+- Karol czyta tłumaczenie w `prywatne/load-tlumaczenie.md`.
+- Po jego poprawkach Claude przygotowuje z niego plik do wklejenia, a Karol wkleja pytania do nowej zakładki arkusza. W testach są pytania zmyślone.
 - Wybrać sposób wysłania zestawienia lekarzowi i pokazać go Karolowi.
 
 ### Przed kodem etapu 5
