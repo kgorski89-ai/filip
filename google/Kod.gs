@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.4)
+ * FILIP – część w Arkuszu Google (wersja 0.5)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -7,9 +7,10 @@
  * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) i z pytaniami ankiety („Ankieta LOAD”) tylko czyta.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
+ * O stałej godzinie wysyła próbny alert na telefony, które go włączyły.
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.4';
+const WERSJA = '0.5';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. */
@@ -32,6 +33,11 @@ const WYNIKI = {
 const ANKIETA = { arkusz: 'Ankieta LOAD', kolumny: ['Nr', 'Część', 'Pytanie', '0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'] };
 const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
+/**
+ * Alert próbny: wychodzi raz dziennie między „od” i „do” (czas arkusza). „coIle” to minuty między sprawdzeniami godziny.
+ * „waznosc” to sekundy, przez które Google czeka na telefon bez internetu.
+ */
+const ALERT = { od: '16.00', do: '16.30', coIle: 5, waznosc: 3600 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
 const NOWE_RODZAJE = [
   { co: 'Groomer', miesiace: 4, uwagi: 'Około 3 razy w roku. Wpis dodaje aplikacja.' },
@@ -75,6 +81,8 @@ function przygotuj() {
   kosz_(s);
   dopiszRodzaje_(s);
   dopiszTerminy_(s);
+  kluczAlertow_();
+  zegarAlertow_();
   ui.alert('Gotowe', 'Arkusz jest przygotowany. Kopia sprzed zmian to plik „' + kopia + '” na Twoim Dysku. Dalej prowadzi README.',
     ui.ButtonSet.OK);
 }
@@ -183,6 +191,9 @@ function odlaczOsobe() {
   const klucze = Object.keys(osoby).filter(k => osoby[k].toLowerCase() === imie.toLowerCase());
   klucze.forEach(k => { delete osoby[k]; });
   zapamietaj_('osoby', osoby);
+  const alerty = zapisane_('alerty');
+  Object.keys(alerty).filter(o => o.toLowerCase() === imie.toLowerCase()).forEach(o => { delete alerty[o]; });
+  zapamietaj_('alerty', alerty);
   ui.alert(klucze.length ? 'Odłączono' : 'Nie ma takiej osoby', klucze.length ? 'Telefony osoby „' + imie + '” nie mają już dostępu.'
     : 'Sprawdź imię i spróbuj jeszcze raz.', ui.ButtonSet.OK);
 }
@@ -212,7 +223,7 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents), osoba = z_(zapisane_('osoby'), d.klucz);
     if (!osoba) throw blad_('KLUCZ', 'Ten klucz dostępu nie działa. Połącz telefon ponownie.');
-    const akcje = { stan: stan_, synchronizuj: synchronizuj_ };
+    const akcje = { stan: stan_, synchronizuj: synchronizuj_, alert: ustawAlert_ };
     if (!z_(akcje, d.akcja)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
     wynik = Object.assign({ ok: true, wersja: WERSJA, osoba: osoba }, akcje[d.akcja](d, osoba));
   } catch (x) {
@@ -232,11 +243,16 @@ function stan_() {
   return { nazwa: s.getName(), url: s.getUrl() };
 }
 
-/** Zapisuje zmiany po kolei i oddaje całe dane. Zmiana, która się nie udała, nie zatrzymuje następnych. */
-function synchronizuj_(d, osoba) {
+/** Dwa polecenia naraz mogłyby zapisać to samo miejsce, więc drugie czeka, aż skończy się pierwsze. */
+function podBlokada_(praca) {
   const blokada = LockService.getScriptLock();
   blokada.waitLock(30000);
-  try {
+  try { return praca(); } finally { blokada.releaseLock(); }
+}
+
+/** Zapisuje zmiany po kolei i oddaje całe dane. Zmiana, która się nie udała, nie zatrzymuje następnych. */
+function synchronizuj_(d, osoba) {
+  return podBlokada_(() => {
     const k = { s: skoroszyt_(), osoba: osoba, tabele: {} };
     k.strefa = k.s.getSpreadsheetTimeZone();
     const akcje = { dodaj: dodaj_, zmien: zmien_, usun: usun_, przywroc: przywroc_ };
@@ -250,8 +266,8 @@ function synchronizuj_(d, osoba) {
       }
     });
     if (wyniki.length) { SpreadsheetApp.flush(); k.tabele = {}; }
-    return { wyniki: wyniki, dane: dane_(k) };
-  } finally { blokada.releaseLock(); }
+    return { wyniki: wyniki, dane: dane_(k), alert: stanAlertu_(osoba) };
+  });
 }
 
 // ───────── Odczyt zakładek ─────────
@@ -538,4 +554,128 @@ function oddajRecznyTermin_(k, id) {
   if (!wiersz) return;
   const komorka = t.arkusz.getRange(wiersz.nr, t.kol['Termin wpisany ręcznie'] + 1);
   if (komorka.getValues()[0][0] === '') komorka.setValue(doKomorki_(k, 'data', o.data));
+}
+
+// ───────── Alert próbny ─────────
+// Web Push: Google dostarcza powiadomienie do Chrome'a w telefonie, także gdy aplikacja jest zamknięta. Nie trzeba do tego konta
+// w Firebase, wystarczy podpis kluczem skryptu. Alert idzie bez treści, bo treść trzeba by szyfrować. Tekst zna telefon (sw.js).
+
+/** Zegar sprawdza godzinę także wtedy, gdy arkusz jest zamknięty. Zakłada go menu, bo tam Google może zapytać o zgodę. */
+function zegarAlertow_() {
+  if (ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'wyslijAlerty')) return;
+  ScriptApp.newTrigger('wyslijAlerty').timeBased().everyMinutes(ALERT.coIle).create();
+}
+
+/** Stan dla telefonu tej osoby. Bez klucza (null) telefon każe wybrać „Przygotuj arkusz”. */
+function stanAlertu_(osoba) {
+  const klucz = zapisane_('kluczAlertow').publiczny, a = z_(zapisane_('alerty'), osoba) || {};
+  return klucz ? { klucz: klucz, godzina: ALERT.od, adres: a.adres || null, ostatni: a.ostatni || null } : null;
+}
+
+/** „adres” to adres telefonu w usłudze powiadomień. Osoba ma alert na jednym telefonie, ostatnio włączonym. Pusty adres wyłącza alert. */
+function ustawAlert_(d, osoba) {
+  if (d.adres && !/^https:\/\/[\w.-]+\/[\w.~:%=\/-]{1,1000}$/.test(d.adres)) throw blad_('ALERT', 'Telefon podał niepoprawny adres.');
+  return podBlokada_(() => {
+    const alerty = zapisane_('alerty');
+    if (d.adres) alerty[osoba] = { adres: d.adres }; else delete alerty[osoba];
+    zapamietaj_('alerty', alerty);
+    return { alert: stanAlertu_(osoba) };
+  });
+}
+
+/** Uruchamia ją zegar. Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „do”. */
+function wyslijAlerty() {
+  if (!Object.keys(zapisane_('alerty')).length) return;
+  const teraz = new Date(), strefa = skoroszyt_().getSpreadsheetTimeZone(), czas = wzor => Utilities.formatDate(teraz, strefa, wzor);
+  const dzien = czas('yyyy-MM-dd'), godzina = czas('HH.mm');
+  if (godzina < ALERT.od || godzina >= ALERT.do) return;
+  podBlokada_(() => {
+    const alerty = zapisane_('alerty');
+    Object.keys(alerty).filter(o => alerty[o].adres && alerty[o].dzien !== dzien).forEach(o => {
+      const kod = wyslijAlert_(alerty[o].adres);
+      alerty[o].ostatni = { kiedy: Date.now(), kod: kod };
+      if (kod >= 200 && kod < 300) alerty[o].dzien = dzien;
+      if (kod === 404 || kod === 410) alerty[o].adres = null; // telefon cofnął zgodę albo usunął aplikację
+    });
+    zapamietaj_('alerty', alerty);
+  });
+}
+
+/** Zwraca kod odpowiedzi (201 to przyjęty alert) albo opis błędu, bez adresu telefonu. Pokazuje go aplikacja. */
+function wyslijAlert_(adres) {
+  const klucz = zapisane_('kluczAlertow'), kod = x => bezDopelnienia_(Utilities.base64EncodeWebSafe(JSON.stringify(x)));
+  const tresc = kod({ typ: 'JWT', alg: 'ES256' }) + '.' +
+    kod({ aud: /^https:\/\/[^\/]+/.exec(adres)[0], exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: ADRES_APLIKACJI });
+  try {
+    return UrlFetchApp.fetch(adres, { method: 'post', contentType: 'application/octet-stream', payload: '', muteHttpExceptions: true,
+      headers: { TTL: String(ALERT.waznosc), Urgency: 'high', // „high” budzi uśpiony telefon
+      Authorization: 'vapid t=' + tresc + '.' + podpis_(tresc, klucz.tajny) + ', k=' + klucz.publiczny } }).getResponseCode();
+  } catch (x) { return String(x.message).replace(/https?:\S+/g, '…').slice(0, 200); }
+}
+
+// ───────── Podpis ES256 (krzywa P-256) ─────────
+// Apps Script nie ma takiego podpisu, a usługa powiadomień go wymaga. Testy sprawdzają wynik podpisem wbudowanym w przeglądarkę.
+// BigInt('…') zamiast 1n, bo nie wiadomo, czy edytor przyjmie ten zapis. Liczby powstają dopiero przy podpisie, nie przy odczycie danych.
+
+const krzywa_ = () => ({ p: BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),
+  n: BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  x: BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),
+  y: BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5') });
+
+const bezDopelnienia_ = t => t.replace(/=+$/, '');
+const zBajtow_ = b => BigInt('0x' + b.map(x => ('0' + (x & 255).toString(16)).slice(-2)).join(''));
+/** Google trzyma bajty jako liczby od -128 do 127. */
+const naBajty_ = n => n.toString(16).padStart(64, '0').match(/../g).map(h => { const x = parseInt(h, 16); return x > 127 ? x - 256 : x; });
+
+/** Klucz powstaje raz, w skrypcie, i nigdzie z niego nie wychodzi. Telefon dostaje tylko część publiczną. */
+function kluczAlertow_() {
+  if (zapisane_('kluczAlertow').tajny) return;
+  const tajny = losowa_('klucz alertów', ''), g = pomnozPunkt_(tajny);
+  zapamietaj_('kluczAlertow', { tajny: tajny.toString(16),
+    publiczny: bezDopelnienia_(Utilities.base64EncodeWebSafe([4].concat(naBajty_(g.x), naBajty_(g.y)))) });
+}
+
+/** Liczba od 1 do n-1. Losowość daje getUuid, a dodatek tajnego klucza chroni podpis, nawet gdyby była słaba. */
+function losowa_(tajne, tresc) {
+  const n = krzywa_().n, los = [1, 2, 3].map(() => Utilities.getUuid()).join('');
+  return zBajtow_(Utilities.computeHmacSha256Signature(los + tresc, tajne)) % (n - BigInt(1)) + BigInt(1);
+}
+
+function podpis_(tresc, tajny) {
+  const n = krzywa_().n, skrot = zBajtow_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tresc));
+  const k = losowa_(tajny, tresc), r = pomnozPunkt_(k).x % n;
+  const s = odwrotnosc_(k, n) * (skrot + r * BigInt('0x' + tajny)) % n;
+  return bezDopelnienia_(Utilities.base64EncodeWebSafe(naBajty_(r).concat(naBajty_(s))));
+}
+
+function reszta_(a, m) { const r = a % m; return r < 0 ? r + m : r; }
+
+function odwrotnosc_(a, m) {
+  let r = m, r1 = reszta_(a, m), t = BigInt(0), t1 = BigInt(1);
+  while (r1 > 0) {
+    const q = r / r1;
+    [r, r1] = [r1, r - q * r1];
+    [t, t1] = [t1, t - q * t1];
+  }
+  return reszta_(t, m);
+}
+
+/** Suma dwóch punktów krzywej. Brak punktu (null) działa jak zero. */
+function dodajPunkty_(a, b, p) {
+  if (!a || !b) return a || b;
+  if (a.x === b.x && a.y !== b.y) return null;
+  const trzy = BigInt(3), nachylenie = a.x === b.x ? (trzy * a.x * a.x - trzy) * odwrotnosc_(a.y + a.y, p)
+    : (b.y - a.y) * odwrotnosc_(b.x - a.x, p);
+  const x = reszta_(nachylenie * nachylenie - a.x - b.x, p);
+  return { x: x, y: reszta_(nachylenie * (a.x - x) - a.y, p) };
+}
+
+function pomnozPunkt_(ile) {
+  const k = krzywa_();
+  let suma = null, punkt = { x: k.x, y: k.y };
+  for (const bit of ile.toString(2).split('').reverse()) {
+    if (bit === '1') suma = dodajPunkty_(suma, punkt, k.p);
+    punkt = dodajPunkty_(punkt, punkt, k.p);
+  }
+  return suma;
 }

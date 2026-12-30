@@ -32,6 +32,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
 | `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
 | `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
+| `docs/js/akcje-alertu.js` | alert próbny: zgoda na powiadomienia, adres telefonu |
 | `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla plików z akcjami |
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
@@ -39,9 +40,9 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
 | `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` jest częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
-| `docs/sw.js` | praca bez internetu, lista plików `PLIKI` |
-| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin |
-| `test/` | testy, udawany Google, `serwer.py` |
+| `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu |
+| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertu i jego podpis |
+| `test/` | testy, udawany Google, `skroty.js` (SHA-256 dla udawanego Google), `serwer.py` |
 
 ## Jak płyną dane
 
@@ -58,7 +59,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 ## Publikacja
 
 1. Podbij `WERSJA` w `docs/js/config.js`, uruchom testy, zapisz w Gicie, `git push` na `main`. GitHub Pages publikuje `docs/`.
-2. Gdy zmienia się `google/Kod.gs`, podbij w nim `WERSJA`. Karol wkleja plik sam: Wdróż → Zarządzaj wdrożeniami → ołówek → Nowa wersja. Nigdy „Nowe wdrożenie”.
+2. Gdy zmienia się `google/Kod.gs`, podbij w nim `WERSJA`. Karol wkleja plik sam, wybiera w arkuszu „Przygotuj arkusz” (tam Google pyta o nowe zgody), a potem: Wdróż → Zarządzaj wdrożeniami → ołówek → Nowa wersja. Nigdy „Nowe wdrożenie”.
 
 ## Pułapki
 
@@ -74,5 +75,6 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.
 - **Bez stylów w HTML** (`style="…"`): blokuje je zabezpieczenie strony w `index.html`. Tam też dopisz każdy nowy adres w internecie.
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
+- **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. Tekst jest w `sw.js`. Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
 - **Formuły w arkuszu:** nie zapisuj do kolumn z formułami. Wiersz ze środka usuwa `usunWiersz_`, które pilnuje długości zakresów.
 - **Podgląd w aplikacji Claude nie włącza `sw.js`.** Pracę bez internetu sprawdzaj w zwykłym Chrome.

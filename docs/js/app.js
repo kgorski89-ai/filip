@@ -7,6 +7,7 @@ import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPoz
   from './akcje-planu.js';
 import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, wyslijZestawienie, zapamietajOdpowiedz, zapiszAnkiete }
   from './akcje-ankiety.js';
+import { wlaczAlert, wylaczAlert, zapomnijAdres } from './akcje-alertu.js';
 import { pytania } from './ankieta.js';
 import { wyslijFormularz } from './formularze.js';
 import { brakujace, nazwaPliku, raport, trescKopii } from './kopia.js';
@@ -27,7 +28,8 @@ const ekran = document.querySelector('#ekran'), okno = document.querySelector('#
 // ───────── Ekrany ─────────
 
 const czesc = { dziennik: 'objawy', karta: 'karta', wyniki: 'krew' };
-const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url) });
+const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url),
+  zgoda: globalThis.Notification?.permission });
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
   dziennik: () => widokDziennika(dane(), czesc.dziennik, czesc.wyniki, S.set.skrypt),
@@ -160,6 +162,8 @@ const AKCJE = {
   rozstrzygnij: d => { zamknij(); rozstrzygnij(Number(d.nr), Boolean(d.moje)); },
   synchronizuj: () => odRazu(),
   kopia: () => zapiszPlik(new Blob([trescKopii()], { type: 'application/json' }), nazwaPliku()),
+  'wlacz-alert': wlaczAlert,
+  'wylacz-alert': wylaczAlert,
   raport: async () => {
     try { await navigator.clipboard.writeText(raport(stan)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
       } catch { pokazDymek('Telefon nie pozwolił skopiować raportu.'); }
@@ -168,6 +172,7 @@ const AKCJE = {
     const czeka = S.kolejka.length ? ` Zmiany, które czekają na wysłanie (${S.kolejka.length}), poczekają na ponowne połączenie.` : '';
     if (!await zapytaj('Odłączyć telefon?', `Dane zostaną w telefonie i w arkuszu, ale przestaną się wymieniać.${czeka}`, 'Odłącz',
       'Zostaw połączony')) return;
+    if (S.set.alertTu) await zapomnijAdres();
     await rozlacz(); zamknij(); rysuj();
   },
 };

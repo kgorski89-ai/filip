@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.4.0 (etap 4). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.5.0 (etap 4 i próba do etapu 5). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -87,6 +87,21 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 - **Po zapisaniu** widać sumę, stopień i wykres razem z wynikami z 2024 roku. Im więcej punktów, tym gorsza sprawność.
 - **Zestawienie dla lekarza** przygotowuje stronę PDF. **Wyślij PDF** otwiera listę aplikacji, na przykład Gmail albo WhatsApp.
 
+### Alert próbny
+
+To próba przed alertami o karmieniu i spacerach. Jeden alert przychodzi codziennie o 16.00, także gdy aplikacja jest zamknięta.
+
+1. Otwórz **Ustawienia → Włącz alert próbny** i pozwól na powiadomienia.
+2. Zamknij aplikację i poczekaj do 16.00. Alert może się spóźnić o kilka minut. Jest w nim godzina, o której dotarł.
+3. Gdy u Ciebie zadziała, to samo robi druga osoba na swoim telefonie. Każda osoba ma alert na jednym telefonie, tym ostatnio włączonym.
+4. **Wyłącz alert** kończy próbę.
+
+Gdy alert nie przyszedł, zajrzyj do **Ustawienia → Ostatnia wysyłka** i wyślij Claude'owi raport:
+
+- **jest dzisiejsza godzina, bez słowa „nieudana”** – skrypt wysłał alert, a zatrzymał go telefon. Sprawdź, czy telefon miał internet i czy powiadomienia aplikacji Filip są włączone,
+- **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód,
+- **nie ma tego pola albo jest wczorajsza data** – skrypt o 16.00 nie zadziałał.
+
 ### Plan dnia
 
 - **Zmiana dawki lub karmy:** dotknij pozycji, wpisz nową ilość albo nazwę, wybierz dzień i zapisz. Poprzednia zostaje w historii. „Tak samo o innych porach” robi tę samą zmianę przy każdej porze.
@@ -113,11 +128,18 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 
 Tylko gdy Claude o to poprosi:
 
-1. Wklej nowy `google/Kod.gs` do edytora i naciśnij Ctrl+S.
-2. Kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
-3. Odśwież kartę z arkuszem (F5) i wybierz **Filip → 1. Przygotuj arkusz**. Doda tylko to, czego brakuje.
+1. Wklej nowy `google/Kod.gs` do edytora (zamiast całej starej treści) i naciśnij Ctrl+S.
+2. Odśwież kartę z arkuszem (F5) i wybierz **Filip → 1. Przygotuj arkusz**. Doda tylko to, czego brakuje. Gdy Google poprosi o zgodę, a potem nic się nie stanie, wybierz to polecenie jeszcze raz. Na końcu ma być komunikat „Gotowe”.
+3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Tylko przy przejściu na skrypt 0.5:** w kroku 2 Google poprosi o dwie nowe zgody. Zaznacz wszystkie.
+
+- **Łączenie się z usługą zewnętrzną:** skrypt przekazuje alert usłudze powiadomień Google, która dostarcza go na telefon.
+- **Działanie pod Twoją nieobecność:** zegar sprawdza godzinę co 5 minut, także gdy arkusz jest zamknięty.
+
+To bezpieczne, bo to nadal Twój własny skrypt. W alercie nie ma żadnych danych psa.
 
 **Tylko przy przejściu na skrypt 0.2:** wklej obecny plan do pustej zakładki **Plan dzienny**.
 

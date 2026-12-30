@@ -41,8 +41,16 @@ export async function polacz({ url, klucz }, arkusz) {
 }
 
 export async function rozlacz() {
-  await zapiszUstawienia({ url: null, klucz: null, arkusz: null, arkuszUrl: null, skrypt: null, kiedy: null });
+  await zapiszUstawienia({ url: null, klucz: null, arkusz: null, arkuszUrl: null, skrypt: null, kiedy: null, alert: null,
+    alertTu: null });
   Object.assign(stan, { blad: null, klucz: false });
+  oglos();
+}
+
+/** Podaje skryptowi adres tego telefonu w usłudze powiadomień. Pusty adres wyłącza alert. */
+export async function ustawAlert(adres) {
+  const { alert } = await wyslij('alert', { adres }, S.set);
+  await zapiszUstawienia({ alert, alertTu: adres });
   oglos();
 }
 
@@ -66,7 +74,7 @@ export async function synchronizuj() {
       const r = await wyslij('synchronizuj', { zmiany: p }, S.set);
       if (S.set.url !== polaczenie) return;
       const nowe = await przyjmij(r.dane, r.wyniki, p);
-      await zapiszUstawienia({ kiedy: Date.now(), skrypt: r.wersja, osoba: r.osoba });
+      await zapiszUstawienia({ kiedy: Date.now(), skrypt: r.wersja, osoba: r.osoba, alert: r.alert ?? null });
       if (nowe) dispatchEvent(new Event('dane-z-arkusza'));
     } while (S.kolejka.length || jeszczeRaz);
     prob = 0; stan.blad = null;

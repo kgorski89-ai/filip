@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) jest gotowa i czeka na potwierdzenie na obu telefonach. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -173,6 +173,17 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 82. Pytanie o podwójną dawkę ankiety nie dotyczy, bo można ją wypełnić w dowolnym dniu. Aplikacja pyta tylko wtedy, gdy dzisiejsza ankieta już jest albo gdy poprzednią wypełnił ktoś inny.
 83. Liczy się suma z pola „Co”. Gdy ktoś poprawi ręcznie tylko sumę albo tylko odpowiedzi, zestawienie pomija odpowiedzi.
 
+### Z budowy próby do etapu 5 (30.12.2026)
+
+84. **Droga alertu: Web Push bez konta w Firebase.** Skrypt podpisuje zapytanie własnym kluczem, a usługa Google dostarcza powiadomienie do Chrome'a. Karol niczego nie zakłada. Klucz powstaje w skrypcie przy „Przygotuj arkusz” i zostaje w jego właściwościach. Telefon dostaje tylko część publiczną.
+85. Sprawdzone na komputerze 30.12.2026 w prawdziwej usłudze, w tymczasowym profilu Chrome'a: dobry podpis jest przyjęty (kod 201), zły odrzucony (403), a `sw.js` pokazuje powiadomienie. Zapytanie bez nagłówka `Content-Length` usługa odrzuca (411). Nie wiadomo, czy Apps Script dodaje go przy pustej treści. Pokaże to próba.
+86. **Alert idzie bez treści**, bo treść trzeba by szyfrować. Tekst zna telefon. W pełnym etapie telefon weźmie porę i czynność z listy, którą i tak pobiera z arkusza.
+87. **Limity bezpłatnego konta Google** (sprawdzone 30.12.2026): 90 minut pracy zegara i 20 000 zapytań dziennie. Zegar co 5 minut to 288 uruchomień. Odstęp może wynosić tylko 1, 5, 10, 15 albo 30 minut. Limitu usługi powiadomień Google nie podaje, dla kilku alertów dziennie nie ma znaczenia.
+88. **Próba:** alert przychodzi codziennie o 16.00, dopóki ktoś go nie wyłączy. Skrypt wysyła go między 16.00 a 16.30, a nieudaną wysyłkę ponawia co 5 minut. Gdy telefon nie ma internetu, usługa trzyma alert przez godzinę.
+89. Każda osoba ma alert na jednym telefonie, ostatnio włączonym. Odłączenie osoby albo telefonu kończy alert.
+90. W Ustawieniach i w raporcie widać ostatnią wysyłkę i jej kod. Dzięki temu wiadomo, czy zawiódł skrypt, usługa Google czy telefon.
+91. Zegar zakłada menu „Przygotuj arkusz”, bo tylko tam Google może poprosić o nową zgodę. Dlatego przy aktualizacji skryptu to polecenie jest teraz przed wdrożeniem nowej wersji.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -205,11 +216,11 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 jest potwierdzony na telefonie, więc następny jest etap 5.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 jest potwierdzony na telefonie. Z etapu 5 gotowa jest próba.
 
-### Przed kodem etapu 5
+### Przed resztą etapu 5
 
-- Sprawdzić bezpłatną drogę powiadomień z Apps Script na Androida (kandydat: Firebase Cloud Messaging), jej limity i to, co Karol musi założyć na swoim koncie. Klucz tej usługi zostaje we właściwościach skryptu, nigdy w repozytorium.
-- Zrobić próbę z ustalenia 76. Reszta etapu dopiero, gdy Karol potwierdzi, że alert przyszedł.
+- Zrobione 30.12.2026: droga powiadomień jest sprawdzona (ustalenia 84–87), a próba z ustalenia 76 gotowa (ustalenia 88–91).
+- Reszta etapu dopiero, gdy Karol potwierdzi, że alert przyszedł przy zamkniętej aplikacji na obu telefonach.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.

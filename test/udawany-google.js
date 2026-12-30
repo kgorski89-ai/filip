@@ -1,9 +1,12 @@
 // Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
 // Formuły nie liczą się naprawdę. Są po to, żeby sprawdzić, czy skrypt ich nie kasuje i czy je naprawia.
+import { hmac256, sha256 } from '/test/skroty.js';
+const bajty = b => Array.from(b, x => (x > 127 ? x - 256 : x)); // Google oddaje bajty od -128 do 127
 const formula = v => typeof v === 'string' && /^(=|R1C1=|#ADR)/.test(v);
 /** Zwykła wartość albo { v, widac, u }: liczba z formatem („6,00”) lub napis z linkiem. */
 const zFormatem = v => v !== null && typeof v === 'object' && !(v instanceof Date);
 const wartosc = v => (zFormatem(v) ? v.v : v);
+const godzinaWarszawy = new Intl.DateTimeFormat('pl-PL', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' });
 const dzienWarszawy = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 class Zakres {
@@ -78,7 +81,7 @@ export async function udawanyGoogle(tresc) {
   const { default: uruchom } = await import('/test/kod-gs.js');
   const wl = new Map(), karty = new Map(Object.entries(tresc).map(([n, d]) => [n, new Karta(n, d)]));
   const g = { siec: true, zapytan: 0, maile: [], okna: [], odpowiedzi: [], kopie: [], zgubOdpowiedz: false, opoznienie: 0,
-    przerob: null };
+    przerob: null, zegary: [], alerty: [], kodAlertu: 201 };
   let nr = 0, blokada = false;
   const skoroszyt = {
     getId: () => 'A1', getName: () => 'Arkusz próbny', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1',
@@ -99,13 +102,23 @@ export async function udawanyGoogle(tresc) {
     LockService: { getScriptLock: () => ({ waitLock() { if (blokada) throw new Error('Blokada'); blokada = true; },
       releaseLock() { blokada = false; } }) },
     Utilities: {
-      getUuid: () => `${String(++nr).padStart(8, '0')}-1111-2222-3333-444455556666`, formatDate: dt => dzienWarszawy.format(dt),
-        base64EncodeWebSafe: t => btoa(t).replace(/\+/g, '-').replace(/\//g, '_'),
+      getUuid: () => `${String(++nr).padStart(8, '0')}-1111-2222-3333-444455556666`, formatDate: (dt, _, wzor) => (wzor === 'HH.mm'
+        ? godzinaWarszawy.format(dt).replace(':', '.') : dzienWarszawy.format(dt)),
+        DigestAlgorithm: { SHA_256: 'sha256' }, computeDigest: (_, t) => bajty(sha256(t)),
+      computeHmacSha256Signature: (t, klucz) => bajty(hmac256(t, klucz)),
+      base64EncodeWebSafe: t => btoa(typeof t === 'string' ? t : String.fromCharCode(...t.map(x => {
+        if (!Number.isInteger(x) || x < -128 || x > 127) throw new Error('To nie jest bajt');
+        return x & 255; }))).replace(/\+/g, '-').replace(/\//g, '_'),
       parseDate: t => { for (const h of ['+01:00', '+02:00']) { const x = new Date(`${t}T00:00:00${h}`);
         if (dzienWarszawy.format(x) === t && dzienWarszawy.format(new Date(x - 1)) !== t) return x; } throw new Error('Zła data'); },
     },
     MailApp: { sendEmail: m => g.maile.push(m) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'ja@example.com' }) },
-      ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }) },
+      ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }),
+        getProjectTriggers: () => g.zegary, newTrigger: n => ({ timeBased: () => ({ everyMinutes: ile => ({ create: () => {
+          if (![1, 5, 10, 15, 30].includes(ile)) throw new Error('Zły odstęp zegara');
+          g.zegary.push({ getHandlerFunction: () => n }); } }) }) }) },
+    UrlFetchApp: { fetch: (url, opcje) => { g.alerty.push({ url, ...opcje }); if (!g.kodAlertu) throw new Error(`Address unavailable: ${url}`);
+      return { getResponseCode: () => g.kodAlertu }; } },
     HtmlService: { createHtmlOutput: t => t },
       ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
   });
@@ -121,11 +134,17 @@ export async function udawanyGoogle(tresc) {
     if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
     return new Response(odp, { status: 200 });
   };
+  /** Uruchamia zegar skryptu tak, jakby była podana chwila, na przykład „2027-03-10T16:02+01:00”. */
+  const oGodzinie = chwila => {
+    const Prawdziwa = Date, t = new Prawdziwa(chwila).getTime();
+    globalThis.Date = class extends Prawdziwa { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } };
+    try { f.wyslijAlerty(); } finally { globalThis.Date = Prawdziwa; }
+  };
   /** Wiersze zakładki jako teksty, bez nagłówka: tylko te, w których coś jest poza formułami. */
   const wiersze = (n, od = 5) => { const k = karty.get(n), w = k.getLastRow(); return w < od ? []
     : k.getRange(od, 1, w - od + 1, k.getLastColumn()).getDisplayValues().filter(x => x.some(Boolean)); };
   const zapytaj = (klucz, akcja, tresc = {}) =>
     JSON.parse(f.doPost({ postData: { contents: JSON.stringify({ klucz, akcja, ...tresc }) } }));
   const klucz = imie => Object.entries(JSON.parse(wl.get('osoby') ?? '{}')).find(([, o]) => o === imie)?.[0];
-  return Object.assign(g, f, { karty, wl, wiersze, zapytaj, klucz });
+  return Object.assign(g, f, { karty, wl, wiersze, zapytaj, klucz, oGodzinie });
 }

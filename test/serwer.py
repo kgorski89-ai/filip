@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlparse
 R = Path(__file__).resolve().parent.parent
 TYPY = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json", ".gs": "text/plain", ".json": "application/json"}
 
-USLUGI = "PropertiesService, SpreadsheetApp, LockService, Utilities, MailApp, Session, ScriptApp, HtmlService, ContentService"
+USLUGI = "PropertiesService, SpreadsheetApp, LockService, Utilities, MailApp, Session, ScriptApp, HtmlService, ContentService, UrlFetchApp"
 
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -17,7 +17,7 @@ class H(http.server.BaseHTTPRequestHandler):
         dane = f.read_bytes() if ok else b"404"
         if p == "/test/kod-gs.js":  # Kod.gs jako moduł, bo zabezpieczenia strony nie pozwalają uruchamiać tekstu
             ok, f = True, Path("x.js")
-            dane = ("export default ({ " + USLUGI + " }) => {\n" + (R / "google/Kod.gs").read_text("utf-8") + "\nreturn { doPost, doGet, przygotuj, polaczTelefon, odlaczOsobe, WERSJA };\n};").encode()
+            dane = ("export default ({ " + USLUGI + " }) => {\n" + (R / "google/Kod.gs").read_text("utf-8") + "\nreturn { doPost, doGet, przygotuj, polaczTelefon, odlaczOsobe, wyslijAlerty, WERSJA };\n};").encode()
         if p == "/test/pliki.json":  # spis plików aplikacji, żeby test porównał go z listą w sw.js
             ok, f = True, Path("x.json")
             dane = json.dumps(sorted(x.relative_to(R / "docs").as_posix() for x in (R / "docs").rglob("*") if x.is_file())).encode()
