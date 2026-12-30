@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) opublikowany 30.12.2026, czeka na potwierdzenie na telefonie. Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -205,7 +205,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Kod etapu 5 powstaje dopiero po potwierdzeniu, że etap 4 działa na telefonie.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 jest potwierdzony na telefonie, więc następny jest etap 5.
 
 ### Przed kodem etapu 5
 
