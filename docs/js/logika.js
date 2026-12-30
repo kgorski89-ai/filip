@@ -54,8 +54,28 @@ export const wpisyRodzaju = (dane, rodzaj) => uloz((rodzaj === 'Waga' ? dane.wag
   : dane.rejestr.filter(w => w.rodzaj === rodzaj)).filter(w => jestDniem(w.data)));
 export const objawy = dane => uloz(dane.rejestr.filter(w => w.kategoria === 'Objaw'));
 export const osobaWpisu = w => /^Aplikacja: (.+)$/.exec(w.skad ?? '')?.[1] ?? null;
-export const zAplikacji = dane => uloz([...dane.rejestr.map(w => ({ ...w, zakladka: 'rejestr' })),
-  ...dane.waga.map(w => ({ ...w, zakladka: 'waga' }))].filter(osobaWpisu));
+
+/** Cały Rejestr razem z wagą, od najnowszego. Wpisy bez dokładnego dnia są na końcu. */
+export function wszystkieWpisy(dane) {
+  const w = uloz([...dane.rejestr.map(x => ({ ...x, zakladka: 'rejestr' })), ...dane.waga.map(x => ({ ...x, zakladka: 'waga',
+    kategoria: 'Waga' }))]);
+  return [...w.filter(x => jestDniem(x.data)), ...w.filter(x => !jestDniem(x.data))];
+}
+export const kategorieWpisow = dane => [...new Set(wszystkieWpisy(dane).map(w => w.kategoria).filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b, 'pl'));
+
+/** Bez wielkich liter i polskich znaków, żeby „kal” znalazło „Kał”. */
+const uprosc = t => String(t).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const trescWpisu = w => uprosc([w.kategoria, w.rodzaj, w.co, w.szczegoly, w.uwagi, w.placowka, w.skad, w.data, dataKrotka(w.data)]
+  .filter(Boolean).join(' '));
+/** Wpisy z danej kategorii, w których są wszystkie szukane słowa. Puste pole niczego nie odrzuca. */
+export function szukajWpisow(wpisy, { szukaj = '', kategoria = '' }) {
+  const slowa = uprosc(szukaj).split(/\s+/).filter(Boolean);
+  return wpisy.filter(w => {
+    const tresc = slowa.length ? trescWpisu(w) : '';
+    return (!kategoria || w.kategoria === kategoria) && slowa.every(s => tresc.includes(s));
+  });
+}
 
 /** Ostatnio używane preparaty, bez powtórzeń. */
 export const preparaty = (dane, rodzaj, ile = 4) => [...new Set(wpisyRodzaju(dane, rodzaj).map(w => w.co).filter(Boolean))].slice(0, ile);
@@ -182,14 +202,16 @@ function oddajRecznyTermin(d, id) {
 /** Dane z arkusza razem ze zmianami, które jeszcze czekają na wysłanie. Niczego nie zmienia w podanych obiektach. */
 export function naloz(serwer, kolejka) {
   const d = { ...serwer, rejestr: serwer.rejestr.map(w => ({ ...w })), waga: serwer.waga.map(w => ({ ...w })),
-    terminy: serwer.terminy.map(t => ({ ...t })) };
+    terminy: serwer.terminy.map(t => ({ ...t })), plan: serwer.plan?.map(w => ({ ...w })) ?? null };
   for (const z of kolejka) {
-    const lista = d[z.zakladka], i = lista.findIndex(w => w.id === z.id);
+    const lista = d[z.zakladka];
+    if (!lista) continue; // w arkuszu nie ma jeszcze zakładki „Plan dzienny”
+    const i = lista.findIndex(w => w.id === z.id);
     if (z.op === 'dodaj' || z.op === 'przywroc') {
       if (i >= 0) continue;
       const wpis = { skad: `Aplikacja: ${z.osoba}`, ...z.pola, id: z.id, czeka: true };
       lista.push(wpis);
-      zdejmijRecznyTermin(d, z.zakladka === 'waga' ? 'Waga' : wpis.rodzaj, wpis);
+      if (z.zakladka !== 'plan') zdejmijRecznyTermin(d, z.zakladka === 'waga' ? 'Waga' : wpis.rodzaj, wpis);
     } else if (i >= 0 && z.op === 'zmien') Object.assign(lista[i], { [z.pole]: z.jest, czeka: true });
     else if (i >= 0 && z.op === 'usun') { lista.splice(i, 1); oddajRecznyTermin(d, z.id); }
   }

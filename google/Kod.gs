@@ -1,22 +1,27 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.1)
+ * FILIP – część w Arkuszu Google (wersja 0.2)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
- * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr” i „Waga” i oddaje telefonowi aktualne dane.
+ * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga” i „Plan dzienny” i oddaje telefonowi aktualne dane.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.1';
+const WERSJA = '0.2';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
+/** „wymagane” to pole, bez którego wpis nie ma sensu. */
 const ZAKLADKI = {
-  rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad',
+  rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad', wymagane: 'data',
     pola: { data: 'Data', kategoria: 'Kategoria', rodzaj: 'Rodzaj (do terminów)', co: 'Co',
     szczegoly: 'Szczegóły i wynik', placowka: 'Placówka, osoba', skad: 'Skąd wpis', sprawdz: 'Do sprawdzenia' } },
-  waga: { arkusz: 'Waga', formuly: ['Zmiana (kg)'], skad: 'skad', pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
+  waga: { arkusz: 'Waga', formuly: ['Zmiana (kg)'], skad: 'skad', wymagane: 'data',
+    pola: { data: 'Data', kg: 'Waga (kg)', skad: 'Skąd', uwagi: 'Uwagi' } },
+  plan: { arkusz: 'Plan dzienny', formuly: [], skad: 'skad', wymagane: 'nazwa',
+    pola: { od: 'Od', do: 'Do', pora: 'Pora', rodzaj: 'Rodzaj', nazwa: 'Nazwa', ilosc: 'Ilość', uwagi: 'Uwagi', skad: 'Skąd wpis' } },
 };
+const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
 const NOWE_RODZAJE = [
@@ -53,6 +58,7 @@ function przygotuj() {
     w.setProperty('kopia', kopia);
   }
   w.setProperty('arkusz', s.getId());
+  planDzienny_(s);
   Object.keys(ZAKLADKI).forEach(t => kolumnaId_(s, ZAKLADKI[t]));
   kosz_(s);
   dopiszRodzaje_(s);
@@ -61,8 +67,22 @@ function przygotuj() {
     ui.ButtonSet.OK);
 }
 
+/** Pusta zakładka „Plan dzienny”. Istniejącej nie zmienia. */
+function planDzienny_(s) {
+  const opis = ZAKLADKI.plan, kolumny = Object.keys(opis.pola).map(p => opis.pola[p]), naglowek = 4;
+  if (s.getSheetByName(opis.arkusz)) return;
+  const a = s.insertSheet(opis.arkusz, s.getNumSheets()), ile = a.getMaxRows() - naglowek;
+  a.getRange(1, 1).setValue(opis.arkusz).setFontWeight('bold');
+  a.getRange(2, 1).setValue('Co pies dostaje i co dostawał. „Do” to ostatni dzień, a puste „Do” znaczy, że dostaje to teraz. ' +
+    'Każda zmiana to nowy wiersz.');
+  a.getRange(naglowek, 1, 1, kolumny.length).setValues([kolumny]).setFontWeight('bold');
+  a.setFrozenRows(naglowek);
+  a.getRange(naglowek + 1, 1, ile, 2).setNumberFormat('yyyy-mm-dd');
+  a.getRange(naglowek + 1, 3, ile, kolumny.length - 2).setNumberFormat('@'); // inaczej „12.00” mogłoby stać się liczbą
+}
+
 function kolumnaId_(s, opis) {
-  const a = arkusz_(s, opis.arkusz), n = naglowek_(a, ['Data']);
+  const a = arkusz_(s, opis.arkusz), n = naglowek_(a, [opis.pola[Object.keys(opis.pola)[0]]]);
   if (n.kol.ID === undefined) {
     const k = Math.max.apply(null, Object.keys(n.kol).map(x => n.kol[x])) + 2;
     if (k > a.getMaxColumns()) a.insertColumnsAfter(a.getMaxColumns(), k - a.getMaxColumns());
@@ -306,6 +326,8 @@ function dane_(k) {
   return {
     rejestr: tabela_(k, 'rejestr').wpisy.map(bezPustych),
     waga: tabela_(k, 'waga').wpisy.map(bezPustych),
+    // Brak zakładki nie może zatrzymać reszty danych. Telefon sam powie, że trzeba ją dodać z menu.
+    plan: k.s.getSheetByName(ZAKLADKI.plan.arkusz) ? tabela_(k, 'plan').wpisy.map(bezPustych) : null,
     terminy: terminy_(k.s).wiersze.map(t => ({
       co: t.co, miesiace: t.miesiace, recznie: t.recznie ? wartosc_(k, 'data', t.recznie) : null, prog: t.prog, odlozony: wg[t.co] || null,
     })),
@@ -328,7 +350,7 @@ function bezpieczny_(v, zakres) {
 function doKomorki_(k, pole, v) {
   if (v === '' || v === null || v === undefined) return '';
   if (pole === 'kg') { if (typeof v !== 'number' || !(v > 0 && v < 200)) throw new Error('Niepoprawna waga.'); return v; }
-  if (pole !== 'data') return String(v).slice(0, 5000);
+  if (DATY.indexOf(pole) < 0) return String(v).slice(0, 5000);
   if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Error('Niepoprawna data.');
   return Utilities.parseDate(v, k.strefa, 'yyyy-MM-dd');
 }
@@ -337,7 +359,7 @@ function wpiszPole_(k, t, nr, pole, v) {
   const z = t.arkusz.getRange(nr, t.kol[t.opis.pola[pole]] + 1);
   const gotowe = doKomorki_(k, pole, v);
   z.setValue(typeof gotowe === 'string' ? bezpieczny_(gotowe, z) : gotowe);
-  if (pole === 'data') z.setNumberFormat('yyyy-mm-dd');
+  if (DATY.indexOf(pole) >= 0) z.setNumberFormat('yyyy-mm-dd');
 }
 
 /** Pierwszy wolny wiersz. Gdy zostaje już tylko jeden, wstawia przed nim następny, żeby zakresy formuł urosły razem z zakładką. */
@@ -354,7 +376,7 @@ function dodaj_(k, z) {
   if (t.wpisy.some(w => w.id === z.id) || wKoszu_(k, z.id)) return {};
   const wpis = Object.assign({}, z.pola, { id: z.id });
   if (z.op === 'dodaj' || !wpis[t.opis.skad]) wpis[t.opis.skad] = 'Aplikacja: ' + k.osoba;
-  if (!wpis.data) throw new Error('Brak daty.');
+  if (!wpis[t.opis.wymagane]) throw new Error('Brak pola „' + t.opis.pola[t.opis.wymagane] + '”.');
   const pola = Object.keys(t.opis.pola).filter(p => wpis[p] !== undefined && wpis[p] !== '');
   pola.forEach(p => doKomorki_(k, p, wpis[p])); // najpierw sprawdzamy wszystko, żeby nie zapisać połowy wiersza
   const nr = wolnyWiersz_(t);
@@ -422,8 +444,8 @@ function usun_(k, z) {
   if (szer > kosz.getMaxColumns()) kosz.insertColumnsAfter(kosz.getMaxColumns(), szer - kosz.getMaxColumns());
   if (nr > kosz.getMaxRows()) kosz.insertRowsAfter(kosz.getMaxRows(), 50);
   kopiujWiersz_(t, true, w.nr, kosz, nr);
-  kosz.getRange(nr, 1, 1, 5).setValues([[new Date(), k.osoba, z.zakladka, z.id, w.data]]);
-  kosz.getRange(nr, 6).setValue(bezpieczny_(String(w.co || w.kg || ''), kosz.getRange(nr, 6)));
+  kosz.getRange(nr, 1, 1, 5).setValues([[new Date(), k.osoba, z.zakladka, z.id, w.data || w.od || '']]);
+  kosz.getRange(nr, 6).setValue(bezpieczny_(String(w.co || w.kg || w.nazwa || ''), kosz.getRange(nr, 6)));
   usunWiersz_(t, w.nr);
   delete k.tabele[z.zakladka];
   oddajRecznyTermin_(k, z.id);

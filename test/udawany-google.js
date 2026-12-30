@@ -49,8 +49,9 @@ class Karta {
   getName() { return this.nazwa; }
   getRange(w, k, ile = 1, szer = 1) { return new Zakres(this, w, k, ile, szer); }
   getLastRow() { return this.dane.reduce((n, w, i) => (w?.some(v => v !== '' && v !== undefined) ? i + 1 : n), 0); }
-  getLastColumn() { return Math.max(0, ...this.dane.map(w => (w ?? []).reduce((n, v, i) => (v !== '' && v !== undefined ? i + 1 : n), 0)));
-    }
+  getLastColumn() { // Array.from, bo wiersz pominięty przy zapisie jest w tablicy dziurą
+    return Math.max(0, ...Array.from(this.dane, w => (w ?? []).reduce((n, v, i) => (v !== '' && v !== undefined ? i + 1 : n), 0)));
+  }
   getMaxRows() { return this.maks; } getMaxColumns() { return this.maksKol; }
   insertColumnsAfter(_, ile) { this.maksKol += ile; }
   insertRowsAfter(_, ile) { this.maks += ile; }

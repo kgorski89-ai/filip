@@ -1,28 +1,34 @@
 // Okna wysuwane od dołu. Zwracają samą treść, zapisem zajmuje się akcje.js.
 import { html, ik } from '../html.js';
 import { CARTROPHEN, OBJAWY, OSTRZEZENIA, SZCZEPIENIA } from '../config.js';
-import { dataKrotka, dodajDni, jestDniem, numerDawki, preparaty } from '../logika.js';
+import { dataKrotka, dodajDni, jestDniem, numerDawki, osobaWpisu, preparaty } from '../logika.js';
 
-const gora = tytul => html`<div class="okno-gora"><h2 id="tytul-okna">${tytul}</h2>
+export const gora = tytul => html`<div class="okno-gora"><h2 id="tytul-okna">${tytul}</h2>
   <button type="button" class="okragly" data-zamknij aria-label="Zamknij">${ik('krzyzyk')}</button></div>`;
-const dol = (tekst = 'Zapisz') => html`<p class="blad" data-blad role="alert"></p><button class="guzik szeroki">${tekst}</button>`;
+export const dol = (tekst = 'Zapisz') => html`<p class="blad" data-blad role="alert"></p><button class="guzik szeroki">${tekst}</button>`;
 const zaznacz = tak => ({ __html: tak ? 'checked' : '' });
-const pigulka = (typ, nazwa, wartosc, opis, tak) => html`<label class="pigulka"><input type="${typ}" name="${nazwa}"
+export const pigulka = (typ, nazwa, wartosc, opis, tak) => html`<label class="pigulka"><input type="${typ}" name="${nazwa}"
   value="${wartosc}" ${zaznacz(tak)}><span>${opis}</span></label>`;
 
 /** Dziś, wczoraj albo dzień z kalendarza. */
-function polaDnia(dzis, data = dzis) {
+export function polaDnia(dzis, data = dzis, napis = 'Kiedy') {
   const wczoraj = dodajDni(dzis, -1), wybor = data === dzis ? 'dzis' : data === wczoraj ? 'wczoraj' : 'inny';
-  return html`<div class="pole" role="radiogroup" aria-label="Kiedy">Kiedy<div
+  return html`<div class="pole" role="radiogroup" aria-label="${napis}">${napis}<div
     class="pigulki">${pigulka('radio', 'kiedy', 'dzis', 'Dziś', wybor === 'dzis')}
       ${pigulka('radio', 'kiedy', 'wczoraj', 'Wczoraj', wybor === 'wczoraj')}${pigulka('radio', 'kiedy', 'inny', 'Inny dzień',
         wybor === 'inny')}</div></div>
     <label class="pole" data-inny ${{ __html: wybor === 'inny' ? ''
       : 'hidden' }}>Dzień<input type="date" name="data" max="${dzis}" value="${jestDniem(data) ? data : ''}"></label>`;
 }
-const przyblizona = tak => html`<label class="przelacznik"><span>Data przybliżona<small>W arkuszu trafi do sprawdzenia</small></span>
-  <input type="checkbox" name="sprawdz" ${zaznacz(tak)}></label>`;
-const notatka = (nazwa, tresc = '') => html`<label class="pole">Notatka<textarea name="${nazwa}" rows="2">${tresc}</textarea></label>`;
+export const przelacznik = (nazwa, tak, opis, dopisek) => html`<label class="przelacznik"><span>${opis}${dopisek
+  && html`<small>${dopisek}</small>`}</span><input type="checkbox" name="${nazwa}" ${zaznacz(tak)}></label>`;
+const przyblizona = tak => przelacznik('sprawdz', tak, 'Data przybliżona', 'W arkuszu trafi do sprawdzenia');
+export const pole = (nazwa, opis, wartosc = '') => html`<label class="pole">${opis}<input name="${nazwa}" autocomplete="off"
+  value="${wartosc}"></label>`;
+export const podpowiedzi = (nazwa, lista) => lista.length > 0 && html`<div class="pigulki podpowiedzi">${lista.map(p => html`<button
+  type="button" class="pigulka" data-wstaw="${p}" data-pole="${nazwa}"><span>${p}</span></button>`)}</div>`;
+export const notatka = (nazwa, tresc = '') => html`<label class="pole">Notatka<textarea name="${nazwa}"
+  rows="2">${tresc}</textarea></label>`;
 const polaWagi = kg => html`<div class="pole">Waga (kg)<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button>
   <input name="kg" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
     value="${kg == null ? '' : String(kg).replace('.', ',')}">
@@ -63,20 +69,24 @@ function polaTresci(dane, w) {
   if (nr) return html`<div class="dwa"><label class="pole">Seria<input name="seria" inputmode="numeric" value="${nr.seria}"></label>
     <label class="pole">Dawka<input name="dawka" inputmode="numeric" value="${nr.dawka}"></label></div>`;
   const inne = w.rodzaj ? preparaty(dane, w.rodzaj).filter(p => p !== w.co) : [];
-  return html`<label class="pole">Co<input name="co" autocomplete="off" value="${w.co}"></label>
-    ${inne.length > 0 && html`<div class="pigulki podpowiedzi">${inne.map(p => html`<button type="button" class="pigulka"
-      data-wstaw="${p}"><span>${p}</span></button>`)}</div>`}`;
+  return html`${pole('co', 'Co', w.co)}${podpowiedzi('co', inne)}`;
 }
+
+/** Czego dotyczy wpis. Bez powtórzeń, bo kategoria i rodzaj mają często tę samą nazwę. */
+const opisWpisu = w => [...new Set([w.kategoria, w.rodzaj, osobaWpisu(w) ? `dodał(a) ${osobaWpisu(w)}` : w.skad].filter(Boolean))]
+  .join(' · ');
 
 /** Poprawianie wpisu. Przy szczepieniu dzień musi być dokładny, więc nie ma „Dziś” ani daty przybliżonej. */
 export function oknoWpisu(dane, dzis, zakladka, w) {
   const waga = zakladka === 'waga', szczepienie = SZCZEPIENIA.includes(w.rodzaj);
   return html`<form novalidate data-form="wpis" data-zakladka="${zakladka}" data-id="${w.id}">${gora('Zmień wpis')}
+    <p class="cicho">${opisWpisu(w)}</p>
     ${szczepienie ? html`<label class="pole">Dokładny dzień<input type="date" name="data" max="${dzis}" value="${w.data}"></label>`
       : polaDnia(dzis, w.data)}
     ${waga ? polaWagi(w.kg) : polaTresci(dane, w)}
+    ${!waga && w.kategoria !== 'Objaw' && pole('placowka', 'Placówka, osoba', w.placowka)}
     ${notatka(waga ? 'uwagi' : 'szczegoly', waga ? w.uwagi : w.szczegoly)}
-    ${!waga && !szczepienie && przyblizona(w.sprawdz)}${dol()}
+    ${!waga && !szczepienie && (osobaWpisu(w) ? przyblizona(w.sprawdz) : przelacznik('sprawdz', w.sprawdz, 'Do sprawdzenia'))}${dol()}
     <button type="button" class="tekstowy grozny" data-a="usun" data-zakladka="${zakladka}" data-id="${w.id}">Usuń wpis</button></form>`;
 }
 
@@ -90,9 +100,10 @@ export const oknoPytania = (tytul, tresc, tak, nie = 'Nie zapisuj') => html`<for
   <div class="akcje pionowo"><button class="guzik szeroki">${tak}</button>
     <button type="button" class="guzik cichy szeroki" data-zamknij>${nie}</button></div></form>`;
 
-const POLA = { data: 'dzień', co: 'co', szczegoly: 'notatka', sprawdz: 'data przybliżona', kg: 'waga', uwagi: 'notatka' };
+const POLA = { data: 'dzień', co: 'co', szczegoly: 'notatka', sprawdz: 'do sprawdzenia', kg: 'waga', uwagi: 'notatka',
+  placowka: 'placówka', nazwa: 'nazwa', ilosc: 'ilość', od: 'pierwszy dzień', do: 'ostatni dzień' };
 export function oknoKonfliktu(k) {
-  const pokaz = v => (v === '' || v == null ? 'puste' : k.pole === 'data' ? dataKrotka(v) : String(v)),
+  const pokaz = v => (v === '' || v == null ? 'puste' : ['data', 'od', 'do'].includes(k.pole) ? dataKrotka(v) : String(v)),
     naglowek = `${k.opis} ${k.data && dataKrotka(k.data)}`;
   if (k.stan !== 'konflikt') return html`${gora('Nie udało się zapisać zmiany')}<p>${naglowek}</p>
     <p>${k.stan === 'brak' ? 'Tego wpisu nie ma już w arkuszu.' : k.blad}</p>

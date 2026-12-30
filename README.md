@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.1.1 (etap 1). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.2.0 (etap 2). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -35,7 +35,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
    - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu) i adres e-mail (dokąd go wysłać).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
-Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdzie zakładka **Kosz**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz** i **Plan dzienny**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
 
 ### Krok 3. Połączenie z telefonem
 
@@ -64,14 +64,23 @@ Dostęp odbierasz w arkuszu: **Filip → Odłącz osobę**.
 - **Cofnij** i **Zmień** są na dole przez 10 sekund po zapisie. „Zmień” pozwala wybrać wczoraj, inny dzień albo inny preparat.
 - **Gdy wpis jest za wcześnie**, aplikacja pyta, zanim zapisze. To ochrona przed podwójną dawką.
 - **Szczepienie** zawsze wymaga dokładnego dnia.
-- **Dziennik → Objawy** pokazuje zapisane objawy, a **Z aplikacji** wszystko, co wpisano z telefonów. Dotknij wpisu, żeby go poprawić albo usunąć.
+- **Dziennik → Objawy** pokazuje zapisane objawy, a **Wszystko** cały Rejestr i wagę. Możesz szukać słowa albo wybrać kategorię. Dotknij wpisu, żeby go poprawić albo usunąć.
+- **Karta → Plan dnia** pokazuje, co Filip dostaje i o której. Wybierz inny dzień, żeby zobaczyć, co dostawał wtedy.
 - **Bez internetu** wszystko działa. Wpisy czekają w telefonie i wysyłają się same, gdy wróci zasięg.
 
 Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 
+### Plan dnia
+
+- **Zmiana dawki lub karmy:** dotknij pozycji, wpisz nową ilość albo nazwę, wybierz dzień i zapisz. Poprzednia zostaje w historii. „Tak samo o innych porach” robi tę samą zmianę przy każdej porze.
+- **Już nie dostaje** kończy pozycję wybranego dnia. Zostaje w historii.
+- **Popraw pomyłkę** zmienia ten sam wiersz i nie zostawia śladu w historii. Tam też jest usuwanie.
+- **Lek sezonowy** ma przyciski **Zaczynam** i **Kończę**. Zapisują dzisiejszy dzień, a „Zmień” na dole pozwala wybrać inny.
+- **Co 3 miesiące** ekran Dziś pyta, czy plan jest aktualny. „Bez zmian” dopisuje wiersz do Rejestru i odkłada pytanie o 3 miesiące.
+
 ## Co dzieje się w arkuszu
 
-- Aplikacja dopisuje wpisy do Rejestru i Wagi. Kto dodał, widać w kolumnie „Skąd wpis”.
+- Aplikacja dopisuje wpisy do Rejestru, Wagi i Planu dziennego. Kto dodał, widać w kolumnie „Skąd wpis”.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
 - Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.
@@ -88,8 +97,14 @@ Tylko gdy Claude o to poprosi:
 
 1. Wklej nowy `google/Kod.gs` do edytora i naciśnij Ctrl+S.
 2. Kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
+3. Odśwież kartę z arkuszem (F5) i wybierz **Filip → 1. Przygotuj arkusz**. Doda tylko to, czego brakuje.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Tylko przy przejściu na skrypt 0.2:** wklej obecny plan do pustej zakładki **Plan dzienny**.
+
+1. Otwórz w Notatniku plik `prywatne/plan-dzienny-do-wklejenia.txt`. Naciśnij Ctrl+A, potem Ctrl+C.
+2. W zakładce **Plan dzienny** kliknij komórkę **A5** (pierwszą pod nagłówkiem) i naciśnij Ctrl+V.
 
 ## Gdy coś nie działa
 

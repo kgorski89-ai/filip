@@ -11,7 +11,7 @@ h1 { font-size: var(--t-duzy); line-height: 1.15; font-weight: 800; letter-spaci
 small { font-size: var(--t-maly); color: var(--cichy); }
 a { color: inherit; }
 dd a { color: var(--akcent); }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 :focus-visible { outline: 3px solid var(--akcent); outline-offset: 2px; border-radius: var(--o2); }
 .ik { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
@@ -115,7 +115,21 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .wpisy time { width: 92px; flex: none; color: var(--cichy); font-size: 15px; }
 .wpisy span { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .wpisy b { font-weight: 600; }
+.wpisy small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.wpisy em { flex: none; max-width: 42%; font-style: normal; text-align: right; overflow-wrap: anywhere; }
 .wpisy .ik { width: 18px; height: 18px; color: var(--cichy); }
+.zwijane .wpisy li { display: block; padding: 0; }
+
+/* Plan dnia */
+.pytanie { display: grid; gap: 2px; margin-top: var(--o3); padding: 14px; border-radius: var(--r); background: var(--pole); }
+.pytanie strong { font-size: var(--t-nazwa); }
+.pytanie .akcje { margin: var(--o2) 0 0; }
+.pytanie .guzik { flex: 1; }
+.wiersz button.opis { min-height: var(--dotyk); align-content: center; text-align: left; }
+.odstep { margin-top: var(--o5); }
+.akcje.rowno { justify-content: space-between; margin-bottom: 0; }
+.akcje.rowno .tekstowy { margin: 0; }
+.filtry { margin-bottom: calc(-1 * var(--o2)); }
 
 /* Karta psa i kontakty */
 .dane { padding: var(--o1) 14px; }
@@ -132,8 +146,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .kontakt .akcje { margin: var(--o2) 0 0; }
 .kontakt .guzik { padding: 10px 14px; overflow-wrap: anywhere; }
 
-/* Przełącznik dwóch części ekranu */
-.przelacz { display: grid; grid-template-columns: 1fr 1fr; gap: var(--o1); padding: var(--o1); margin-bottom: var(--o4);
+/* Przełącznik części ekranu */
+.przelacz { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--o1); padding: var(--o1); margin-bottom: var(--o4);
   border-radius: var(--r-guzik); background: var(--pole2); }
 .przelacz button { min-height: var(--dotyk); border-radius: 11px; font-weight: 600; }
 .przelacz [aria-pressed=true] { background: var(--pole); box-shadow: 0 1px 3px var(--cien); }
@@ -147,10 +161,11 @@ dialog::backdrop { background: var(--zaslona); }
 .okno-gora h2 { font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
 .okno-gora .okragly { margin-right: -12px; }
 .pole { display: block; margin: 14px 0; font-size: 15px; font-weight: 600; }
-.pole > input, .pole > textarea, .licz input { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 10px var(--o3);
-  border: 1px solid var(--linia);
-  border-radius: var(--r-maly); background: var(--tlo); font-size: 17px; font-weight: 400; }
-#ekran .pole > input { background: var(--pole); }
+.pole > :is(input, textarea, select), .licz input { display: block; width: 100%; min-height: 50px; margin-top: 6px;
+  padding: 10px var(--o3); border: 1px solid var(--linia); border-radius: var(--r-maly);
+  background: var(--tlo); font-size: 17px; font-weight: 400; }
+.pole > textarea { field-sizing: content; max-height: 40dvh; }
+#ekran .pole > :is(input, select) { background: var(--pole); }
 .pigulki { display: flex; flex-wrap: wrap; gap: var(--o2); margin-top: 6px; }
 .pigulka input { position: absolute; opacity: 0; pointer-events: none; }
 .pigulka span { display: grid; place-items: center; min-height: var(--dotyk); padding: 0 14px; border-radius: var(--r-maly);

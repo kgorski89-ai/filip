@@ -1,5 +1,6 @@
-// Karta psa i kontakty. Tylko do czytania, działa też bez internetu.
+// Karta psa: zdrowie, plan dnia i kontakty. Działa też bez internetu. Plan rysuje plan.js.
 import { html, ik, pies } from '../html.js';
+import { widokPlanu } from './plan.js';
 
 /** Zakładka „Karta Filipa” to wiersze: sam nagłówek części albo „nazwa, treść, dopisek”. */
 function czesci(karta) {
@@ -29,11 +30,16 @@ const kontakt = k => html`<li class="kontakt"><strong>${k.nazwa}</strong>${k.zak
   <div class="akcje">${numery(k.telefon).map(n => html`<a class="guzik" href="tel:${n.replace(/\s/g, '')}">${ik('telefon')}${n}</a>`)}
     ${adresy(k.mail).map(m => html`<a class="guzik cichy" href="mailto:${m}">${m}</a>`)}</div></li>`;
 
-export function widokPsa(dane, czesc) {
+const brakKarty = html`<div class="pusto"><p>Karta pojawi się po połączeniu z arkuszem. Potem działa też bez internetu.</p></div>`;
+const CZESCI = {
+  karta: dane => (dane.karta.length ? widokKarty(dane.karta) : brakKarty),
+  plan: (dane, skrypt) => widokPlanu(dane, skrypt),
+  kontakty: dane => (dane.kontakty.length ? html`<ul class="kontakty">${dane.kontakty.map(kontakt)}</ul>` : brakKarty),
+};
+
+export function widokPsa(dane, czesc, skrypt) {
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
-  const puste = !(czesc === 'karta' ? dane.karta : dane.kontakty).length;
   return html`<header class="gora"><div><h1>Karta Filipa</h1></div>${pies('pies-karta')}</header>
-    <div class="przelacz">${zakladka('karta', 'Zdrowie')}${zakladka('kontakty', 'Kontakty')}</div>
-    ${puste ? html`<div class="pusto"><p>Karta pojawi się po połączeniu z arkuszem. Potem działa też bez internetu.</p></div>`
-    : czesc === 'karta' ? widokKarty(dane.karta) : html`<ul class="kontakty">${dane.kontakty.map(kontakt)}</ul>`}`;
+    <div class="przelacz">${zakladka('karta', 'Zdrowie')}${zakladka('plan', 'Plan dnia')}${zakladka('kontakty', 'Kontakty')}</div>
+    ${CZESCI[czesc](dane, skrypt)}`;
 }

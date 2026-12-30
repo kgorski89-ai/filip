@@ -22,15 +22,18 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | Plik | Co w nim jest |
 |---|---|
 | `docs/js/config.js` | wersja, kafelki, kategorie, objawy, zasady Cartrophenu |
-| `docs/js/logika.js` | terminy, numer dawki, pytanie o podwójną dawkę, `naloz` (kolejka na danych z arkusza) |
+| `docs/js/logika.js` | terminy, numer dawki, pytanie o podwójną dawkę, szukanie wpisów, `naloz` (kolejka na danych z arkusza) |
+| `docs/js/plan.js` | plan na dzień, historia, leki sezonowe, pytanie o aktualność planu |
 | `docs/js/dane.js` | IndexedDB, kolejka zmian, `dodaj`, `zmien`, `usun`, `przywroc`, konflikty |
 | `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie |
-| `docs/js/akcje.js` | co robi dotknięcie kafelka i zapis formularza |
-| `docs/js/app.js` | nawigacja, przyciski (`data-a`), start |
+| `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
+| `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
+| `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla obu plików z akcjami |
+| `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
 | `docs/js/kopia.js` | kopia danych i raport |
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
-| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` ma formularze |
+| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` jest częścią Karty |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI` |
 | `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin |
@@ -42,7 +45,7 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 
 ## Testy
 
-`python test/serwer.py`, potem <http://localhost:8767/test/>. Strona wypisuje liczbę zaliczonych i same błędy (ok. 25 s). Aplikacja: <http://localhost:8767>. Testy czyszczą dane podglądu.
+`python test/serwer.py`, potem <http://localhost:8767/test/>. Strona wypisuje liczbę zaliczonych i same błędy (ok. 30 s). Aplikacja: <http://localhost:8767>. Testy czyszczą dane podglądu.
 
 `prywatne/podglad/dane.js` ma przepisany wycinek arkusza do oceny wyglądu.
 
@@ -53,6 +56,9 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 
 ## Pułapki
 
+- **„Do” w planie to ostatni dzień**, a nie pierwszy bez pozycji. Lek sezonowy bez „Od” czeka na sezon i nie jest w planie.
+- **`dane().plan` może być `null`:** stary skrypt albo brak zakładki „Plan dzienny”. Reszta aplikacji ma wtedy działać.
+- **Lista pod polami (`data-lista`) rysuje się osobno**, żeby pisanie w „Szukaj” nie zamykało klawiatury.
 - **Ręczny termin liczą dwa miejsca:** `naloz` w `logika.js` i `zdejmijRecznyTermin_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Odrobaczanie i badanie kału na zmianę** też liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły w Terminach (treść w `SPEC.md`, ustalenie 38).
 - **Nowy plik w `docs/`** dopisz do `PLIKI` w `sw.js`. Sprawdza to test.

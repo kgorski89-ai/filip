@@ -8,7 +8,7 @@
   // Uruchamia prawdziwą aplikację na udawanym arkuszu. Czyści dane podglądu, dlatego działa tylko na localhost.
   globalThis.__testy = true;
   const { wszystkie: w } = await import('/test/pomoc.js');
-  for (const t of ['logiki', 'arkusza', 'aplikacji']) {
+  for (const t of ['logiki', 'planu', 'arkusza', 'aplikacji', 'etapu-2']) {
     try { await (await import(`/test/testy-${t}.js`)).default(); } catch (e) { w.push(`BŁĄD testy-${t} przerwane: ${e.stack}`); }
   }
   const zle = w.filter(x => !x.startsWith('OK'));

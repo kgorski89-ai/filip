@@ -3,17 +3,21 @@ import { S, dane, dzis } from './dane.js';
 import { WERSJA } from './config.js';
 import { jestDniem } from './logika.js';
 
-const ZAKLADKI = ['rejestr', 'waga'];
+const ZAKLADKI = ['rejestr', 'waga', 'plan'];
 export const nazwaPliku = () => `filip-kopia-${dzis()}.json`;
 
 export function trescKopii() {
-  const { rejestr, waga, terminy, karta, kontakty } = dane();
-  return JSON.stringify({ aplikacja: 'filip', wersja: WERSJA, zrobiona: Date.now(), dane: { rejestr, waga, terminy, karta, kontakty } },
-    null, 1);
+  const { rejestr, waga, plan, terminy, karta, kontakty } = dane();
+  return JSON.stringify({ aplikacja: 'filip', wersja: WERSJA, zrobiona: Date.now(),
+    dane: { rejestr, waga, plan, terminy, karta, kontakty } }, null, 1);
 }
 
-const poprawny = (z, w) => w && typeof w.id === 'string' && w.id && jestDniem(w.data)
-  && (z === 'waga' ? typeof w.kg === 'number' : typeof w.co === 'string');
+const TRESC = {
+  rejestr: w => jestDniem(w.data) && typeof w.co === 'string',
+  waga: w => jestDniem(w.data) && typeof w.kg === 'number',
+  plan: w => typeof w.nazwa === 'string' && [w.od, w.do].every(d => !d || jestDniem(d)),
+};
+const poprawny = (z, w) => w && typeof w.id === 'string' && w.id && TRESC[z](w);
 
 /** Wpisy z pliku, których nie ma w telefonie. Niczego nie zapisuje. */
 export function brakujace(tresc) {
@@ -24,8 +28,9 @@ export function brakujace(tresc) {
   }
   const wynik = { zrobiona: plik.zrobiona, razem: 0 };
   for (const z of ZAKLADKI) {
-    const znane = new Set(dane()[z].map(w => w.id));
-    wynik[z] = (plik.dane[z] ?? []).filter(w => poprawny(z, w) && !znane.has(w.id)).map(({ czeka, ...w }) => w);
+    // Bez zakładki „Plan dzienny” skrypt nie ma dokąd dopisać planu z kopii.
+    const teraz = dane()[z], znane = new Set(teraz?.map(w => w.id));
+    wynik[z] = ((teraz && plik.dane[z]) ?? []).filter(w => poprawny(z, w) && !znane.has(w.id)).map(({ czeka, ...w }) => w);
     wynik.razem += wynik[z].length;
   }
   return wynik;
@@ -33,10 +38,10 @@ export function brakujace(tresc) {
 
 /** Dane do zgłoszenia błędu. Bez klucza, adresów i treści wpisów. */
 export function raport(stan) {
-  const { rejestr, waga, terminy } = S.serwer;
+  const { rejestr, waga, terminy, plan } = S.serwer;
   return [`Filip ${WERSJA}, skrypt ${S.set.skrypt ?? 'brak'}`, `Połączenie: ${S.set.url ? 'tak' : 'nie'}, błąd: ${stan.blad ?? 'brak'}`,
     `Ostatni odczyt: ${S.set.kiedy ? new Date(S.set.kiedy).toLocaleString('pl-PL') : 'nigdy'}`,
-    `Rejestr ${rejestr.length}, waga ${waga.length}, terminy ${terminy.length}`,
+    `Rejestr ${rejestr.length}, waga ${waga.length}, terminy ${terminy.length}, plan ${plan?.length ?? 'brak'}`,
     `Kolejka ${S.kolejka.length} (${S.kolejka.map(z => `${z.op}/${z.prob}`).join(', ') || 'pusta'}), konflikty ${S.konflikty.length}`,
     `Internet: ${navigator.onLine ? 'tak' : 'nie'}, ekran ${innerWidth}×${innerHeight}`, navigator.userAgent].join('\n');
 }

@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 opublikowany 30.12.2026 (0.2.0), czeka na sprawdzenie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -103,13 +103,25 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 
 30. **Ręczny termin** (zgoda Karola z 30.12.2026). Gdy nowy wpis jest nowszy od poprzedniego wpisu tego rodzaju, skrypt kasuje datę z kolumny „Termin wpisany ręcznie”, żeby arkusz sam policzył następną. Usunięcie wpisu, także przez „Cofnij”, przywraca tę datę, o ile nikt nie wpisał w tym czasie innej. Bez tego szczepienie zrobione przed ręczną datą pokazywałoby się potem jako „po terminie”.
 31. Pytanie o podwójną dawkę dotyczy każdego rodzaju z odstępem oprócz wagi. Drugi wpis tego samego rodzaju w tym samym dniu zawsze wymaga potwierdzenia.
-32. Dopóki przegląd całego Rejestru nie powstanie (etap 2), wpisy z aplikacji można poprawić i usunąć w Dzienniku, w części „Z aplikacji”.
+32. Część „Z aplikacji” w Dzienniku zastąpił w etapie 2 przegląd całego Rejestru (ustalenie 46).
 33. Kopia danych to plik JSON. Odtwarzanie dopisuje tylko brakujące wpisy i niczego nie nadpisuje.
 34. Usunięcie wiersza ze środka zakładki: skrypt wstawia pusty wiersz przed ostatnim i dopiero potem usuwa wskazany, dzięki czemu zakresy formuł mają nadal tę samą długość. W Wadze odtwarza też formułę „Zmiana” w następnym wierszu.
 35. Filtr w Rejestrze musi obejmować ukrytą kolumnę ID. Inaczej sortowanie rozdzieliłoby wpisy od ich ID.
 36. Sprawdzone w arkuszu 30.12.2026 (sam odczyt): kolumna „Rodzaj” nie ma listy wyboru, więc nowe rodzaje się zapiszą, a wszystkie daty w Rejestrze są pełne. Data wpisana słowami nie bierze udziału w liczeniu terminów.
 37. **Odrobaczanie i badanie kału na zmianę** (wybór Karola z 30.12.2026). Po badaniu kału tabletka wypada za 3 miesiące, po tabletce badanie za 3 miesiące. Liczy się to, co było później, więc opóźnienie samo przesuwa rytm. Gdy obie rzeczy zrobiono jednego dnia, następne jest badanie. Oba rodzaje mają w Terminach odstęp 6 miesięcy, a po tej drugiej rzeczy liczy się jego połowa. Aplikacja nie ocenia wyniku badania. ESCCAP dopuszcza badanie kału zamiast tabletki, jeśli jest tak samo częste.
 38. Regułę z ustalenia 37 liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły „Następny termin” w Terminach. Formuła dla odrobaczania (przy badaniu kału nazwy są zamienione, a porównanie to `>=`): `=LET(badanie;MAXIFS(Rejestr!$A$5:$A$1008;Rejestr!$C$5:$C$1008;"Badanie kału");ostatnio;MAX(N($B10);badanie);IF(N($D10)>ostatnio;$D10;IF(OR($C10="";ostatnio=0);"";IF(badanie>N($B10);EDATE(badanie;$C10/2);EDATE($B10;$C10)))))`
+
+### Z budowy etapu 2 (30.12.2026)
+
+39. **Plan dnia** jest w Karcie, między „Zdrowie” i „Kontakty”, bo dolne menu ma zostać takie, jak w ustaleniu 29.
+40. **„Do” to ostatni dzień**, w którym pies coś dostał. Zmiana od 1 marca zamyka stary wiersz dniem 28 lutego.
+41. Zmiana z tego samego dnia, w którym pozycja się zaczęła, poprawia ten sam wiersz. Pomyłkę zawsze można poprawić osobno, bez śladu w historii.
+42. Lek sezonowy przed pierwszym sezonem to wiersz z pustym „Od”. „Zaczynam” wpisuje do niego datę, a rok później powstaje nowy wiersz z ostatnią dawką.
+43. Pozycja bez daty w „Od” liczy się dopiero od dziś, bo nie wiadomo, od kiedy pies ją dostaje. Data wpisana słowami jest widoczna tylko w historii.
+44. **Pytanie o plan** liczy 3 miesiące od ostatniej zmiany planu albo od „Bez zmian”. Ta odpowiedź to wiersz w Rejestrze: kategoria „Dieta”, rodzaj „Plan dzienny”. Dzięki temu widzą ją obie osoby. Leki sezonowe nie odkładają pytania. W Terminach nie ma takiej pozycji.
+45. Bez zakładki „Plan dzienny” albo ze starszym skryptem reszta aplikacji działa, a w miejscu planu jest informacja, co zrobić.
+46. **Przegląd Rejestru:** Dziennik → Wszystko, razem z wagą, z polem „Szukaj” i wyborem kategorii. Poprawić można dzień, treść, placówkę, notatkę i „Do sprawdzenia”. Kategorii, rodzaju, dokumentu i kosztu aplikacja nie zmienia.
+47. Zapisują się tylko pola, które naprawdę się zmieniły. Dłuższy tekst w „Do sprawdzenia” zostaje, dopóki ktoś nie odznaczy pola.
 
 ## Scenariusze testowe
 

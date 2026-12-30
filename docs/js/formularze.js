@@ -6,6 +6,7 @@ import { bladOkna } from './okno.js';
 /** Pomyłka w formularzu. Jej treść widać w oknie, a okno zostaje otwarte. */
 export class Blad extends Error {}
 export const tekst = v => String(v ?? '').trim().replace(/\s+/g, ' ');
+export const notatkaZ = (f, pole) => String(f.get(pole) ?? '').replace(/\r\n?/g, '\n').trim();
 
 export function dzienZ(f, brak = 'Wybierz dzień.') {
   const kiedy = f.get('kiedy') ?? 'inny', data = kiedy === 'dzis' ? dzis() : kiedy === 'wczoraj' ? dodajDni(dzis(), -1) : f.get('data');

@@ -1,13 +1,14 @@
-// Dziennik: objawy oraz wszystko, co zapisano w aplikacji. Każdy wpis otwiera okno z poprawianiem i usuwaniem.
+// Dziennik: objawy oraz cały Rejestr z wagą. Każdy wpis otwiera okno z poprawianiem i usuwaniem.
 import { html, ik, pies } from '../html.js';
-import { dzienMiesiaca, jestDniem, kg, objawy, osobaWpisu, zAplikacji } from '../logika.js';
+import { dzienMiesiaca, jestDniem, kategorieWpisow, kg, objawy, odmien, osobaWpisu, szukajWpisow, wszystkieWpisy } from '../logika.js';
 
 const MIESIACE = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad',
   'Grudzień'];
 const miesiac = w => (jestDniem(w.data) ? `${MIESIACE[+w.data.slice(5, 7) - 1]} ${w.data.slice(0, 4)}` : 'Bez dokładnej daty');
 
 const wpis = w => {
-  const dopiski = [w.szczegoly || w.uwagi, w.sprawdz && 'data przybliżona', osobaWpisu(w) ?? w.skad, w.czeka && 'czeka na wysłanie'];
+  const dopiski = [w.szczegoly || w.uwagi, w.placowka, w.sprawdz && (osobaWpisu(w) ? 'data przybliżona' : 'do sprawdzenia'),
+    osobaWpisu(w) ?? w.skad, w.czeka && 'czeka na wysłanie'];
   return html`<li><button data-a="wpis" data-zakladka="${w.zakladka ?? 'rejestr'}" data-id="${w.id}">
     <time>${jestDniem(w.data) ? dzienMiesiaca(w.data) : w.data}</time>
     <span><b>${w.zakladka === 'waga' ? `Waga ${kg(w.kg)}`
@@ -16,20 +17,34 @@ const wpis = w => {
 
 function grupy(lista) {
   const wg = new Map();
-  lista.forEach(w => wg.set(miesiac(w), [...(wg.get(miesiac(w)) ?? []), w]));
+  lista.forEach(w => { const m = miesiac(w); if (wg.has(m)) wg.get(m).push(w); else wg.set(m, [w]); });
   return [...wg].map(([nazwa, wpisy]) => html`<h2 class="grupa">${nazwa}</h2><ul class="wpisy">${wpisy.map(wpis)}</ul>`);
 }
 
 const PUSTO = {
   objawy: 'Nie ma jeszcze żadnego objawu. Zapisz, gdy Filip zwymiotuje, kuleje albo więcej się liże.',
-  aplikacja: 'Tu pojawi się wszystko, co zapiszesz w aplikacji. Stąd można to poprawić albo usunąć.',
+  wszystko: 'Tu pojawi się wszystko, co jest w Rejestrze i w zakładce Waga. Stąd można to poprawić albo usunąć.',
 };
 
+const filtry = dane => html`<div class="dwa filtry"><label class="pole">Szukaj<input type="search" name="szukaj" data-filtr
+    autocomplete="off" enterkeyhint="search"></label>
+  <label class="pole">Kategoria<select name="kategoria" data-filtr><option value="">Wszystkie</option>
+    ${kategorieWpisow(dane).map(k => html`<option>${k}</option>`)}</select></label></div>`;
+
+/** Lista jest osobno (listaDziennika), żeby pisanie w polu „Szukaj” nie rysowało tego pola od nowa. */
 export function widokDziennika(dane, czesc) {
-  const lista = czesc === 'objawy' ? objawy(dane) : zAplikacji(dane);
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
   return html`<header class="gora"><div><h1>Dziennik</h1></div></header>
-    <div class="przelacz">${zakladka('objawy', 'Objawy')}${zakladka('aplikacja', 'Z aplikacji')}</div>
-    ${czesc === 'objawy' && html`<button class="guzik szeroki" data-a="kafelek" data-id="objaw">Dodaj objaw</button>`}
-    ${lista.length ? grupy(lista) : html`<div class="pusto">${pies('pies-pusty')}<p>${PUSTO[czesc]}</p></div>`}`;
+    <div class="przelacz">${zakladka('objawy', 'Objawy')}${zakladka('wszystko', 'Wszystko')}</div>
+    ${czesc === 'objawy' ? html`<button class="guzik szeroki" data-a="kafelek" data-id="objaw">Dodaj objaw</button>` : filtry(dane)}
+    <div data-lista></div>`;
+}
+
+export function listaDziennika(dane, czesc, filtr) {
+  const wszystko = czesc === 'objawy' ? objawy(dane) : wszystkieWpisy(dane);
+  const szuka = czesc !== 'objawy' && (filtr.szukaj || filtr.kategoria);
+  const lista = szuka ? szukajWpisow(wszystko, filtr) : wszystko;
+  if (!wszystko.length) return html`<div class="pusto">${pies('pies-pusty')}<p>${PUSTO[czesc]}</p></div>`;
+  return html`${szuka && html`<p class="cicho" role="status">${lista.length ? odmien(lista.length, 'wpis', 'wpisy', 'wpisów')
+    : 'Nic nie pasuje. Zmień słowo albo kategorię.'}</p>`}${grupy(lista)}`;
 }

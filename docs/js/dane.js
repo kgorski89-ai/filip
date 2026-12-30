@@ -1,5 +1,5 @@
 // Dane w IndexedDB telefonu. Każda zmiana trafia najpierw tutaj, a do arkusza idzie w tle.
-//  serwer    – ostatni pełny odczyt arkusza
+//  serwer    – ostatni pełny odczyt arkusza; plan jest pusty (null), dopóki skrypt nie zna zakładki „Plan dzienny”
 //  kolejka   – zmiany z telefonu, które czekają na wysłanie; zostają po zamknięciu aplikacji
 //  konflikty – zmiany, których skrypt nie przyjął, bo ktoś zmienił tę samą komórkę w arkuszu
 //  ustawienia – adres skryptu, klucz dostępu i imię osoby
@@ -7,7 +7,7 @@
 import { naloz } from './logika.js';
 
 const NAZWA = 'filip-dane';
-const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [] };
+const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [], plan: null };
 let dbp, pamiec = null, ostatniNr = 0;
 
 function db() {
@@ -43,7 +43,7 @@ export const dzis = () => globalThis.__dzis ?? dzienWarszawa.format(new Date());
 
 /** Dane do pokazania: arkusz razem z tym, co czeka na wysłanie. */
 export const dane = () => (pamiec ??= naloz(S.serwer, S.kolejka));
-export const wpis = (zakladka, id) => dane()[zakladka].find(w => w.id === id) ?? null;
+export const wpis = (zakladka, id) => dane()[zakladka]?.find(w => w.id === id) ?? null;
 export const noweId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function odswiez() {
@@ -134,10 +134,9 @@ export async function przyjmij(serwer, wyniki, wyslane) {
     const z = wyslane.find(x => x.nr === w.nr), teraz = S.kolejka.find(x => x.nr === w.nr);
     if (!z || !teraz) continue;
     if (w.stan !== 'ok') {
-      const opis = wpis(z.zakladka, z.id) ?? S.serwer[z.zakladka].find(x => x.id === z.id);
+      const opis = wpis(z.zakladka, z.id) ?? S.serwer[z.zakladka]?.find(x => x.id === z.id);
       S.konflikty.push({ nr: z.nr, stan: w.stan, blad: w.blad, zakladka: z.zakladka, id: z.id, pole: z.pole, moje: teraz.jest,
-        wArkuszu: w.wArkuszu,
-        opis: opis?.co ?? '', data: opis?.data ?? '' });
+        wArkuszu: w.wArkuszu, opis: opis?.co ?? opis?.nazwa ?? '', data: opis?.data ?? '' });
     } else if (teraz.wer !== z.wer) continue; // zmieniło się w trakcie wysyłania, pójdzie jeszcze raz
     zdjete.push(teraz);
   }

@@ -71,6 +71,16 @@ export default function testy() {
   ok('preparaty bez powtórzeń, od najnowszego',
     L.preparaty(dane([wpis('2027-01-01', 'K', 'A'), wpis('2027-02-01', 'K', 'B'), wpis('2027-03-01', 'K', 'A')]), 'K'), ['A', 'B']);
 
+  const rejestr = dane([{ ...wpis('2027-01-02', 'Badanie kału', 'Parazytologia', 'Dokument'), kategoria: 'Kał', placowka: 'Dr Test' },
+    { ...wpis('marzec 2024', '', 'Stary wpis'), kategoria: 'Wizyta' }, { ...wpis('2027-02-01', '', 'Biegunka'), kategoria: 'Objaw' }], [],
+    [{ id: 'w', data: '2027-01-05', kg: 20, uwagi: 'Dr Test' }]);
+  const znajdz = filtr => L.szukajWpisow(L.wszystkieWpisy(rejestr), filtr).map(w => w.co ?? w.kg);
+  ok('przegląd: od najnowszego, bez dokładnego dnia na końcu', znajdz({}), ['Biegunka', 20, 'Parazytologia', 'Stary wpis']);
+  ok('przegląd: szukanie bez polskich znaków i wielkości liter', [znajdz({ szukaj: ' KAL  test ' }), znajdz({ szukaj: 'stycznia' }),
+    znajdz({ szukaj: '2.01.2027' })], [['Parazytologia'], [], ['Parazytologia']]);
+  ok('przegląd: kategoria razem ze słowem', [znajdz({ kategoria: 'Waga' }), znajdz({ kategoria: 'Waga', szukaj: 'kał' })], [[20], []]);
+  ok('przegląd: kategorie', L.kategorieWpisow(rejestr), ['Kał', 'Objaw', 'Waga', 'Wizyta']);
+
   const serwer = dane([wpis('2026-03-20', 'S')], [{ co: 'S', miesiace: 12, recznie: '2027-03-15' }]), kopia = JSON.stringify(serwer);
   const dodane = { op: 'dodaj', zakladka: 'rejestr', id: 'n', osoba: 'Ala', pola: { data: '2027-03-10', rodzaj: 'S', co: 'S' } };
   ok('nowy wpis zdejmuje ręczną datę', stan(L.naloz(serwer, [dodane])), [['2028-03-10', 'ok']]);

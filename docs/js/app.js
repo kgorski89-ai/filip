@@ -3,14 +3,17 @@ import { html, wstaw } from './html.js';
 import { S, dane, dzis, przywroc, rozstrzygnij, wczytaj } from './dane.js';
 import { danePolaczenia, odRazu, pilnuj, polacz, rozlacz, sprawdz, stan, synchronizuj, synchronizujZaChwile } from './polaczenie.js';
 import { FORMULARZE_WPISOW, dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw } from './akcje.js';
+import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPozycje, potwierdzPlan, zakonczPozycje }
+  from './akcje-planu.js';
 import { wyslijFormularz } from './formularze.js';
 import { brakujace, nazwaPliku, raport, trescKopii } from './kopia.js';
 import { bladOkna, odpowiedzNaPytanie, otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
 import { WAGA } from './config.js';
 import { liczbaZTekstu } from './logika.js';
 import { pasekStanu, widokDzis } from './widoki/dzis.js';
-import { widokDziennika } from './widoki/dziennik.js';
+import { listaDziennika, widokDziennika } from './widoki/dziennik.js';
 import { widokPsa } from './widoki/karta.js';
+import { listaPlanu } from './widoki/plan.js';
 import { widokUstawien } from './widoki/ustawienia.js';
 import { oknoKonfliktu, ostrzezenieObjawu } from './widoki/okna.js';
 
@@ -23,20 +26,39 @@ const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konfl
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
   dziennik: () => widokDziennika(dane(), czesc.dziennik),
-  karta: () => widokPsa(dane(), czesc.karta),
+  karta: () => widokPsa(dane(), czesc.karta, S.set.skrypt),
   ustawienia: () => widokUstawien(stanPolaczenia()),
 };
 const strona = () => location.hash.split('/')[1] ?? '';
+
+/** Pola nad listą. Lista jest rysowana osobno, więc pisanie i wybieranie dnia nie rysuje pola od nowa. */
+const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '' };
+let filtr = { ...PUSTY_FILTR };
+const LISTY = {
+  dziennik: () => listaDziennika(dane(), czesc.dziennik, filtr),
+  karta: () => listaPlanu(dane(), filtr.dzien || dzis(), dzis()),
+};
+function rysujListe() {
+  const lista = ekran.querySelector('[data-lista]');
+  if (!lista) return;
+  ekran.querySelectorAll('[data-filtr]').forEach(p => {
+    const jest = filtr[p.name] || (p.name === 'dzien' ? dzis() : '');
+    if (p !== document.activeElement && p.value !== jest) p.value = jest;
+  });
+  wstaw(lista, LISTY[strona()]());
+}
 
 function rysuj() {
   const s = strona();
   if (s === 'polacz') return;
   wstaw(ekran, (EKRANY[s] ?? EKRANY[''])());
+  rysujListe();
   menu.querySelectorAll('a').forEach(a => { if (a.dataset.m === s) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current'); });
 }
 
 function przejdz() {
+  filtr = { ...PUSTY_FILTR };
   zamknij();
   if (strona() === 'polacz') { polaczZLinku(location.hash.split('/')[2]); return; }
   rysuj();
@@ -79,6 +101,7 @@ async function odtworz(plik) {
       'Zostaw jak jest')) return;
     await przywroc('rejestr', ...k.rejestr);
     await przywroc('waga', ...k.waga);
+    await przywroc('plan', ...k.plan);
     pokazDymek(`Dopisano wpisy: ${k.razem}.`);
   } catch (e) { pokazDymek(e.message); }
 }
@@ -91,7 +114,15 @@ const AKCJE = {
   'rodzaj-objawu': d => wybierzObjaw(d.id),
   wpis: d => otworzWpis(d.zakladka, d.id),
   usun: d => usunWpis(d.zakladka, d.id),
-  czesc: d => { czesc[strona()] = d.id; rysuj(); },
+  czesc: d => { czesc[strona()] = d.id; filtr = { ...PUSTY_FILTR }; rysuj(); },
+  pozycja: d => otworzPozycje(d.id),
+  'popraw-pozycje': d => poprawPozycje(d.id),
+  'koniec-pozycji': d => zakonczPozycje(d.id),
+  'dodaj-pozycje': dodajPozycje,
+  sezon: d => dotknijSezonu(d.nazwa, d.trwa === 'tak'),
+  'plan-dzis': () => { filtr.dzien = ''; rysujListe(); },
+  'plan-bez-zmian': potwierdzPlan,
+  'plan-zmien': () => { czesc.karta = 'plan'; location.hash = '#/karta'; },
   konflikt: () => { if (S.konflikty.length) otworz(oknoKonfliktu(S.konflikty[0])); },
   rozstrzygnij: d => { zamknij(); rozstrzygnij(Number(d.nr), Boolean(d.moje)); },
   synchronizuj: () => odRazu(),
@@ -123,16 +154,19 @@ document.addEventListener('submit', async e => {
       'To nie jest link z maila. Skopiuj cały adres przycisku „Połącz telefon”.';
     return;
   }
-  await wyslijFormularz(f, FORMULARZE_WPISOW);
+  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU });
 });
 
 okno.addEventListener('click', e => {
   const wstawka = e.target.closest('[data-wstaw]'), krok = e.target.closest('[data-krok]');
-  if (wstawka) okno.querySelector('[name=co]').value = wstawka.dataset.wstaw;
+  if (wstawka) okno.querySelector(`[name=${wstawka.dataset.pole}]`).value = wstawka.dataset.wstaw;
   if (krok) {
     const pole = okno.querySelector('[name=kg]'), n = (liczbaZTekstu(pole.value) ?? 0) + Number(krok.dataset.krok) * WAGA.krok;
     pole.value = String(Math.max(0, Math.round(n * 100) / 100)).replace('.', ',');
   }
+});
+document.addEventListener('input', e => {
+  if (e.target.matches('[data-filtr]')) { filtr[e.target.name] = e.target.value; rysujListe(); }
 });
 document.addEventListener('change', e => {
   const { name, value, form } = e.target;

@@ -11,6 +11,8 @@ export default async function testy() {
   g.przygotuj();
   ok('kopia przed zmianami', g.kopie.length, 1);
   ok('ukryta kolumna ID', [K('Rejestr').dane[3][10], K('Rejestr').ukryte, K('Waga').dane[3][5], K('Waga').ukryte], ['ID', [11], 'ID', [6]]);
+  ok('pusta zakładka „Plan dzienny”', [K('Plan dzienny').dane[3], K('Plan dzienny').ukryte, K('Plan dzienny').getLastRow()],
+    [['Od', 'Do', 'Pora', 'Rodzaj', 'Nazwa', 'Ilość', 'Uwagi', 'Skąd wpis', 'ID'], [9], 4]);
   ok('filtr obejmuje ID i zachowuje kryteria', [K('Rejestr').filtr.getRange().getLastColumn(), K('Rejestr').filtr.kryteria],
     [11, { 2: 'kryterium' }]);
   ok('nowe rodzaje', K('Instrukcja').dane.slice(3).map(x => x[1]), ['Szczepienie: wścieklizna', 'Pazury', 'Groomer', 'Gruczoły']);
@@ -86,6 +88,32 @@ export default async function testy() {
   s({ ...nowy, id: 'n4' }, { ...nowy, id: 'n5' });
   ok('pełna zakładka rośnie', g.wiersze('Rejestr').filter(x => ['n4', 'n5'].includes(x[10])).length, 2);
   ok('nietypowe ID odrzucone', s({ ...nowy, id: '=A1' }).wyniki[0].stan, 'blad');
+
+  // Plan dzienny: wklejone wiersze, zapis, zmiana, Kosz
+  ok('pusty plan', s().dane.plan, []);
+  K('Plan dzienny').dane[4] = [new Date('2027-01-01T00:00:00+01:00'), '', '12.00', 'karma sucha', 'Karma A', '30 g', '', 'Opiekun'];
+  K('Plan dzienny').dane[5] = ['', '', '20.00', 'lek sezonowy', 'Lek', 'pół tabletki', '', 'Opiekun'];
+  r = s(); const [karma, lek] = r.dane.plan;
+  ok('plan z arkusza', [karma.od, karma.do, karma.pora, karma.ilosc, lek.od, Boolean(karma.id && lek.id)],
+    ['2027-01-01', undefined, '12.00', '30 g', undefined, true]);
+  const plan = (op, id, reszta) => ({ op, zakladka: 'plan', id, ...reszta });
+  const nowaKarma = plan('dodaj', 'k2', { pola: { od: '2027-03-01', do: '', pora: '12.00', rodzaj: 'karma sucha', nazwa: 'Karma B' } });
+  const koniec = plan('zmien', karma.id, { pole: 'do', bylo: [''], jest: '2027-02-28' });
+  s(koniec, nowaKarma); r = s(koniec, nowaKarma);
+  ok('zmiana karmy raz, także po powtórnej wysyłce', r.dane.plan.map(w => [w.nazwa, w.od, w.do, w.skad]), [
+    ['Karma A', '2027-01-01', '2027-02-28', 'Opiekun'], ['Lek', undefined, undefined, 'Opiekun'],
+    ['Karma B', '2027-03-01', undefined, 'Aplikacja: Ala']]);
+  ok('zły dzień i brak nazwy odrzucone', s(plan('zmien', 'k2', { pole: 'do', bylo: [''], jest: 'jutro' }),
+    plan('dodaj', 'k3', { pola: { od: '2027-03-01' } })).wyniki.map(x => x.stan), ['blad', 'blad']);
+  r = s(plan('usun', karma.id));
+  ok('usunięta pozycja jest w Koszu', [r.dane.plan.length, g.wiersze('Kosz', 2).at(-1).slice(1, 6)],
+    [2, ['Ala', 'plan', karma.id, '2027-01-01', 'Karma A']]);
+  r = s(plan('przywroc', karma.id, { pola: {} }));
+  ok('i wraca z Kosza', [r.dane.plan.at(-1).nazwa, r.dane.plan.at(-1).do, r.dane.plan.at(-1).skad], ['Karma A', '2027-02-28', 'Opiekun']);
+  const zakladkaPlanu = K('Plan dzienny'); g.karty.delete('Plan dzienny');
+  ok('bez zakładki planu reszta danych przychodzi', [s().dane.plan, s().dane.waga.length], [null, 3]);
+  g.karty.set('Plan dzienny', zakladkaPlanu); g.przygotuj();
+  ok('ponowne przygotowanie nie czyści planu', s().dane.plan.length, 3);
 
   // Usuwanie kolumny ID nie gubi danych: skrypt każe przygotować arkusz, a telefon zostawia zmiany w kolejce
   K('Rejestr').dane[3][10] = '';

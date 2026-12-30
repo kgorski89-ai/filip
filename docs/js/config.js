@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.1.1';
+export const WERSJA = '0.2.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -47,6 +47,14 @@ export const OBJAWY = [
   { nazwa: 'Inne', szczegoly: [] },
 ];
 export const OSTRZEZENIA = { [SMOLISTY]: 'Czarny, smolisty kał: do lekarza tego samego dnia.' };
+
+/**
+ * Plan dnia. Lek sezonowy ma osobny wiersz na każdy sezon, a jego wiersz bez „Od” czeka na początek sezonu.
+ * „przeglad” to rodzaj wpisu w Rejestrze po odpowiedzi „Bez zmian”, a „coIle” to odstęp pytania w miesiącach.
+ */
+export const SEZONOWY = 'lek sezonowy';
+export const PLAN = { rodzaje: ['karma mokra', 'karma sucha', 'suplement', 'lek', SEZONOWY, 'smaczki'], przeglad: 'Plan dzienny', coIle: 3,
+  skrypt: '0.2' };
 
 /** Granice, które wyłapują pomyłkę przy wpisywaniu wagi (kg). */
 export const WAGA = { od: 5, do: 60, krok: 0.1 };

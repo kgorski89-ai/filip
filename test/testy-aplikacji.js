@@ -91,7 +91,7 @@ export default async function testy() {
   q('#okno [name=szczegoly]').value = 'od rana'; await wyslij();
   await dzien('2027-03-17'); await klik(kafelek('gruczoly')); await spokoj();
   await idz('#/dziennik'); ok('6: objaw w dzienniku', tekst('.wpisy li b'), 'Lizanie i drapanie: pod ogonem');
-  await klik('[data-a=czesc][data-id=aplikacja]');
+  await klik('[data-a=czesc][data-id=wszystko]');
   ok('6: widać oba', qa('.wpisy b').slice(0, 2).map(x => x.textContent), ['Czyszczenie gruczołów', 'Lizanie i drapanie: pod ogonem']);
   await dzien(DZIS);
   await klik(kafelek('objaw')); await klik('#okno [data-id="Kał"]'); await wybierz('szczegol', 'czarny, smolisty');

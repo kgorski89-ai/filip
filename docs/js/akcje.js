@@ -1,16 +1,16 @@
 // Zapisywanie: co się dzieje po dotknięciu kafelka, „Zapisz” w oknie, „Zmień”, „Cofnij” i „Usuń”.
 import { KAFELKI, SZCZEPIENIA, WAGA } from './config.js';
 import { dane, dodaj, dzis, usun, wpis, zmien } from './dane.js';
-import { Blad, dzienZ, tekst } from './formularze.js';
-import { kg, liczbaZTekstu, nowyWpis, opisCartrophenu, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
+import { Blad, dzienZ, notatkaZ, tekst } from './formularze.js';
+import { jestDniem, kg, liczbaZTekstu, nowyWpis, numerDawki, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
 import { otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
 import { oknoDnia, oknoGroomera, oknoObjawu, oknoSzczepienia, oknoWagi, oknoWpisu } from './widoki/okna.js';
 
-const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
+export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
 
 // ───────── Zapis z dymkiem ─────────
 
-function zapisz(zakladka, wpisy, opis) {
+export function zapisz(zakladka, wpisy, opis) {
   const { id, gotowe } = dodaj(zakladka, ...wpisy);
   gotowe.catch(brakMiejsca);
   zamknij();
@@ -37,10 +37,12 @@ async function wolnoZapisac(rodzaje, data) {
 let ostatnieDotkniecie = { co: null, kiedy: 0 };
 /** Drugie dotknięcie w ciągu sekundy to pomyłka, a nie druga dawka. */
 function podwojneDotkniecie(co) {
-  const teraz = Date.now(), powtorka = ostatnieDotkniecie.co === co && teraz - ostatnieDotkniecie.kiedy < 1000;
+  const teraz = Date.now(), powtorka = [co, null].includes(ostatnieDotkniecie.co) && teraz - ostatnieDotkniecie.kiedy < 1000;
   ostatnieDotkniecie = { co, kiedy: teraz };
   return powtorka;
 }
+/** Przez sekundę żaden kafelek niczego nie zapisze. Potrzebne, gdy kafelki przesuwają się pod palec. */
+export function ominDrugieDotkniecie() { ostatnieDotkniecie = { co: null, kiedy: Date.now() }; }
 
 async function zapiszRodzaj(rodzaj) {
   const data = dzis();
@@ -83,6 +85,22 @@ const numerZ = (f, pole, nazwa) => {
 };
 const NUMER_POTRZEBNY = 'Podaj dokładny dzień szczepienia. Jest w książeczce zdrowia.';
 
+/** Data wpisana w arkuszu słowami zostaje, dopóki ktoś nie wybierze dnia. */
+function poprawionyDzien(f, w) {
+  const bezDnia = w.data && !jestDniem(w.data) && !f.get('data') && f.get('kiedy') === 'inny';
+  return bezDnia ? w.data : dzienZ(f, SZCZEPIENIA.includes(w.rodzaj) ? NUMER_POTRZEBNY : undefined);
+}
+/** Podwójna spacja ze starego wpisu nie jest zmianą. */
+export function poprawionyTekst(f, w, pole) {
+  const nowy = tekst(f.get(pole));
+  return nowy === tekst(w[pole]) ? w[pole] ?? '' : nowy;
+}
+/** Wymienia same numery, żeby nie zgubić dopisków takich jak „0,6 ml”. */
+function poprawionyNumer(f, w) {
+  const byl = numerDawki(w.co), seria = numerZ(f, 'seria', 'Seria'), dawka = numerZ(f, 'dawka', 'Dawka');
+  return byl.seria === seria && byl.dawka === dawka ? w.co : w.co.replace(/seria \d+, dawka \d+/i, `seria ${seria}, dawka ${dawka}`);
+}
+
 export const FORMULARZE_WPISOW = {
   async groomer(f) {
     const rodzaje = f.getAll('co'), data = dzienZ(f), sprawdz = f.get('sprawdz') ? 'tak' : '';
@@ -96,7 +114,7 @@ export const FORMULARZE_WPISOW = {
     zapisz('waga', [w], `waga ${kg(w.kg)}`);
   },
   objaw(f, { nazwa }) {
-    const szczegoly = f.getAll('szczegol'), opis = tekst(f.get('opis')), notatka = String(f.get('szczegoly')).trim(), data = dzienZ(f);
+    const szczegoly = f.getAll('szczegol'), opis = tekst(f.get('opis')), notatka = notatkaZ(f, 'szczegoly'), data = dzienZ(f);
     if (nazwa === 'Inne' && !opis) throw new Blad('Napisz krótko, co się dzieje.');
     const co = nazwa === 'Inne' ? opis : szczegoly.length ? `${nazwa}: ${szczegoly.join(', ')}` : nazwa;
     zapisz('rejestr', [{ data, kategoria: 'Objaw', rodzaj: '', co, szczegoly: notatka, sprawdz: f.get('sprawdz') ? 'tak' : '' }], co);
@@ -110,14 +128,15 @@ export const FORMULARZE_WPISOW = {
     zapisz('rejestr', wpisy, rodzaje.map(r => r.toLowerCase().replace('szczepienie: ', '')).join(', '));
   },
   wpis(f, { zakladka, id }) {
-    const w = wpis(zakladka, id), nowe = { data: dzienZ(f, SZCZEPIENIA.includes(w.rodzaj) ? NUMER_POTRZEBNY : undefined) };
-    if (zakladka === 'waga') Object.assign(nowe, { kg: wagaZ(f), uwagi: String(f.get('uwagi')).trim() });
+    const w = wpis(zakladka, id), nowe = { data: poprawionyDzien(f, w) };
+    if (zakladka === 'waga') Object.assign(nowe, { kg: wagaZ(f), uwagi: notatkaZ(f, 'uwagi') });
     else {
-      nowe.co = f.has('seria') ? opisCartrophenu({ seria: numerZ(f, 'seria', 'Seria'), dawka: numerZ(f, 'dawka', 'Dawka') })
-        : tekst(f.get('co'));
+      nowe.co = f.has('seria') ? poprawionyNumer(f, w) : poprawionyTekst(f, w, 'co');
       if (!nowe.co) throw new Blad('Pole „Co” nie może być puste.');
-      nowe.szczegoly = String(f.get('szczegoly')).trim();
-      if (!SZCZEPIENIA.includes(w.rodzaj)) nowe.sprawdz = f.get('sprawdz') ? 'tak' : '';
+      nowe.szczegoly = notatkaZ(f, 'szczegoly');
+      if (f.has('placowka')) nowe.placowka = poprawionyTekst(f, w, 'placowka');
+      // W arkuszu może tu być coś więcej niż „tak”, więc zaznaczonego pola nie nadpisujemy.
+      if (!SZCZEPIENIA.includes(w.rodzaj)) nowe.sprawdz = f.get('sprawdz') ? w.sprawdz || 'tak' : '';
     }
     popraw(zakladka, [w], nowe);
   },
@@ -127,23 +146,23 @@ export const FORMULARZE_WPISOW = {
   },
 };
 
-/** Numer dawki Cartrophenu poprawiamy tylko wtedy, gdy naprawdę się zmienił, żeby nie zgubić dopisków takich jak „0,6 ml”. */
-function popraw(zakladka, wpisy, nowe) {
-  const numery = co => /seria \d+, dawka \d+/i.exec(co ?? '')?.[0].toLowerCase();
-  const przed = wpisy.map(w => {
-    const zmiany = { ...nowe };
-    if (numery(w.co) && numery(w.co) === numery(zmiany.co)) delete zmiany.co;
-    const stare = Object.fromEntries(Object.keys(zmiany).map(p => [p, w[p] ?? '']));
-    zmien(zakladka, w.id, zmiany).catch(brakMiejsca);
-    return [w.id, stare];
-  });
+/** Zmienia wpis i zwraca funkcję, która oddaje poprzednie wartości. */
+export function zmienZCofnieciem(zakladka, w, nowe) {
+  const stare = Object.fromEntries(Object.keys(nowe).map(p => [p, w[p] ?? '']));
+  zmien(zakladka, w.id, nowe).catch(brakMiejsca);
+  return () => zmien(zakladka, w.id, stare);
+}
+
+export function popraw(zakladka, wpisy, nowe) {
+  const cofnij = wpisy.map(w => zmienZCofnieciem(zakladka, w, nowe));
   zamknij();
-  pokazDymek('Zmieniono.', ['Cofnij', () => { przed.forEach(([id, stare]) => zmien(zakladka, id, stare)); pokazDymek('Cofnięto.'); }]);
+  pokazDymek('Zmieniono.', ['Cofnij', () => { cofnij.forEach(f => f()); pokazDymek('Cofnięto.'); }]);
 }
 
 export function usunWpis(zakladka, id) {
   const w = wpis(zakladka, id), przywroc = usun(zakladka, id);
   zamknij();
-  pokazDymek(`Usunięto: ${zakladka === 'waga' ? `waga ${kg(w.kg)}` : w.co}`, ['Cofnij', () => { przywroc(); pokazDymek('Przywrócono.'); }]);
+  const opis = zakladka === 'waga' ? `waga ${kg(w.kg)}` : w.co ?? w.nazwa;
+  pokazDymek(`Usunięto: ${opis}`, ['Cofnij', () => { przywroc(); pokazDymek('Przywrócono.'); }]);
 }
 export const otworzWpis = poprawiaj;
