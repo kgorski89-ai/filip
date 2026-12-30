@@ -1,4 +1,5 @@
-// Zaległe alerty (ustalenia 150–153): co przychodzi, gdy alert nie doszedł, a droga do telefonu znowu działa.
+// Zaległe alerty (ustalenia 150–153): co przychodzi, gdy alert nie doszedł, a droga do telefonu znowu działa. Także to, kto dostaje maila
+// o wyłączonych alertach (ustalenie 156).
 import { doskutku, wyniki } from '/test/pomoc.js';
 import { ADRES, skryptZPorami, udawanySw } from '/test/testy-alertu.js';
 
@@ -75,6 +76,24 @@ async function testyZmianWCzasiePrzerwy(ok) {
   s.g.karty.get('Alerty').dane.pop(); s.wlacz('08:00'); ok('i nie przychodzą drugi raz', s.chod('08:05', '08:30'), []);
 }
 
+/** Ostrzeżenie idzie do osoby, której telefon nie dostaje alertów, a bez zapisanego adresu do właściciela arkusza. */
+async function testyAdresataMaila(ok) {
+  const { g, ala, olek, chod, wlacz } = await dzienAlertow(), polacz = (...o) => { g.odpowiedzi.push(...o); g.polaczTelefon(); };
+  const utrata = dzien => { g.kodAlertu = 201; wlacz('10:00', ala, 'A', dzien); wlacz('10:00', g.klucz('Olek'), 'O', dzien);
+    g.kodAlertu = 410; const przed = g.maile.length; chod('10:05', '11:00', dzien);
+    return Object.fromEntries(g.maile.slice(przed).map(m => [/\((.+)\)$/.exec(m.subject)[1], m.to])); };
+  ok('połączeni bez adresu: maile dostaje właściciel', utrata('2027-03-10T'), { Ala: 'ja@example.com', Olek: 'ja@example.com' });
+  polacz('olek', 'olek@example.com');
+  ok('ponowne połączenie z adresem: ten sam klucz, a mail idzie do tej osoby', [g.klucz('Olek') === olek, utrata('2027-03-11T')],
+    [true, { Ala: 'ja@example.com', Olek: 'olek@example.com' }]);
+  polacz('Olek', ''); ok('puste pole nie zmienia adresu', utrata('2027-03-12T').Olek, 'olek@example.com');
+  polacz('Olek', 'nowy@example.com'); ok('nowy adres zastępuje stary', utrata('2027-03-13T').Olek, 'nowy@example.com');
+  ok('telefony nie dostają adresów e-mail', [ala, olek].map(k => JSON.stringify(g.zapytaj(k, 'synchronizuj')).includes('nowy@')),
+    [false, false]);
+  g.odpowiedzi.push('olek'); g.odlaczOsobe(); polacz('Olek', '');
+  ok('odłączenie kasuje adres', utrata('2027-03-14T').Olek, 'ja@example.com');
+}
+
 /** Po powrocie internetu Google oddaje wszystkie czekające alerty naraz, a skrypt przy każdym podaje tę samą listę. */
 async function testyJednegoPowiadomienia(ok) {
   const Dane = await import('/js/dane.js'), P = await import('/js/polaczenie.js');
@@ -97,5 +116,6 @@ async function testyJednegoPowiadomienia(ok) {
 
 export default async function testy() {
   const { ok } = wyniki('zaległe');
-  await testyUtratyAdresu(ok); await testyInnychPrzerw(ok); await testyZmianWCzasiePrzerwy(ok); await testyJednegoPowiadomienia(ok);
+  await testyUtratyAdresu(ok); await testyInnychPrzerw(ok); await testyZmianWCzasiePrzerwy(ok); await testyAdresataMaila(ok);
+  await testyJednegoPowiadomienia(ok);
 }

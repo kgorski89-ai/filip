@@ -52,7 +52,7 @@ W Chrome na telefonie otwórz aplikację, potem **⋮ → Dodaj do ekranu głów
 
 ### Druga osoba
 
-W arkuszu wybierz **Filip → 2. Połącz telefon**, wpisz imię tej osoby i jej adres e-mail. Dostanie własny link i własny klucz, a przy wpisach będzie jej imię. Nie przesyłaj jej swojego maila, bo wpisy byłyby podpisane Twoim imieniem.
+W arkuszu wybierz **Filip → 2. Połącz telefon**, wpisz imię tej osoby i jej adres e-mail. Dostanie własny link i własny klucz, a przy wpisach będzie jej imię. Na ten sam adres przyjdzie mail, gdyby jej alerty się wyłączyły. Nie przesyłaj jej swojego maila, bo wpisy byłyby podpisane Twoim imieniem.
 
 Na iPhonie najpierw otwórz aplikację w Safari i wybierz **Udostępnij → Do ekranu początkowego**. Potem skopiuj link z maila i wklej go w aplikacji w **Ustawienia → Link z maila**.
 
@@ -97,7 +97,7 @@ Alert przychodzi codziennie o ustawionej godzinie, także gdy aplikacja jest zam
 - **Ustawienia → Włącz alerty** włącza je na tym telefonie. Każda osoba ma alerty na jednym telefonie, tym ostatnio włączonym.
 - **Wyślij próbny alert** sprawdza, czy ten telefon je dostaje. Powinien przyjść w ciągu minuty.
 - **Włącz też powiadomienia innych swoich aplikacji spod tego samego adresu** (Zakupy, Moje seriale, skaner książek): ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia. One same nic nie wysyłają, ale bez tej zgody ich otwarcie wyłącza alerty Filipa. Gdy tak się stanie, Filip spróbuje włączyć je sam przy następnym otwarciu i powie o tym na dole ekranu.
-- **Mail „Filip: alerty są wyłączone”** przychodzi, gdy telefon przestał przyjmować alerty. Skrypt sprawdza to co pół godziny, także przy zamkniętej aplikacji. Otwórz wtedy Filipa → Ustawienia i dotknij **Włącz alerty**. Za każdym razem przychodzi jeden mail.
+- **Mail „Filip: alerty są wyłączone”** przychodzi, gdy telefon przestał przyjmować alerty. Skrypt sprawdza to co pół godziny, także przy zamkniętej aplikacji. Otwórz wtedy Filipa → Ustawienia i dotknij **Włącz alerty**. Za każdym razem przychodzi jeden mail. Dostaje go osoba, której telefon nie przyjmuje alertów, na adres podany przy **Połącz telefon**. Gdy adresu nie podano, mail przychodzi do Ciebie.
 - **Zaległe alerty przychodzą tego samego dnia.** Gdy telefon nie miał internetu albo alerty się wyłączyły, pory z dzisiaj przyjdą razem w jednym powiadomieniu: od razu po powrocie internetu albo do ok. 5 minut po ponownym włączeniu alertów. O północy przepadają. Gdy wyłączysz alerty przyciskiem, zaległych nie będzie.
 - **Plan dnia i alerty są niezależne.** Gdy zmienisz godzinę karmienia w Planie dnia, zmień ją też w Alertach.
 
@@ -155,6 +155,8 @@ Tylko gdy Claude o to poprosi:
 3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Przy przejściu z 1.0 na 1.1** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody. Potem wybierz **Filip → 2. Połącz telefon** i wpisz imię oraz adres e-mail osoby, która ma dostawać własne maile o wyłączonych alertach. Jeśli jej telefon jest już połączony, nowego linku nie musi otwierać.
 
 **Przy przejściu z 0.9 na 1.0** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody.
 

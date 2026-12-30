@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 1.0)
+ * FILIP – część w Arkuszu Google (wersja 1.1)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -10,12 +10,12 @@
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
  * Alert, który nie doszedł, wysyła jeszcze raz, gdy tylko się da, ale najpóźniej tego samego dnia.
- * Co pół godziny sprawdza, czy telefon może dostać alert, a gdy nie może, wysyła o tym maila.
+ * Co pół godziny sprawdza, czy telefon może dostać alert, a gdy nie może, wysyła o tym maila osobie, której to dotyczy.
  * Zdjęcia objawów zapisuje w swoim folderze na Dysku, a link w kolumnie „Zdjęcie”. Dostęp ma tylko do plików, które sam tam
  * założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '1.0'; // telefon porównuje ją jak liczbę, więc po 0.9 nie może być 0.10
+const WERSJA = '1.1'; // telefon porównuje ją jak liczbę, więc po 0.9 nie może być 0.10
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa. */
@@ -193,13 +193,16 @@ function polaczTelefon() {
   const imie = pytanie_(ui, 'Czyj to telefon?', 'Wpisz imię. Będzie widoczne przy wpisach tej osoby.');
   if (!imie) return;
   const mail = pytanie_(ui, 'Dokąd wysłać link?',
-    'Wpisz adres e-mail tej osoby albo zostaw puste pole, wtedy link przyjdzie na ' + moj + '.');
+    'Wpisz adres e-mail tej osoby. Przyjdzie na niego link, a później ostrzeżenie, gdyby jej alerty się wyłączyły. ' +
+    'Gdy zostawisz puste pole, link przyjdzie na ' + moj + '.');
   if (mail === null) return;
   if (mail && !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(mail)) {
     ui.alert('Sprawdź adres', '„' + mail + '” nie wygląda na adres e-mail. Wybierz to polecenie jeszcze raz.', ui.ButtonSet.OK);
     return;
   }
-  mailZLinkiem_(mail || moj, imie, adres, kluczOsoby_(imie));
+  const klucz = kluczOsoby_(imie);
+  mailZLinkiem_(mail || moj, imie, adres, klucz);
+  if (mail) zapamietajMail_(zapisane_('osoby')[klucz], mail);
   ui.alert('Wysłane', 'Link dla osoby „' + imie + '” jest w skrzynce ' + (mail || moj) + '. Trzeba go otworzyć na telefonie.',
     ui.ButtonSet.OK);
 }
@@ -216,6 +219,13 @@ function kluczOsoby_(imie) {
   return klucz;
 }
 
+/** Dokąd wysłać ostrzeżenie o alertach (ustalenie 156). Puste pole przy łączeniu telefonu nie zmienia zapisanego adresu. */
+function zapamietajMail_(osoba, mail) {
+  const maile = zapisane_('maile');
+  maile[osoba] = mail;
+  zapamietaj_('maile', maile);
+}
+
 function odlaczOsobe() {
   const ui = SpreadsheetApp.getUi(), osoby = zapisane_('osoby'), imiona = imiona_();
   const imie = pytanie_(ui, 'Kogo odłączyć?',
@@ -224,9 +234,11 @@ function odlaczOsobe() {
   const klucze = Object.keys(osoby).filter(k => osoby[k].toLowerCase() === imie.toLowerCase());
   klucze.forEach(k => { delete osoby[k]; });
   zapamietaj_('osoby', osoby);
-  const alerty = zapisane_('alerty');
-  Object.keys(alerty).filter(o => o.toLowerCase() === imie.toLowerCase()).forEach(o => { delete alerty[o]; });
-  zapamietaj_('alerty', alerty);
+  ['alerty', 'maile'].forEach(nazwa => {
+    const zapis = zapisane_(nazwa);
+    Object.keys(zapis).filter(o => o.toLowerCase() === imie.toLowerCase()).forEach(o => { delete zapis[o]; });
+    zapamietaj_(nazwa, zapis);
+  });
   ui.alert(klucze.length ? 'Odłączono' : 'Nie ma takiej osoby', klucze.length ? 'Telefony osoby „' + imie + '” nie mają już dostępu.'
     : 'Sprawdź imię i spróbuj jeszcze raz.', ui.ButtonSet.OK);
 }
@@ -730,18 +742,22 @@ const przepadl_ = kod => kod === 404 || kod === 410;
 /** „mail” to pory, które nie dotarły. Nowy adres z telefonu kasuje cały ten zapis, więc mail idzie tylko wtedy, gdy jest potrzebny. */
 function zgubAdres_(a, pory) { a.adres = null; a.mail = pory.map(p => p.co + ' o ' + p.godzina); }
 
-/** Jeden mail na jedną utratę adresu, do właściciela arkusza. Niewysłany czeka na następne sprawdzenie. */
+/**
+ * Jeden mail na jedną utratę adresu, do osoby, której telefon nie dostaje alertów. Gdy skrypt nie zna jej maila, do właściciela arkusza.
+ * Niewysłany czeka na następne sprawdzenie.
+ */
 function wyslijMaile_() {
   osobyZ_('mail').forEach(o => {
-    const alerty = zapisane_('alerty'), pory = alerty[o].mail;
+    const alerty = zapisane_('alerty'), pory = alerty[o].mail, dokad = z_(zapisane_('maile'), o);
     try {
-      MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), name: 'Filip', subject: 'Filip: alerty są wyłączone (' + o + ')',
+      MailApp.sendEmail({ to: dokad || Session.getEffectiveUser().getEmail(), name: 'Filip',
+        subject: 'Filip: alerty są wyłączone (' + o + ')',
         body: 'Alerty o karmieniu i spacerach nie docierają na telefon. Osoba: ' + o + '.\n\n'
           + (pory.length ? 'Nie dotarło: ' + pory.join(', ') + '.\n\n' : '')
           + 'Co zrobić: otwórz na tym telefonie aplikację Filip → Ustawienia i dotknij „Włącz alerty”. Gdy tego przycisku nie ma, '
           + 'alerty już działają.\n' + ADRES_APLIKACJI + '#/ustawienia\n\n'
           + 'Gdy zrobisz to jeszcze dziś, zaległe alerty z dzisiaj przyjdą w ciągu kilku minut.\n\n'
-          + 'Zwykle wyłącza je otwarcie innej Twojej aplikacji spod tego samego adresu. Żeby się to nie powtarzało, włącz jej '
+          + 'Zwykle wyłącza je otwarcie innej aplikacji spod tego samego adresu. Żeby się to nie powtarzało, włącz jej '
           + 'powiadomienia: ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia.' });
     } catch (x) { return; }
     delete alerty[o].mail;
