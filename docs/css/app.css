@@ -5,7 +5,7 @@ html { background: var(--tlo); }
 body { margin: 0; color: var(--tekst); font: var(--t)/1.45 var(--czcionka); overscroll-behavior-y: none; }
 #ekran { max-width: var(--szer); margin: 0 auto; min-height: 100dvh;
   padding: env(safe-area-inset-top) var(--o3) calc(var(--menu) + 96px + env(safe-area-inset-bottom)); }
-h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1 { font-size: var(--t-duzy); line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
 small { font-size: var(--t-maly); color: var(--cichy); }
@@ -167,6 +167,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .pytanie-ankiety.brakuje legend small { color: var(--po); font-weight: 650; }
 [data-form=ankieta] > .guzik { margin-top: var(--o5); }
 .strona { display: block; width: 100%; max-width: 420px; height: auto; margin: var(--o2) auto 0; border: 1px solid var(--linia); }
+
+/* Zdjęcia */
+.zdjecie { display: block; width: 100%; height: auto; border-radius: var(--r-maly); }
 
 /* Karta psa i kontakty */
 .dane { padding: var(--o1) 14px; }

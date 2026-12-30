@@ -1,6 +1,7 @@
-// Ustawienia: połączenie z arkuszem, alerty na tym telefonie, kopia danych, raport i numer wersji.
+// Ustawienia: połączenie z arkuszem, alerty na tym telefonie, próba zdjęć, kopia danych, raport i numer wersji.
 import { html, ik } from '../html.js';
 import { stanTelefonu } from '../alerty.js';
+import { probaZdjec } from './proba-zdjec.js';
 import { ALERTY, JAK_ZAKTUALIZOWAC, WERSJA } from '../config.js';
 
 const kiedyOdczyt = t => (t ? new Date(t).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
@@ -44,7 +45,8 @@ const alerty = ({ set, zgoda }) => {
 export const widokUstawien = s => html`<header class="gora"><a class="okragly" href="#/"
   aria-label="Wróć">${ik('wstecz')}</a><div><h1>Ustawienia</h1></div></header>
   <h2 class="grupa">Arkusz Google</h2>${s.set.url ? polaczenie(s) : brakPolaczenia}
-  ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}`}
+  ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}
+    <h2 class="grupa">Próba zdjęć</h2>${probaZdjec(s)}`}
   <h2 class="grupa">Kopia danych</h2>
   <p class="cicho">Wszystko jest w arkuszu i w telefonie. Plik z kopią przyda się, gdyby z arkusza zniknęły wpisy.</p>
   <div class="akcje"><button class="guzik cichy" data-a="kopia">Zapisz kopię</button>

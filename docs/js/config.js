@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.6.1';
+export const WERSJA = '0.7.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -76,6 +76,12 @@ export const LOAD = { rodzaj: 'Ankieta LOAD', skrypt: '0.4', pytan: 13, maks: 52
  * „limit” to czas w ms, po którym nie czekamy na odpowiedź telefonu.
  */
 export const ALERTY = { skrypt: '0.6', limit: 20000, czynnosci: ['karmienie', 'spacer'], nieobecnosc: 'nieobecność' };
+
+/**
+ * Zdjęcia. „bok” to dłuższy bok mniejszej wersji w pikselach, „limit” to najdłuższa wysyłka oryginału w ms.
+ * Z samym „image/*” Android otwiera wybierak, który podmienia nazwę pliku na numer. Zmyślony „typZPlikow” go omija.
+ */
+export const ZDJECIA = { skrypt: '0.7', bok: 2000, jakosc: 0.85, limit: 300000, typZPlikow: 'application/x-filip' };
 
 /** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
 export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';

@@ -28,12 +28,14 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/ankieta.js` | ankieta LOAD: pytania z arkusza, punkty, stopień, treść zestawienia |
 | `docs/js/pdf.js` | plik PDF z jednego obrazu, bez biblioteki |
 | `docs/js/dane.js` | IndexedDB, kolejka zmian, `dodaj`, `zmien`, `usun`, `przywroc`, konflikty |
-| `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie |
+| `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie, oryginał zdjęcia na Dysk |
 | `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
 | `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
 | `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
 | `docs/js/alerty.js` | alerty: pory, nieobecności, kto dostaje, stan telefonu |
 | `docs/js/akcje-alertu.js` | alerty: zgoda na powiadomienia, adres telefonu, zapis por i nieobecności |
+| `docs/js/zdjecia.js` | dzień zdjęcia z EXIF albo z nazwy, mniejsza wersja |
+| `docs/js/akcje-zdjec.js` | próba zdjęć do etapu 6 (z widokiem `proba-zdjec.js`), zniknie w pełnym etapie |
 | `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla plików z akcjami |
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
@@ -42,8 +44,9 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` i `alerty.js` są częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu i jego treść |
-| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis |
-| `test/` | testy, udawany Google, `skroty.js` (SHA-256 dla udawanego Google), `serwer.py` |
+| `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis, zdjęcia na Dysku |
+| `google/appsscript.json` | lista uprawnień skryptu, Karol wkleja ją osobno |
+| `test/` | testy, udawany Google i Dysk, `skroty.js` (SHA-256 dla udawanego Google), `serwer.py` |
 
 ## Jak płyną dane
 
@@ -79,5 +82,6 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. O pory `sw.js` pyta skrypt (`tresc`), a zapasem jest lista w telefonie (ustalenie 104). Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
+- **Lista w `appsscript.json` zastępuje automatyczne uprawnienia.** Nowa usługa Google w `Kod.gs` wymaga wpisu, inaczej przestaną działać też alerty i maile. Pilnuje tego test.
 - **Formuły w arkuszu:** nie zapisuj do kolumn z formułami. Wiersz ze środka usuwa `usunWiersz_`, które pilnuje długości zakresów.
 - **Podgląd w aplikacji Claude nie włącza `sw.js`.** Pracę bez internetu sprawdzaj w zwykłym Chrome.

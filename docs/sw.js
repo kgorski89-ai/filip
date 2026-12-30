@@ -3,9 +3,9 @@
 // Gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 const PAMIEC = 'filip-pliki';
 const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
-  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'alerty', 'ankieta', 'config', 'dane', 'formularze', 'html', 'kopia',
-    'logika', 'okno', 'pdf', 'plan', 'polaczenie', 'wyniki'].map(n => `js/${n}.js`),
-  ...['alerty', 'ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki',
+  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'akcje-zdjec', 'alerty', 'ankieta', 'config', 'dane', 'formularze', 'html', 'kopia',
+    'logika', 'okno', 'pdf', 'plan', 'polaczenie', 'wyniki', 'zdjecia'].map(n => `js/${n}.js`),
+  ...['alerty', 'ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'proba-zdjec', 'ustawienia', 'wykres', 'wyniki',
     'zestawienie'].map(n => `js/widoki/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI)).then(() => self.skipWaiting())));

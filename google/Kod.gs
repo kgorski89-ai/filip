@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.6)
+ * FILIP – część w Arkuszu Google (wersja 0.7)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -9,9 +9,10 @@
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
+ * Oryginały zdjęć zapisuje w swoim folderze na Dysku. Dostęp ma tylko do plików, które sam tam założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.6';
+const WERSJA = '0.7';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. */
@@ -41,6 +42,8 @@ const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 
  * przez które Google czeka na telefon bez internetu. Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
  */
 const ALERT = { okno: 30, coIle: 5, waznosc: 3600, nieobecnosc: 'nieobecność' };
+/** „maks” to najwięcej bajtów, ile skrypt może przyjąć i wysłać w jednym zapytaniu. */
+const ZDJECIA = { folder: 'Filip – zdjęcia', maks: 50 * 1024 * 1024 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
 const NOWE_RODZAJE = [
   { co: 'Groomer', miesiace: 4, uwagi: 'Około 3 razy w roku. Wpis dodaje aplikacja.' },
@@ -240,7 +243,8 @@ function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents), osoba = z_(zapisane_('osoby'), d.klucz);
     if (!osoba) throw blad_('KLUCZ', 'Ten klucz dostępu nie działa. Połącz telefon ponownie.');
-    const akcje = { stan: stan_, synchronizuj: synchronizuj_, alert: ustawAlert_, proba: probnyAlert_, tresc: trescAlertu_ };
+    const akcje = { stan: stan_, synchronizuj: synchronizuj_, alert: ustawAlert_, proba: probnyAlert_, tresc: trescAlertu_,
+      zdjecie: zdjecie_ };
     if (!z_(akcje, d.akcja)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
     wynik = Object.assign({ ok: true, wersja: WERSJA, osoba: osoba }, akcje[d.akcja](d, osoba));
   } catch (x) {
@@ -700,6 +704,87 @@ function wyslijAlert_(adres) {
       headers: { TTL: String(ALERT.waznosc), Urgency: 'high', // „high” budzi uśpiony telefon
       Authorization: 'vapid t=' + tresc + '.' + podpis_(tresc, klucz.tajny) + ', k=' + klucz.publiczny } }).getResponseCode();
   } catch (x) { return String(x.message).replace(/https?:\S+/g, '…').slice(0, 200); }
+}
+
+// ───────── Zdjęcia na Dysku ─────────
+// Telefon wysyła oryginał wprost na Dysk, pod jednorazowy adres, o który prosi skrypt. Klucz do Dysku nie wychodzi ze skryptu.
+// DriveApp wymagałoby zgody na cały Dysk. Zgoda z appsscript.json (drive.file) obejmuje tylko pliki założone przez ten skrypt.
+
+/** Zapytanie do Dysku. Brak pliku to null. „o.dane” to opis pliku, a „o.naglowki” to dodatkowe nagłówki. */
+function dysk_(metoda, sciezka, o) {
+  const opcje = { method: metoda, muteHttpExceptions: true,
+    headers: Object.assign({ Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, o && o.naglowki) };
+  if (o && o.dane) { opcje.contentType = 'application/json; charset=UTF-8'; opcje.payload = JSON.stringify(o.dane); }
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/' + sciezka, opcje), kod = r.getResponseCode();
+  if (kod >= 200 && kod < 300) return r;
+  if (kod === 404) return null;
+  let powod = '';
+  try { powod = JSON.parse(r.getContentText()).error.message; } catch (x) { /* odpowiedź bez opisu */ }
+  throw blad_('DYSK', 'Dysk Google odmówił (' + kod + '). ' + (kod === 401 || kod === 403
+    ? 'Sprawdź w README krok z plikiem appsscript.json. ' : '') + String(powod).slice(0, 200));
+}
+const zDysku_ = r => (r ? JSON.parse(r.getContentText()) : null);
+
+/** Folder powstaje przy pierwszym zdjęciu. Gdy ktoś go wyrzuci, następne zdjęcie zakłada nowy. */
+function folderZdjec_() {
+  return podBlokada_(() => {
+    const w = wlasciwosci_(), id = w.getProperty('folderZdjec');
+    const jest = id && zDysku_(dysk_('get', 'drive/v3/files/' + id + '?fields=trashed'));
+    if (jest && !jest.trashed) return id;
+    const nowy = zDysku_(dysk_('post', 'drive/v3/files?fields=id',
+      { dane: { name: ZDJECIA.folder, mimeType: 'application/vnd.google-apps.folder' } })).id;
+    w.setProperty('folderZdjec', nowy);
+    return nowy;
+  });
+}
+
+/** Trzy kroki: „miejsce” daje numer i adres do wysłania, „sprawdz” mówi, ile bajtów dotarło, a „tresc” to droga zapasowa. */
+function zdjecie_(d) {
+  const kroki = { miejsce: miejsceNaZdjecie_, sprawdz: zapisaneZdjecie_, tresc: zdjeciePrzezSkrypt_ };
+  if (!z_(kroki, d.krok)) throw blad_('AKCJA', 'Skrypt nie zna tego polecenia. Wklej nowszą wersję Kod.gs.');
+  if (d.krok !== 'miejsce' && !/^[\w-]{10,100}$/.test(d.id)) throw blad_('ZDJECIE', 'Niepoprawny numer zdjęcia.');
+  if (d.krok !== 'sprawdz' && !(/^image\/[\w.+-]{1,40}$/.test(d.typ) && d.rozmiar > 0 && d.rozmiar <= ZDJECIA.maks)) {
+    throw blad_('ZDJECIE', 'To nie jest zdjęcie albo plik jest większy niż 50 MB.');
+  }
+  return { zdjecie: kroki[d.krok](d) };
+}
+
+/** Numer pliku znamy przed wysyłką, więc powtórzona wysyłka nie zrobi drugiego pliku. */
+function miejsceNaZdjecie_(d) {
+  const id = zDysku_(dysk_('get', 'drive/v3/files/generateIds?count=1&space=drive')).ids[0];
+  return Object.assign({ id: id }, adresWysylki_(id, d));
+}
+
+/**
+ * Jednorazowy adres, pod który można wysłać tylko ten jeden plik. Dysk wpuszcza przeglądarkę, gdy zna adres aplikacji (Origin).
+ * Nie wiadomo, czy Apps Script pozwala ustawić ten nagłówek, dlatego jest też próba bez niego.
+ */
+function adresWysylki_(id, d) {
+  const dane = { id: id, name: String(d.nazwa || 'zdjęcie').slice(0, 200), mimeType: d.typ, parents: [folderZdjec_()] };
+  const popros = naglowki => dysk_('post', 'upload/drive/v3/files?uploadType=resumable', { dane: dane,
+    naglowki: Object.assign({ 'X-Upload-Content-Type': d.typ, 'X-Upload-Content-Length': String(d.rozmiar) }, naglowki) });
+  let r, origin = true;
+  try { r = popros({ Origin: /^https:\/\/[^\/]+/.exec(ADRES_APLIKACJI)[0] }); } catch (x) {
+    if (x.kod) throw x; // odmówił Dysk, a nie Apps Script
+    origin = false;
+    r = popros({});
+  }
+  const n = r.getHeaders(), adres = n[Object.keys(n).filter(k => k.toLowerCase() === 'location')[0]];
+  if (!adres) throw blad_('DYSK', 'Dysk Google nie podał adresu do wysłania zdjęcia.');
+  return { adres: adres, origin: origin };
+}
+
+function zapisaneZdjecie_(d) {
+  const p = zDysku_(dysk_('get', 'drive/v3/files/' + d.id + '?fields=size,webViewLink'));
+  return p && { rozmiar: Number(p.size), link: p.webViewLink };
+}
+
+function zdjeciePrzezSkrypt_(d) {
+  const jest = zapisaneZdjecie_(d); // mogło dotrzeć poprzednim razem, tylko odpowiedź zginęła
+  if (jest) return jest;
+  UrlFetchApp.fetch(adresWysylki_(d.id, d).adres, { method: 'put', contentType: d.typ, muteHttpExceptions: true,
+    payload: Utilities.base64Decode(d.tresc) });
+  return zapisaneZdjecie_(d);
 }
 
 // ───────── Podpis ES256 (krzywa P-256) ─────────

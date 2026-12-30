@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.6.1 (etap 5). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.7.0 (etap 5 i próba do etapu 6). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -27,12 +27,12 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
 2. **Najpierw nazwa.** Kliknij „Projekt bez nazwy” u góry, wpisz `Filip` i zatwierdź. Google zapamiętuje pierwszą nazwę, dlatego zrób to przed udzieleniem zgody.
 3. Usuń wszystko, co jest w edytorze.
 4. Otwórz w Notatniku plik `google/Kod.gs`. Naciśnij Ctrl+A, potem Ctrl+C.
-5. Wróć do edytora, naciśnij Ctrl+V, a potem Ctrl+S.
+5. Wróć do edytora, naciśnij Ctrl+V, a potem Ctrl+S. Wklej też listę uprawnień: kroki 1–4 z części „Tylko przy przejściu na skrypt 0.7”.
 6. Wróć do karty z arkuszem i odśwież ją (F5). Po kilku sekundach w menu u góry pojawi się **Filip**.
 7. Wybierz **Filip → 1. Przygotuj arkusz**. Google poprosi o zgodę:
    - wybierz swoje konto,
    - przy ostrzeżeniu, że aplikacja jest niezweryfikowana, kliknij **Zaawansowane**, a potem **Otwórz: Filip**. To Twój własny skrypt, działa tylko na Twoim koncie,
-   - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu) i adres e-mail (dokąd go wysłać).
+   - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu), adres e-mail (dokąd go wysłać), łączenie się z usługą zewnętrzną i działanie pod Twoją nieobecność (alerty) oraz pliki na Dysku używane z tą aplikacją (zdjęcia).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
 Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
@@ -106,6 +106,21 @@ Gdy alert nie przyszedł, sprawdź po kolei:
    - **„nieudana”** – alert nie wyszedł ze skryptu albo usługa Google go nie przyjęła. W nawiasie jest powód,
    - **jest starsza godzina** – skrypt nie zadziałał. Wyślij Claude'owi raport.
 
+### Próba zdjęć
+
+To próba przed zdjęciami przy objawach. Do dziennika i arkusza nic się nie zapisze. Najpierw zaktualizuj skrypt (niżej, „przejście na skrypt 0.7”).
+
+1. Otwórz **Ustawienia → Próba zdjęć** i dotknij **Zrób zdjęcie**. Zrób dowolne zdjęcie i zatwierdź je.
+2. Dotknij **Wybierz z galerii** i wybierz zdjęcie zrobione aparatem wczoraj albo wcześniej.
+3. Dotknij **Wybierz z plików** i wybierz **to samo** zdjęcie co w kroku 2. Zwykle jest w folderze DCIM → Camera.
+4. Przy jednym ze zdjęć dotknij **Pokaż mniejszą wersję**, powiększ je dwoma palcami i oceń, czy szczegóły są wyraźne.
+5. Dotknij **Wyślij na Dysk** i poczekaj, aż przy zdjęciach pojawi się „Na Dysku”. Potem **Oryginał na Dysku** powinien otworzyć zdjęcie.
+6. Na dole Ustawień dotknij **Skopiuj raport** i wklej go w rozmowie z Claude'em. Są w nim nazwy, rozmiary i dni zdjęć, ale nie same zdjęcia.
+
+Zdjęcia z próby są na Dysku w folderze **Filip – zdjęcia**. Możesz je potem usunąć, ale folder zostaw.
+
+Zrób wszystko bez zamykania aplikacji, bo po zamknięciu wyniki znikają. Gdy aplikacja sama otworzy się od nowa po zrobieniu zdjęcia, napisz o tym Claude'owi.
+
 ### Plan dnia
 
 - **Zmiana dawki lub karmy:** dotknij pozycji, wpisz nową ilość albo nazwę, wybierz dzień i zapisz. Poprzednia zostaje w historii. „Tak samo o innych porach” robi tę samą zmianę przy każdej porze.
@@ -137,6 +152,16 @@ Tylko gdy Claude o to poprosi:
 3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Tylko przy przejściu na skrypt 0.7:** między krokiem 1 a 2 wklej jeszcze jeden plik, z listą uprawnień.
+
+1. W edytorze Apps Script kliknij po lewej koło zębate (**Ustawienia projektu**) i zaznacz pole, w którego opisie jest `appsscript.json`.
+2. Wróć po lewej do **Edytora** (ikona `< >`). Na liście plików jest teraz `appsscript.json`. Kliknij go.
+3. Otwórz w Notatniku plik `google/appsscript.json`. Naciśnij Ctrl+A, potem Ctrl+C.
+4. W edytorze kliknij treść pliku `appsscript.json`, naciśnij Ctrl+A, Ctrl+V, a potem Ctrl+S.
+5. Przejdź do kroku 2 powyżej („Przygotuj arkusz”). Google poprosi o nową zgodę, na pliki na Dysku używane z tą aplikacją. Zaznacz wszystkie pola.
+
+To bezpieczne: skrypt widzi na Dysku tylko te pliki, które sam założy. Innych Twoich plików nie może otworzyć.
 
 **Tylko przy przejściu na skrypt 0.6:** po kroku 3 ustaw alerty.
 

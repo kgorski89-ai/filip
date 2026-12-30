@@ -9,6 +9,7 @@ import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, 
   from './akcje-ankiety.js';
 import { FORMULARZE_ALERTOW, dodajPore, jestem, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert, zapomnijAdres }
   from './akcje-alertu.js';
+import { pokazMale, proba, wybierzZdjecia, wyslijZdjecia } from './akcje-zdjec.js';
 import { nikogoNieMa, osobyZeSkryptu } from './alerty.js';
 import { pytania } from './ankieta.js';
 import { wyslijFormularz } from './formularze.js';
@@ -30,7 +31,7 @@ const ekran = document.querySelector('#ekran'), okno = document.querySelector('#
 // ───────── Ekrany ─────────
 
 const czesc = { dziennik: 'objawy', karta: 'karta', wyniki: 'krew' };
-const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url),
+const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konflikty: S.konflikty.length, polaczony: Boolean(S.set.url), proba,
   nikogo: nikogoNieMa(dane(), osobyZeSkryptu(S.set), dzis()), zgoda: globalThis.Notification?.permission });
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
@@ -178,8 +179,11 @@ const AKCJE = {
   'wlacz-alert': wlaczAlert,
   'wylacz-alert': wylaczAlert,
   'probny-alert': probnyAlert,
+  zdjecie: d => wybierzZdjecia(d.id),
+  'male-zdjecie': d => pokazMale(Number(d.nr)),
+  'wyslij-zdjecia': wyslijZdjecia,
   raport: async () => {
-    try { await navigator.clipboard.writeText(raport(stan)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
+    try { await navigator.clipboard.writeText(raport(stan, proba)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
       } catch { pokazDymek('Telefon nie pozwolił skopiować raportu.'); }
   },
   rozlacz: async () => {

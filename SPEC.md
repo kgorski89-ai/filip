@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest gotowy i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Gotowa jest próba z ustalenia 114 (0.7.0) i czeka na wynik z telefonu Karola. Reszty etapu 6 jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -21,7 +21,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
 10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76 i 100–109).
-11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99).
+11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99 i 111–117).
 
 ## Nie robimy
 
@@ -209,6 +209,16 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 109. Skrypt otwiera teraz arkusz przy każdym sprawdzeniu godziny. Przy 288 sprawdzeniach dziennie i szacowanych 2 sekundach na jedno to ok. 10 minut z 90 dostępnych.
 110. **Godzinę wybiera się z dwóch list:** godzina i minuty co 5. Zegar rysowany przez Androida ucinał u Karola przycisk „Ustaw”, a aplikacja nie ma wpływu na jego wygląd. Inne minuty, wpisane w arkuszu, zostają na liście.
 
+### Z budowy próby do etapu 6 (30.12.2026)
+
+111. **Kilka zdjęć** można dodać do jednego wpisu. Zdjęcie można też dodać do objawu zapisanego wcześniej, a dzień wpisu się wtedy nie zmienia (wybór Karola z 30.12.2026).
+112. **Po usunięciu wpisu oryginał zostaje na Dysku**, dopóki ktoś nie usunie go tam ręcznie (wybór Karola z 30.12.2026 zamiast propozycji z koszem).
+113. **Drugi telefon** dołączy dopiero, gdy aplikacja będzie skończona (Karol, 30.12.2026). Dlatego brak potwierdzenia etapu 5 na drugim telefonie nie zatrzymuje etapu 6. Po instalacji trzeba na nim sprawdzić alerty i nieobecność.
+114. **Próba** jest w Ustawieniach → Próba zdjęć i niczego nie zapisuje w arkuszu. Pokazuje, co telefon wie o zdjęciu z aparatu, galerii i plików, robi mniejszą wersję i wysyła oryginał na Dysk. Wynik jest w raporcie. Po próbie ta część zniknie z Ustawień.
+115. **Nazwa pliku z galerii.** Według zgłoszeń programistów (szukane 30.12.2026) nowy wybierak w Androidzie podmienia nazwę na numer, na przykład „1000207002.jpg”. Omija go zmyślony typ pliku na liście dozwolonych: Chrome otwiera wtedy przeglądarkę plików. Próba ma obie drogi. O dacie w pliku nic pewnego nie znaleziono.
+116. **Zgoda tylko na własne pliki** (`drive.file`) wymaga wpisania uprawnień w `appsscript.json`. Ta lista zastępuje automatyczną, więc musi mieć też uprawnienia do arkusza, maili i zegara. Pilnuje tego test. Skrypt pyta Dysk przez `UrlFetchApp`, bo `DriveApp` wymaga zgody na cały Dysk.
+117. **Droga oryginału.** Skrypt prosi Dysk o jednorazowy adres, a telefon wysyła pod niego plik, więc klucz do Dysku nie wychodzi ze skryptu. Potem skrypt potwierdza, że dotarł cały plik. Gdy telefon nie może wysłać wprost, plik idzie przez skrypt (do 50 MB). Numer pliku jest znany przed wysyłką, więc powtórka nie zrobi drugiego.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -243,24 +253,16 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 3. **Wyniki badań:** krew, mocz, kał i waga z przebiegiem w czasie.
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
-6. **Zdjęcia przy objawach.** Ostatni etap. Dopiero gdy cały etap 5 jest potwierdzony na telefonie.
+6. **Zdjęcia przy objawach.** Ostatni etap. Najpierw próba na telefonie Karola (ustalenie 114).
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 i próba z etapu 5 są potwierdzone na telefonie. Reszta etapu 5 jest gotowa i czeka na potwierdzenie.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 i próba z etapu 5 są potwierdzone na telefonie. Reszta etapu 5 czeka na drugi telefon (ustalenie 113).
 
-### Przed kodem etapu 6
+### Przed resztą etapu 6
 
-Propozycje Claude'a, czekają na odpowiedź Karola:
+Pytania są zadane, a odpowiedzi zapisane w ustaleniach 92–99 i 111–113. Resztę buduje się dopiero po wyniku próby, bo od niego zależy:
 
-- Do jednego wpisu można dodać kilka zdjęć.
-- Zdjęcie można też dodać do objawu zapisanego wcześniej.
-- Usunięcie wpisu przenosi oryginał do kosza na Dysku, skąd przez 30 dni można go odzyskać. „Cofnij” przywraca wpis razem ze zdjęciem.
-
-Do sprawdzenia, zanim powstanie reszta (część tylko na prawdziwym telefonie, krótką próbą):
-
-- Czy Chrome oddaje zdjęcie z galerii w pełnym rozmiarze, z datą i z prawdziwą nazwą. Według zgłoszeń programistów (szukane 30.12.2026) nowy wybierak zdjęć w Androidzie potrafi podmienić nazwę, a miejsce zrobienia zdjęcia usuwa z pliku. O dacie nic pewnego nie znaleziono.
-- Czy aparat i galeria otwierają się z aplikacji. Od Androida 14 jeden wspólny przycisk często nie pokazuje aparatu, więc raczej będą dwa: „Zrób zdjęcie” i „Wybierz z galerii”.
-- Czy skrypt może dostać zgodę tylko na własne pliki (`drive.file`). `DriveApp` wymaga zgody na cały Dysk. Węższa zgoda wymaga usługi zaawansowanej Drive i wpisania uprawnień w `appsscript.json`, czyli dodatkowych kroków dla Karola.
-- Jak wysłać oryginał, który może mieć kilkanaście MB: przez skrypt (nieoficjalnie do ok. 50 MB na zapytanie, a kodowanie powiększa plik o jedną trzecią) czy wprost na Dysk pod jednorazowy adres od skryptu.
-- Rozmiar mniejszej wersji. Na początek ok. 2000 pikseli na dłuższym boku, do oceny na prawdziwym zdjęciu.
+- **Którędy wybiera się zdjęcie:** czy z galerii przychodzi w pełnym rozmiarze, z datą i z nazwą, czy trzeba iść przez pliki, i czy aparat otwiera się z aplikacji.
+- **Jak idzie oryginał:** wprost na Dysk czy przez skrypt, i czy działa zgoda tylko na własne pliki.
+- **Rozmiar mniejszej wersji:** na próbę 2000 pikseli na dłuższym boku, do oceny na prawdziwym zdjęciu.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.
