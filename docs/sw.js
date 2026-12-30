@@ -3,6 +3,7 @@
 // Gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 const PAMIEC = 'filip-pliki';
 const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
+  ...['idzie', 'siedzi', 'cieszy', 'biegnie', 'lezy'].map(n => `grafiki/${n}.webp`),
   ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'akcje-zdjec', 'alerty', 'ankieta', 'config', 'dane',
     'formularze', 'html', 'kopia', 'logika', 'okno', 'pamiec-zdjec', 'pdf', 'plan', 'polaczenie', 'wysylka-zdjec', 'wyniki', 'zdjecia'].map(n => `js/${n}.js`),
   ...['alerty', 'ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki', 'zdjecia',

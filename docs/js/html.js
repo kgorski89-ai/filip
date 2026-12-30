@@ -11,7 +11,7 @@ const rys = {
   dzis: '<path d="M4 6.5h16M4 12h11M4 17.5h6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   dziennik: '<path d="M6 4h12v16H6zM9.5 8.5h5M9.5 12h5M9.5 15.5h3"/>',
   karta: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6 15.5c.6-1.5 5.4-1.5 6 0M15 10h2.500M15 13.500h2.5"/>',
-  glowa: '<path d="M7 9 5.2 3.200l4.9 2.300c1.2-.3 2.6-.3 3.8 0l4.9-2.300L17 9c2 2.7 1.3 5.2-1.2 6.6-.4 3.4-1.7 5.2-3.8 5.200s-3.4-1.8-3.8-5.200C5.7 14.2 5 11.7 7 9z"/><path d="M9.4 11.700h.1M14.5 11.700h.1M10.9 16h2.200L12 17.300z"/>',
+  glowa: '<path d="M8.2 6.7c2.3-1.1 5.3-1.1 7.6 0M8.2 6.7C6.5 5 4.3 5.9 3.4 8.2c-.7 1.9-.8 3.9-.3 5.6 1.9-.4 3.3-1.7 3.9-3.5M15.8 6.7c1.7-1.7 3.9-.8 4.8 1.5.7 1.9.8 3.9.3 5.6-1.9-.4-3.3-1.7-3.9-3.5"/><path d="M7 10.3c-.4 2 0 3.7 1.3 4.9.3 3 1.7 4.7 3.7 4.7s3.4-1.7 3.7-4.7c1.3-1.2 1.7-2.9 1.3-4.9"/><path d="M9.7 11.5h.1M14.2 11.5h.1M10.9 15.7h2.2L12 17z"/>',
   zebatka: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   wstecz: '<path d="M15 5l-7 7 7 7"/>',
   olowek: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14.500 6.500l3 3"/>',
@@ -33,9 +33,8 @@ const rys = {
 };
 export const ik = (n, klasa = '') => html`<svg class="ik ${klasa}" viewBox="0 0 24 24" aria-hidden="true">${{ __html: rys[n] }}</svg>`;
 
-// Pies z wilczastą sierścią, stoi przodem w lewo. Na ekranie głównym ma obrożę i smycz, która przechodzi w ramkę karty.
-const PIES = 'M14 45c0-3 2-5 5-6l13-5c1-4 3-7 6-9l1-15c5 3 9 8 11 14 6 5 10 11 16 14 14 5 32 2 47 3 6 0 11 2 14 5 7-3 11-11 11-25 9 11 9 28' +
-  '-4 38 0 8-2 13-4 17l5 12-3 24h-11c0-3 2-5 4-6l1-15-11-13c-1 6-5 11-8 14l-2 20h-11c0-3 2-5 4-6l1-15c1-6 1-11 0-16-11 3-23 3-33' +
-  ' 0l-1 17 2 20h-11c0-3 2-5 4-6l-3-15-3-14-5 15-1 20h-11c0-3 2-5 4-6l1-15 3-21c-3-5-4-10-3-16-4 0-8-1-11-3l-8-1c-3-1-4-2-4-5z';
-export const pies = (klasa, smycz) => html`<svg class="${klasa}" viewBox="0 0 164 120" aria-hidden="true"><path class="siersc" d="${PIES}"/>
-  ${smycz && { __html: '<path class="obroza" d="M44 57 55 43"/><path class="smycz" d="M46 57C40 74 34 90 26 102 20 111 12 113.3 0 113.3"/>' }}</svg>`;
+/** Pozy Filipa z docs/grafiki i ich wymiary. Dzięki wymiarom ekran nie skacze, zanim grafika się wczyta. */
+const POZY = { idzie: [520, 443], siedzi: [429, 480], cieszy: [386, 480], biegnie: [418, 480], lezy: [520, 331] };
+const GRAFIKI = new URL('../grafiki/', import.meta.url).href;
+export const pies = (klasa, poza = 'lezy') => html`<img class="pies ${klasa}" data-poza="${poza}" src="${GRAFIKI}${poza}.webp"
+  width="${POZY[poza][0]}" height="${POZY[poza][1]}" decoding="sync" alt="">`;

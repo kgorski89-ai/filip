@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 R = Path(__file__).resolve().parent.parent
-TYPY = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json", ".gs": "text/plain", ".json": "application/json"}
+TYPY = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".webmanifest": "application/manifest+json", ".gs": "text/plain", ".json": "application/json"}
 
 USLUGI = "PropertiesService, SpreadsheetApp, LockService, Utilities, MailApp, Session, ScriptApp, HtmlService, ContentService, UrlFetchApp"
 

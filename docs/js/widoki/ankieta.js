@@ -48,7 +48,7 @@ const pytanie = (p, wybrana) => html`<fieldset class="pytanie-ankiety" data-pyta
 export function widokAnkiety(dane, wybrane) {
   const lista = pytania(dane), nowaCzesc = i => lista[i].czesc && lista[i].czesc !== lista[i - 1]?.czesc;
   return html`<header class="gora"><a class="okragly" href="#/dziennik" aria-label="Wróć">${ik('wstecz')}</a>
-      <div><h1>${LOAD.rodzaj}</h1></div></header>
+      <div><h1>${LOAD.rodzaj}</h1></div>${pies('na-gorze', 'biegnie')}</header>
     ${lista ? html`<form novalidate data-form="ankieta">${uwagiAnkiety(dane).map(u => html`<p class="cicho">${u}</p>`)}
       ${lista.map((p, i) => html`${nowaCzesc(i) && html`<h2 class="grupa">${p.czesc}</h2>`}${pytanie(p, wybrane[p.nr])}`)}${dol()}</form>
       <p class="cicho"><small>${LOAD.autorzy}</small></p>`

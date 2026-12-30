@@ -1,5 +1,5 @@
 // Ustawienia: połączenie z arkuszem, alerty na tym telefonie, kopia danych, raport i numer wersji.
-import { html, ik } from '../html.js';
+import { html, ik, pies } from '../html.js';
 import { stanTelefonu } from '../alerty.js';
 import { ALERTY, JAK_ZAKTUALIZOWAC, WERSJA } from '../config.js';
 
@@ -43,7 +43,7 @@ const alerty = ({ set, zgoda }) => {
 };
 
 export const widokUstawien = s => html`<header class="gora"><a class="okragly" href="#/"
-  aria-label="Wróć">${ik('wstecz')}</a><div><h1>Ustawienia</h1></div></header>
+  aria-label="Wróć">${ik('wstecz')}</a><div><h1>Ustawienia</h1></div>${pies('na-gorze')}</header>
   <h2 class="grupa">Arkusz Google</h2>${s.set.url ? polaczenie(s) : brakPolaczenia}
   ${s.set.url && html`<h2 class="grupa">Alerty</h2>${alerty(s)}`}
   <h2 class="grupa">Kopia danych</h2>

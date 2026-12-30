@@ -42,7 +42,7 @@ const CZESCI = {
 /** „s” to { dane, set, zgoda, dzis }. */
 export function widokPsa(czesc, s) {
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
-  return html`<header class="gora"><div><h1>Karta Filipa</h1></div>${pies('pies-karta')}</header>
+  return html`<header class="gora"><div><h1>Karta Filipa</h1></div>${pies('na-gorze', 'cieszy')}</header>
     <div class="przelacz">${zakladka('karta', 'Zdrowie')}${zakladka('plan', 'Plan dnia')}${zakladka('alerty', 'Alerty')}
       ${zakladka('kontakty', 'Kontakty')}</div>
     ${CZESCI[czesc](s)}`;

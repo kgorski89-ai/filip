@@ -42,9 +42,10 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, duże zdjęcie nad nim, pytania, dymek z „Cofnij” |
 | `docs/js/kopia.js` | kopia danych i raport |
-| `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
+| `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, pies (`pies` i wymiary grafik) |
 | `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` i `alerty.js` są częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza, `zdjecia.js` miniatury i wybór zdjęć |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
+| `docs/grafiki/` | pięć póz Filipa. Która jest na którym ekranie, mówi ustalenie 135 |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu i jego treść |
 | `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin, wysyłanie alertów o porach i ich podpis, zdjęcia na Dysku |
 | `google/appsscript.json` | lista uprawnień skryptu, Karol wkleja ją osobno |

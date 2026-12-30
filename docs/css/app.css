@@ -29,14 +29,22 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .gora > .okragly:last-child { margin-right: -8px; }
 .grupa { font-size: var(--t); font-weight: 500; color: var(--cichy); margin: var(--o5) var(--o1) var(--o2); }
 
-/* Pies. Na ekranie głównym smycz przechodzi w ramkę karty z najbliższym terminem. */
-.siersc { fill: var(--siersc); }
-.obroza, .smycz { fill: none; stroke: var(--akcent); stroke-linecap: round; }
-.obroza { stroke-width: 7; }
-.smycz { stroke-width: 4.46; }
-.piesek { position: absolute; right: 54px; bottom: -5px; width: 92px; height: 67.3px; overflow: visible; z-index: 1; pointer-events: none; }
-.pies-karta { width: 92px; height: 67.3px; margin: 0 var(--o2) -9px 0; }
-.pies-pusty { width: 120px; height: 88px; }
+/* Pies na górze ekranu. Stoi na tym, co jest pod nagłówkiem, więc tekst jest przy dole i ma wąskie miejsce obok. */
+.pies { display: block; pointer-events: none; user-select: none; }
+.gora:has(.na-gorze) { min-height: 116px; align-items: flex-end; padding-bottom: var(--o5); }
+.gora:has(.na-gorze) > div { max-width: 158px; text-wrap: balance; }
+.gora:has(.na-gorze) > .okragly:first-child { margin-bottom: -9px; }
+.gora:has(.na-gorze) > .okragly:last-child { margin-left: auto; align-self: center; }
+.na-gorze { position: absolute; z-index: 1; right: 20px; bottom: -6px; height: 106px; width: auto; }
+.na-gorze[data-poza=idzie] { right: 48px; height: 114px; }
+.na-gorze[data-poza=lezy] { right: 4px; height: 88px; }
+.na-gorze[data-poza=biegnie] { right: 14px; bottom: 4px; height: 104px; }
+.gora:has([data-poza=idzie]) > div { max-width: 150px; }
+.gora:has([data-poza=biegnie]) > div { max-width: 190px; }
+/* Na pustym ekranie wystarczy jeden pies, ten pod nagłówkiem. */
+.pies-pusty { width: 190px; height: auto; margin-bottom: calc(-1 * var(--o1)); }
+#ekran:has(.pies-pusty) .na-gorze { display: none; }
+#ekran:has(.pies-pusty) .gora { min-height: 0; padding-bottom: 14px; }
 .pusto { display: grid; justify-items: center; gap: var(--o4); margin-top: var(--o5); padding: var(--o6) var(--o5);
   border-radius: var(--r); background: var(--pole); text-align: center; }
 
@@ -67,7 +75,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .zapisz:active, .kafelek:active { filter: brightness(.93); }
 
 /* Karta z najbliższym terminem */
-.najblizej { display: flex; align-items: center; gap: var(--o3); padding: 10px 10px 10px 14px; border: var(--smycz) solid var(--akcent);
+.najblizej { display: flex; align-items: center; gap: var(--o3); padding: 10px 10px 10px 14px; border: var(--ramka) solid var(--akcent);
   border-radius: var(--r); background: var(--pole); }
 .najblizej small { font-weight: 600; }
 .najblizej.wk { background: var(--wkrotce-tlo); }

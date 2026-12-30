@@ -1,4 +1,4 @@
-// Ekran główny: najbliższy termin na smyczy, kafelki szybkiego zapisu i pozostałe terminy.
+// Ekran główny: najbliższy termin, kafelki szybkiego zapisu i pozostałe terminy.
 import { html, ik, pies } from '../html.js';
 import { dataKrotka, dzienMiesiaca, ekranGlowny, zDniemTygodnia } from '../logika.js';
 import { LOAD, SERIA } from '../config.js';
@@ -41,7 +41,7 @@ const pytanie = ({ ostatnio }) => html`<section class="pytanie" data-czesc="pyta
 
 export function widokDzis(dane, dzis, pasek) {
   const e = ekranGlowny(dane, dzis), oPlan = pytanieOPlan(dane, dzis);
-  return html`<header class="gora ze-smycza"><div><h1>Filip</h1><p>${zDniemTygodnia(dzis)}</p></div>${pies('piesek', Boolean(e.najblizej))}
+  return html`<header class="gora"><div><h1>Filip</h1><p>${zDniemTygodnia(dzis)}</p></div>${pies('na-gorze', 'idzie')}
       <a class="okragly" href="#/ustawienia" aria-label="Ustawienia">${ik('zebatka')}</a></header>
     ${e.najblizej && najblizszy(e.najblizej)}${pasek}${oPlan && pytanie(oPlan)}
     <h2 class="grupa">Zapisz</h2><div class="kafelki">${e.kafelki.map(kafelek)}</div>

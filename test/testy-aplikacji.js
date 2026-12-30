@@ -188,7 +188,7 @@ export default async function testy() {
   // ── Pliki aplikacji
   const lista = await (await fetch('/test/pliki.json')).json(), sw = await (await fetch('/sw.js')).text();
   const PLIKI = new Function(`${/const PLIKI = [^]*?;\n/.exec(sw)[0]} return PLIKI;`)();
-  ok('sw.js zna wszystkie pliki', lista.filter(p => /\.(js|css)$/.test(p) && p !== 'sw.js' && !PLIKI.includes(p)), []);
+  ok('sw.js zna wszystkie pliki', lista.filter(p => /\.(js|css|webp)$/.test(p) && p !== 'sw.js' && !PLIKI.includes(p)), []);
   ok('sw.js nie ma nieistniejących', PLIKI.filter(p => p !== './' && !lista.includes(p)), []);
   const app = await (await fetch('/css/app.css')).text(); ok('kolory tylko w motyw.css', app.match(/#[0-9a-f]{3,8}\b|rgba?\(/gi), null);
   await P.rozlacz(); await cz(20);

@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0) jest zbudowany i czeka na sprawdzenie na telefonie. Poprawki 0.8.1 są w ustaleniach 131 i 132. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -95,6 +95,8 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 25. Dokumenty zdrowia zostają tam, gdzie są: na Dysku Google i w dotychczasowym folderze na komputerze.
 
 ### Wygląd
+
+Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26–29 zostaje.
 
 26. Podstawą jest „Zakupy cykliczne” (`../Moje zapasy/docs/css/app.css`): te same karty, dolne menu i kolory stanów. Aplikacja jest zawsze jasna, także gdy telefon ma tryb ciemny (wybór Karola z 30.12.2026). Zmienne kolorów przechodzą do `motyw.css`.
 27. Całość jest bardziej zwierzaczkowa, ale nadal minimalistyczna. Psie akcenty tylko w kilku miejscach: ikona aplikacji, łapka przy zapisanym wpisie, pies na smyczy w nagłówku ekranu głównego, sylwetka psa na karcie i na pustych ekranach.
@@ -239,6 +241,15 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 
 131. **Samo dotknięcie „Inny dzień” nie jest ręcznym wyborem dnia.** Kalendarz podpowiada wtedy dzisiejszą datę i w 0.8.0 zostawała ona zamiast dnia ze zdjęcia wybranego później. Ręczny wybór to „Dziś”, „Wczoraj” albo dzień zmieniony w kalendarzu (uściśla ustalenie 94).
 132. **Dziennik → Wszystko → „Kał”** pokazuje badania kału i objawy o kale (zgłoszenie Karola). Poznaje je po słowie „kał” w polu „Co”, także po „Zmienny kolor kału”. W arkuszu mają nadal kategorię „Objaw”, więc są też pod „Objaw”.
+
+### Nowy wygląd (wybór Karola z 30.12.2026)
+
+133. **Wygląd „1. Morska”** z grafikami Filipa (makieta w `prywatne/propozycje/wyglad-nowe-grafiki.html`). Zastępuje szarą sylwetkę i smycz przechodzącą w ramkę karty z ustaleń 27 i 29. Ramka najbliższego terminu zostaje, a smycz jest już na grafice.
+134. **Kolory** pochodzą z grafik: tło i przyciski z tła logo, spokojne przyciski z jasnej sierści, zieleń z szelek. Kolory „po terminie” i „wkrótce” się nie zmieniają, bo mają znaczenie, a nie zdobią. Kontrast tekstu do tła to co najmniej 5.
+135. **Każdy ekran ma własną pozę psa:** Dziś – idzie na smyczy, Dziennik – siedzi, Karta – siedzi i się cieszy, Ankieta LOAD – biegnie, Ustawienia – leży. Poza jest ta sama we wszystkich częściach ekranu. Okna zapisu są bez psa, żeby nic nie zasłaniał.
+136. **Pusty ekran** ma jednego psa, leżącego na środku. Nagłówek jest wtedy bez psa i zostaje niski.
+137. **Ikona aplikacji** to portret Filipa na morskim tle, ten sam obrazek pokazuje alert. „Karta” w dolnym menu ma głowę psa z opadającymi uszami, narysowaną cienką linią jak inne ikony (ustalenie 28).
+138. Pięć grafik waży razem ok. 240 kB. Telefon zapisuje je razem z aplikacją, więc są też bez internetu.
 
 ## Scenariusze testowe
 

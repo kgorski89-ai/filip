@@ -1,22 +1,22 @@
 /* Wygląd w jednym miejscu: kolory, czcionki, odstępy, zaokrąglenia.
-   Kolory stanów pochodzą z aplikacji Zakupy cykliczne. Aplikacja jest zawsze jasna. */
+   Kolor tła jest też w index.html i manifest.webmanifest. Aplikacja jest zawsze jasna. */
 :root {
   /* tła i tekst */
-  --tlo: #e6eef1; --pole: #ffffff; --pole2: #dae5e9; --linia: #c9d7dc;
-  --tekst: #16191d; --cichy: #565d67;
+  --tlo: #e4eeee; --pole: #ffffff; --pole2: #efe5d5; --linia: #cddbdb;
+  --tekst: #1a1b1c; --cichy: #535f62;
   /* kolor przewodni */
-  --akcent: #0a5a74; --na-akcencie: #ffffff;
+  --akcent: #0c586a; --na-akcencie: #ffffff;
   /* stany */
-  --po: #b3261a; --po-tlo: #fbdcd7; --wkrotce: #7a4f00; --wkrotce-tlo: #fce9b8; --ok: #17683a; --ok-tlo: #d3eedd;
-  /* pies, dymek, przyciemnienie pod oknem */
-  --siersc: #6b767c; --dymek: #24282f; --na-dymku: #ffffff; --link-dymka: #a9dcee; --cien: rgb(0 0 0 / .3); --zaslona: rgb(0 0 0 / .5);
+  --po: #b3261a; --po-tlo: #fbdcd7; --wkrotce: #7a4f00; --wkrotce-tlo: #fce9b8; --ok: #24663f; --ok-tlo: #d3ebd9;
+  /* dymek, przyciemnienie pod oknem */
+  --dymek: #24282f; --na-dymku: #ffffff; --link-dymka: #a5dbe6; --cien: rgb(0 0 0 / .3); --zaslona: rgb(0 0 0 / .5);
   /* czcionki */
   --czcionka: system-ui, Roboto, sans-serif;
   --t-duzy: 26px; --t-tytul: 18px; --t-nazwa: 17px; --t: 16px; --t-maly: 14px; --t-drobny: 13px;
   /* odstępy */
   --o1: 4px; --o2: 8px; --o3: 12px; --o4: 16px; --o5: 20px; --o6: 28px;
   /* zaokrąglenia, linie i wymiary */
-  --r-maly: 12px; --r-guzik: 14px; --r: 16px; --r-okno: 22px; --smycz: 2.5px;
+  --r-maly: 12px; --r-guzik: 14px; --r: 16px; --r-okno: 22px; --ramka: 2.5px;
   --dotyk: 48px; --menu: 64px; --szer: 640px;
   color-scheme: light;
 }

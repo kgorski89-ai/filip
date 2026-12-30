@@ -37,7 +37,7 @@ const filtry = dane => html`<div class="dwa filtry"><label class="pole">Szukaj<i
 /** Lista jest osobno (listaDziennika), żeby pisanie w polu „Szukaj” nie rysowało tego pola od nowa. */
 export function widokDziennika(dane, czesc, badanie, skrypt) {
   const zakladka = (id, nazwa) => html`<button data-a="czesc" data-id="${id}" aria-pressed="${String(id === czesc)}">${nazwa}</button>`;
-  return html`<header class="gora"><div><h1>Dziennik</h1></div></header>
+  return html`<header class="gora"><div><h1>Dziennik</h1></div>${pies('na-gorze', 'siedzi')}</header>
     <div class="przelacz">${zakladka('objawy', 'Objawy')}${zakladka('wyniki', 'Wyniki')}${zakladka('wszystko', 'Wszystko')}</div>
     ${czesc === 'objawy' ? html`<button class="guzik szeroki" data-a="kafelek" data-id="objaw">Dodaj objaw</button>`
     : czesc === 'wyniki' ? widokWynikow(dane, badanie, skrypt) : filtry(dane)}
