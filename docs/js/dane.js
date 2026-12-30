@@ -1,5 +1,5 @@
 // Dane w IndexedDB telefonu. Każda zmiana trafia najpierw tutaj, a do arkusza idzie w tle.
-//  serwer    – ostatni pełny odczyt arkusza; plan i wyniki są puste (null), dopóki skrypt ich nie oddaje
+//  serwer    – ostatni pełny odczyt arkusza; plan, wyniki i ankieta są puste (null), dopóki skrypt ich nie oddaje
 //  kolejka   – zmiany z telefonu, które czekają na wysłanie; zostają po zamknięciu aplikacji
 //  konflikty – zmiany, których skrypt nie przyjął, bo ktoś zmienił tę samą komórkę w arkuszu
 //  ustawienia – adres skryptu, klucz dostępu i imię osoby
@@ -7,7 +7,7 @@
 import { naloz } from './logika.js';
 
 const NAZWA = 'filip-dane';
-const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [], plan: null, wyniki: null };
+const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [], plan: null, wyniki: null, ankieta: null };
 let dbp, pamiec = null, ostatniNr = 0;
 
 function db() {

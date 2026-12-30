@@ -7,7 +7,7 @@ import { WYNIKI } from './config.js';
 import { jestDniem, liczbaZTekstu, wpisyRodzaju } from './logika.js';
 
 /** Komórka z linkiem przychodzi jako { t: napis, u: adres }, każda inna jako tekst. */
-const tekst = c => String((typeof c === 'object' ? c?.t : c) ?? '').trim();
+export const tekst = c => String((typeof c === 'object' ? c?.t : c) ?? '').trim();
 const link = c => (/^https:\/\//.test(c?.u ?? '') ? c.u : null);
 /** Odstęp w „1 650,0” nie może zrobić z liczby tekstu, bo wynik zostałby bez oceny. */
 const liczba = t => liczbaZTekstu(t.replace(/\s/g, ''));

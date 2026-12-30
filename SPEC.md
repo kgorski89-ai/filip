@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapów 4 i 5 (57–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) opublikowany 30.12.2026, czeka na potwierdzenie na telefonie. Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -163,6 +163,16 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 75. Treść alertu to tylko pora i czynność, bez danych o zdrowiu.
 76. **Najpierw próba, potem reszta.** Obie osoby mają telefony z Androidem. Próba to jeden alert o stałej godzinie przy zamkniętej aplikacji, najpierw u Karola, potem u drugiej osoby. Gdy zawiedzie, wracamy do rozmowy o Kalendarzu Google.
 
+### Z budowy etapu 4 (30.12.2026)
+
+77. Karol przeczytał tłumaczenie i przyjął je bez poprawek. Plik do wklejenia: `prywatne/ankieta-load-do-wklejenia.txt`.
+78. **Zakładka „Ankieta LOAD”:** Nr, Część, Pytanie i pięć kolumn od „0 punktów” do „4 punkty”. Zdanie pod tabelą pokazuje się nad pytaniami. Aplikacja wymaga kompletu 13 pytań z numerami, bo inaczej wyniku nie dałoby się porównać z poprzednimi.
+79. **Zestawienie dla lekarza to PDF z wykresem** (wybór Karola). Składa go telefon jako jedną stronę A4 z obrazem, a „Wyślij PDF” otwiera menu udostępniania Androida. Drukowania nie ma, bo nie wiadomo, czy działa w zainstalowanej aplikacji. Gdy telefon nie pozwala wysłać pliku, zostaje „Zapisz PDF w telefonie”.
+80. Wyniki ankiet są w Dzienniku → Wyniki → LOAD, także te sprzed aplikacji. Na ekranie Dziś przycisk przy ankiecie nazywa się „Wypełnij” i niczego sam nie zapisuje.
+81. Odpowiedzi zostają po wyjściu z ekranu ankiety i po „Cofnij”, ale tylko tego samego dnia i do zamknięcia aplikacji.
+82. Pytanie o podwójną dawkę ankiety nie dotyczy, bo można ją wypełnić w dowolnym dniu. Aplikacja pyta tylko wtedy, gdy dzisiejsza ankieta już jest albo gdy poprzednią wypełnił ktoś inny.
+83. Liczy się suma z pola „Co”. Gdy ktoś poprawi ręcznie tylko sumę albo tylko odpowiedzi, zestawienie pomija odpowiedzi.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -195,13 +205,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 
-Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Kod etapu 4 powstaje dopiero po potwierdzeniu, że etap 3 działa na telefonie.
-
-### Przed kodem etapu 4
-
-- Karol czyta tłumaczenie w `prywatne/load-tlumaczenie.md`.
-- Po jego poprawkach Claude przygotowuje z niego plik do wklejenia, a Karol wkleja pytania do nowej zakładki arkusza. W testach są pytania zmyślone.
-- Wybrać sposób wysłania zestawienia lekarzowi i pokazać go Karolowi.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Kod etapu 5 powstaje dopiero po potwierdzeniu, że etap 4 działa na telefonie.
 
 ### Przed kodem etapu 5
 

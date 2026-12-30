@@ -1,15 +1,15 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.3)
+ * FILIP – część w Arkuszu Google (wersja 0.4)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
  * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga” i „Plan dzienny” i oddaje telefonowi aktualne dane.
- * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) tylko czyta.
+ * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) i z pytaniami ankiety („Ankieta LOAD”) tylko czyta.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.3';
+const WERSJA = '0.4';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. */
@@ -28,6 +28,8 @@ const WYNIKI = {
   mocz: { arkusz: 'Mocz', kolumny: ['Data', 'Dokument'] },
   kal: { arkusz: 'Kał', kolumny: ['Data', 'Dokument'] },
 };
+/** Pytania ankiety są tylko w arkuszu, bo ich treści nie wolno publikować razem z aplikacją. */
+const ANKIETA = { arkusz: 'Ankieta LOAD', kolumny: ['Nr', 'Część', 'Pytanie', '0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'] };
 const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /** Rodzaje, których nie było w arkuszu przed aplikacją. */
@@ -65,7 +67,10 @@ function przygotuj() {
     w.setProperty('kopia', kopia);
   }
   w.setProperty('arkusz', s.getId());
-  planDzienny_(s);
+  nowaZakladka_(s, ZAKLADKI.plan.arkusz, Object.keys(ZAKLADKI.plan.pola).map(p => ZAKLADKI.plan.pola[p]), 2,
+    'Co pies dostaje i co dostawał. „Do” to ostatni dzień, a puste „Do” znaczy, że dostaje to teraz. Każda zmiana to nowy wiersz.');
+  nowaZakladka_(s, ANKIETA.arkusz, ANKIETA.kolumny, 0,
+    'Pytania dla aplikacji, od wiersza 5. Treść należy do University of Liverpool i jest tylko do prywatnego użytku.');
   Object.keys(ZAKLADKI).forEach(t => kolumnaId_(s, ZAKLADKI[t]));
   kosz_(s);
   dopiszRodzaje_(s);
@@ -74,18 +79,17 @@ function przygotuj() {
     ui.ButtonSet.OK);
 }
 
-/** Pusta zakładka „Plan dzienny”. Istniejącej nie zmienia. */
-function planDzienny_(s) {
-  const opis = ZAKLADKI.plan, kolumny = Object.keys(opis.pola).map(p => opis.pola[p]), naglowek = 4;
-  if (s.getSheetByName(opis.arkusz)) return;
-  const a = s.insertSheet(opis.arkusz, s.getNumSheets()), ile = a.getMaxRows() - naglowek;
-  a.getRange(1, 1).setValue(opis.arkusz).setFontWeight('bold');
-  a.getRange(2, 1).setValue('Co pies dostaje i co dostawał. „Do” to ostatni dzień, a puste „Do” znaczy, że dostaje to teraz. ' +
-    'Każda zmiana to nowy wiersz.');
+/** Pusta zakładka z opisem i nagłówkiem w 4. wierszu. „daty” to liczba pierwszych kolumn z datą. Istniejącej nie zmienia. */
+function nowaZakladka_(s, nazwa, kolumny, daty, opis) {
+  const naglowek = 4;
+  if (s.getSheetByName(nazwa)) return;
+  const a = s.insertSheet(nazwa, s.getNumSheets()), ile = a.getMaxRows() - naglowek;
+  a.getRange(1, 1).setValue(nazwa).setFontWeight('bold');
+  a.getRange(2, 1).setValue(opis);
   a.getRange(naglowek, 1, 1, kolumny.length).setValues([kolumny]).setFontWeight('bold');
   a.setFrozenRows(naglowek);
-  a.getRange(naglowek + 1, 1, ile, 2).setNumberFormat('yyyy-mm-dd');
-  a.getRange(naglowek + 1, 3, ile, kolumny.length - 2).setNumberFormat('@'); // inaczej „12.00” mogłoby stać się liczbą
+  if (daty) a.getRange(naglowek + 1, 1, ile, daty).setNumberFormat('yyyy-mm-dd');
+  a.getRange(naglowek + 1, daty + 1, ile, kolumny.length - daty).setNumberFormat('@'); // inaczej „12.00” mogłoby stać się liczbą
 }
 
 function kolumnaId_(s, opis) {
@@ -323,7 +327,7 @@ function terminy_(s) {
 }
 
 /**
- * Tabela z wynikami od nagłówka w dół, bez pustych wierszy. Liczby są takie, jak je widać w arkuszu, a komórka z linkiem
+ * Tabela z wynikami albo z pytaniami, od nagłówka w dół, bez pustych wierszy. Liczby są takie, jak je widać w arkuszu, a komórka z linkiem
  * to { t: napis, u: adres }. Brak zakładki albo zmieniony nagłówek daje null i nie zatrzymuje reszty danych.
  */
 function wyniki_(k, opis) {
@@ -353,6 +357,7 @@ function dane_(k) {
     // Brak zakładki nie może zatrzymać reszty danych. Telefon sam powie, że trzeba ją dodać z menu.
     plan: k.s.getSheetByName(ZAKLADKI.plan.arkusz) ? tabela_(k, 'plan').wpisy.map(bezPustych) : null,
     wyniki: { krew: wyniki_(k, WYNIKI.krew), mocz: wyniki_(k, WYNIKI.mocz), kal: wyniki_(k, WYNIKI.kal) },
+    ankieta: wyniki_(k, ANKIETA),
     terminy: terminy_(k.s).wiersze.map(t => ({
       co: t.co, miesiace: t.miesiace, recznie: t.recznie ? wartosc_(k, 'data', t.recznie) : null, prog: t.prog, odlozony: wg[t.co] || null,
     })),

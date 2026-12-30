@@ -1,8 +1,10 @@
 // Wyniki badań: jedno badanie na raz, a po dotknięciu parametru cały przebieg z wykresem. Jest częścią ekranu Dziennik.
+// Wyniki ankiety LOAD rysuje ankieta.js.
 import { html, ik, pies } from '../html.js';
 import { JAK_ZAKTUALIZOWAC, WYNIKI } from '../config.js';
 import { dataKrotka, kg, liczbaZTekstu } from '../logika.js';
 import { ZLE, parametr, przebieg, przebiegWagi, tabelaWynikow, wynikiBadania } from '../wyniki.js';
+import { goraAnkiet, listaAnkiet } from './ankieta.js';
 import { gora } from './okna.js';
 import { skrajne, wykres } from './wykres.js';
 
@@ -35,7 +37,7 @@ const wyborBadania = badania => html`<label class="pole">Badanie<select name="ba
 export function widokWynikow(dane, rodzaj, skrypt) {
   const pigulka = ({ id, nazwa }) => html`<button class="pigulka" data-a="wyniki" data-id="${id}"
     aria-pressed="${String(id === rodzaj)}"><span>${nazwa}</span></button>`;
-  const uwaga = brak(dane, rodzaj, skrypt);
+  const uwaga = rodzaj === 'load' ? goraAnkiet(dane, skrypt) : brak(dane, rodzaj, skrypt);
   return html`<div class="pigulki">${WYNIKI.rodzaje.map(pigulka)}</div>
     ${uwaga || (rodzaj !== 'waga' && wyborBadania(tabelaWynikow(dane, rodzaj).badania))}`;
 }
@@ -60,6 +62,7 @@ function grupa({ nazwa, pozycje }) {
 
 export function listaWynikow(dane, rodzaj, wybrane) {
   if (rodzaj === 'waga') return listaWagi(przebiegWagi(dane));
+  if (rodzaj === 'load') return listaAnkiet(dane);
   const t = tabelaWynikow(dane, rodzaj);
   if (!t?.badania.length) return '';
   const nr = wybrane !== '' && t.badania[wybrane] ? Number(wybrane) : t.badania.length - 1, grupy = wynikiBadania(t, nr);

@@ -1,5 +1,5 @@
 // Skrypt google/Kod.gs na udawanym arkuszu, bez ekranu aplikacji.
-import { wyniki, zmyslonyArkusz } from '/test/pomoc.js';
+import { wyniki, zmyslonePytania, zmyslonyArkusz } from '/test/pomoc.js';
 import { udawanyGoogle } from '/test/udawany-google.js';
 
 export default async function testy() {
@@ -13,6 +13,8 @@ export default async function testy() {
   ok('ukryta kolumna ID', [K('Rejestr').dane[3][10], K('Rejestr').ukryte, K('Waga').dane[3][5], K('Waga').ukryte], ['ID', [11], 'ID', [6]]);
   ok('pusta zakładka „Plan dzienny”', [K('Plan dzienny').dane[3], K('Plan dzienny').ukryte, K('Plan dzienny').getLastRow()],
     [['Od', 'Do', 'Pora', 'Rodzaj', 'Nazwa', 'Ilość', 'Uwagi', 'Skąd wpis', 'ID'], [9], 4]);
+  ok('pusta zakładka na pytania ankiety', [K('Ankieta LOAD').dane[3], K('Ankieta LOAD').getLastRow()],
+    [['Nr', 'Część', 'Pytanie', '0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'], 4]);
   ok('filtr obejmuje ID i zachowuje kryteria', [K('Rejestr').filtr.getRange().getLastColumn(), K('Rejestr').filtr.kryteria],
     [11, { 2: 'kryterium' }]);
   ok('nowe rodzaje', K('Instrukcja').dane.slice(3).map(x => x[1]), ['Szczepienie: wścieklizna', 'Pazury', 'Groomer', 'Gruczoły']);
@@ -126,6 +128,15 @@ export default async function testy() {
   r = s(); ok('brak zakładki albo zmieniona nazwa kolumny nie zatrzymuje reszty',
     [r.dane.wyniki.krew, r.dane.wyniki.mocz, r.dane.wyniki.kal.length, r.dane.waga.length], [null, null, 3, 3]);
   g.karty.set('Krew', zakladkaKrwi); K('Mocz').dane[3][0] = 'Data';
+
+  // Pytania ankiety: pusta zakładka, wklejone wiersze, brak zakładki
+  ok('ankieta bez pytań', s().dane.ankieta.length, 1);
+  K('Ankieta LOAD').dane.push(...zmyslonePytania());
+  r = s(); ok('pytania przychodzą razem z uwagą', [r.dane.ankieta.length, r.dane.ankieta[13].slice(0, 4), r.dane.ankieta[14][0]],
+    [15, ['13', 'Część B', 'Zmyślone pytanie 13?', 'zero (13)'], 'Zmyślona uwaga.']);
+  g.przygotuj(); ok('ponowne przygotowanie nie czyści pytań', s().dane.ankieta.length, 15);
+  g.karty.delete('Ankieta LOAD'); r = s();
+  ok('bez zakładki z pytaniami reszta przychodzi', [r.dane.ankieta, r.dane.waga.length], [null, 3]);
 
   // Usuwanie kolumny ID nie gubi danych: skrypt każe przygotować arkusz, a telefon zostawia zmiany w kolejce
   K('Rejestr').dane[3][10] = '';

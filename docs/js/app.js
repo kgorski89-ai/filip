@@ -5,13 +5,17 @@ import { danePolaczenia, odRazu, pilnuj, polacz, rozlacz, sprawdz, stan, synchro
 import { FORMULARZE_WPISOW, dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw } from './akcje.js';
 import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPozycje, potwierdzPlan, zakonczPozycje }
   from './akcje-planu.js';
+import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, wyslijZestawienie, zapamietajOdpowiedz, zapiszAnkiete }
+  from './akcje-ankiety.js';
+import { pytania } from './ankieta.js';
 import { wyslijFormularz } from './formularze.js';
 import { brakujace, nazwaPliku, raport, trescKopii } from './kopia.js';
 import { bladOkna, odpowiedzNaPytanie, otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
-import { WAGA } from './config.js';
+import { LOAD, WAGA } from './config.js';
 import { liczbaZTekstu } from './logika.js';
 import { pasekStanu, widokDzis } from './widoki/dzis.js';
 import { listaDziennika, widokDziennika } from './widoki/dziennik.js';
+import { widokAnkiety } from './widoki/ankieta.js';
 import { widokPsa } from './widoki/karta.js';
 import { listaPlanu } from './widoki/plan.js';
 import { widokUstawien } from './widoki/ustawienia.js';
@@ -29,7 +33,10 @@ const EKRANY = {
   dziennik: () => widokDziennika(dane(), czesc.dziennik, czesc.wyniki, S.set.skrypt),
   karta: () => widokPsa(dane(), czesc.karta, S.set.skrypt),
   ustawienia: () => widokUstawien(stanPolaczenia()),
+  ankieta: () => widokAnkiety(dane(), naWejsciu),
 };
+/** Odpowiedzi z chwili wejścia do ankiety. Ekran się nie zmienia, więc odczyt co minutę nie rysuje go od nowa. */
+let naWejsciu = {};
 const strona = () => location.hash.split('/')[1] ?? '';
 
 /** Pola nad listą. Lista jest rysowana osobno, więc pisanie i wybieranie dnia nie rysuje pola od nowa. */
@@ -61,6 +68,7 @@ function rysuj() {
 function przejdz() {
   filtr = { ...PUSTY_FILTR };
   zamknij();
+  if (strona() === 'ankieta') naWejsciu = odpowiedziZDzis();
   if (strona() === 'polacz') { polaczZLinku(location.hash.split('/')[2]); return; }
   rysuj();
   scrollTo(0, 0);
@@ -85,10 +93,10 @@ async function polaczZLinku(kod) {
   if (blad) pokazDymek(blad);
 }
 
-const plikKopii = () => {
+const zapiszPlik = (plik, nazwa) => {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([trescKopii()], { type: 'application/json' }));
-  a.download = nazwaPliku();
+  a.href = URL.createObjectURL(plik);
+  a.download = nazwa;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
@@ -107,11 +115,33 @@ async function odtworz(plik) {
   } catch (e) { pokazDymek(e.message); }
 }
 
+// ───────── Ankieta LOAD ─────────
+
+/** Zastępuje ekran ankiety w historii, żeby „Wstecz” nie wracało do pustych pytań. */
+function pokazWynikAnkiety() {
+  Object.assign(czesc, { dziennik: 'wyniki', wyniki: 'load' });
+  history[strona() === 'ankieta' ? 'replaceState' : 'pushState'](null, '', '#/dziennik');
+  przejdz();
+}
+async function wypelnijAnkiete() {
+  if (!pytania(dane())) pokazWynikAnkiety(); // tam jest napisane, czego brakuje
+  else if (await wolnoWypelnic()) location.hash = '#/ankieta';
+}
+function koniecAnkiety(f) {
+  const brak = zapiszAnkiete(f), pole = nr => ekran.querySelector(`[data-pytanie="${nr}"]`);
+  ekran.querySelectorAll('[data-pytanie]').forEach(p => p.classList.toggle('brakuje', brak.includes(Number(p.dataset.pytanie))));
+  if (brak.length) pole(brak[0]).scrollIntoView({ block: 'center' }); else pokazWynikAnkiety();
+}
+
 // ───────── Dotknięcia ─────────
 
 const AKCJE = {
   kafelek: d => dotknijKafelka(d.id),
-  zapisz: d => dotknijRodzaju(d.rodzaj),
+  zapisz: d => (d.rodzaj === LOAD.rodzaj ? wypelnijAnkiete() : dotknijRodzaju(d.rodzaj)),
+  ankieta: wypelnijAnkiete,
+  zestawienie: przygotujZestawienie,
+  'wyslij-pdf': wyslijZestawienie,
+  'zapisz-pdf': () => zapiszPlik(plikZestawienia(), plikZestawienia().name),
   'rodzaj-objawu': d => wybierzObjaw(d.id),
   wpis: d => otworzWpis(d.zakladka, d.id),
   usun: d => usunWpis(d.zakladka, d.id),
@@ -129,7 +159,7 @@ const AKCJE = {
   konflikt: () => { if (S.konflikty.length) otworz(oknoKonfliktu(S.konflikty[0])); },
   rozstrzygnij: d => { zamknij(); rozstrzygnij(Number(d.nr), Boolean(d.moje)); },
   synchronizuj: () => odRazu(),
-  kopia: plikKopii,
+  kopia: () => zapiszPlik(new Blob([trescKopii()], { type: 'application/json' }), nazwaPliku()),
   raport: async () => {
     try { await navigator.clipboard.writeText(raport(stan)); pokazDymek('Raport jest w schowku. Wklej go w rozmowie z Claude’em.');
       } catch { pokazDymek('Telefon nie pozwolił skopiować raportu.'); }
@@ -157,7 +187,7 @@ document.addEventListener('submit', async e => {
       'To nie jest link z maila. Skopiuj cały adres przycisku „Połącz telefon”.';
     return;
   }
-  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU });
+  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU, ankieta: koniecAnkiety });
 });
 
 okno.addEventListener('click', e => {
@@ -175,6 +205,10 @@ document.addEventListener('change', e => {
   const { name, value, form } = e.target;
   if (e.target.matches('[data-plik]')) { if (e.target.files[0]) odtworz(e.target.files[0]); e.target.value = ''; return; }
   if (form?.closest('#okno')) bladOkna('');
+  if (form?.dataset.form === 'ankieta') {
+    zapamietajOdpowiedz(name, value);
+    e.target.closest('[data-pytanie]').classList.remove('brakuje');
+  }
   if (name === 'kiedy') form.querySelector('[data-inny]').hidden = value !== 'inny';
   if (name === 'szczegol') {
     const o = form.querySelector('[data-ostrzezenie]');

@@ -1,6 +1,6 @@
 // Okna wysuwane od dołu. Zwracają samą treść, zapisem zajmuje się akcje.js.
 import { html, ik } from '../html.js';
-import { CARTROPHEN, OBJAWY, OSTRZEZENIA, SZCZEPIENIA } from '../config.js';
+import { CARTROPHEN, LOAD, OBJAWY, OSTRZEZENIA, SZCZEPIENIA } from '../config.js';
 import { dataKrotka, dodajDni, jestDniem, numerDawki, osobaWpisu, preparaty } from '../logika.js';
 
 export const gora = tytul => html`<div class="okno-gora"><h2 id="tytul-okna">${tytul}</h2>
@@ -68,7 +68,7 @@ function polaTresci(dane, w) {
   const nr = w.rodzaj === CARTROPHEN && numerDawki(w.co);
   if (nr) return html`<div class="dwa"><label class="pole">Seria<input name="seria" inputmode="numeric" value="${nr.seria}"></label>
     <label class="pole">Dawka<input name="dawka" inputmode="numeric" value="${nr.dawka}"></label></div>`;
-  const inne = w.rodzaj ? preparaty(dane, w.rodzaj).filter(p => p !== w.co) : [];
+  const inne = w.rodzaj && w.rodzaj !== LOAD.rodzaj ? preparaty(dane, w.rodzaj).filter(p => p !== w.co) : [];
   return html`${pole('co', 'Co', w.co)}${podpowiedzi('co', inne)}`;
 }
 

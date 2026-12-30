@@ -151,6 +151,20 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .przebieg + .podpowiedz { margin: var(--o1) 0 0; }
 .przebieg b { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 
+/* Ankieta LOAD */
+.nad-lista { margin-top: var(--o4); }
+.podpis { margin-top: var(--o2); font-size: var(--t-maly); color: var(--cichy); }
+.pytanie-ankiety { min-width: 0; margin: var(--o3) 0 0; padding: 14px; border: 2px solid transparent; border-radius: var(--r);
+  background: var(--pole); }
+.pytanie-ankiety legend { float: left; width: 100%; padding: 0; margin-bottom: var(--o2); font-size: var(--t-nazwa); font-weight: 650;
+  line-height: 1.35; }
+.pytanie-ankiety legend small { display: block; font-weight: 400; }
+.pytanie-ankiety .pigulki { clear: both; }
+.pytanie-ankiety.brakuje { border-color: var(--po); }
+.pytanie-ankiety.brakuje legend small { color: var(--po); font-weight: 650; }
+[data-form=ankieta] > .guzik { margin-top: var(--o5); }
+.strona { display: block; width: 100%; max-width: 420px; height: auto; margin: var(--o2) auto 0; border: 1px solid var(--linia); }
+
 /* Karta psa i kontakty */
 .dane { padding: var(--o1) 14px; }
 .dane div { padding: 10px 0; }

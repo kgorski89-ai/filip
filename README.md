@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.3.0 (etap 3). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.4.0 (etap 4). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -35,7 +35,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
    - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu) i adres e-mail (dokąd go wysłać).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
-Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz** i **Plan dzienny**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny** i **Ankieta LOAD**, ukryta kolumna **ID** w Rejestrze i Wadze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
 
 ### Krok 3. Połączenie z telefonem
 
@@ -79,6 +79,14 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 - **Waga:** wykres i pomiary. Dotknij pomiaru, żeby go poprawić.
 - **Nowe wyniki** dopisujesz jak dotąd w arkuszu, najprościej przez Claude'a. W telefonie pojawią się same.
 
+### Ankieta LOAD
+
+- **Dziennik → Wyniki → LOAD → Wypełnij ankietę.** Gdy zbliża się termin, przycisk **Wypełnij** jest też na ekranie Dziś. Ankietę możesz wypełnić w dowolnym dniu, a termin liczy się od ostatniej.
+- **Zapisać można po odpowiedzi na wszystkie 13 pytań.** Gdy którejś brakuje, aplikacja ją pokaże.
+- **Pomyłka w odpowiedzi:** zaraz po zapisie dotknij **Cofnij** i wejdź do ankiety jeszcze raz. Odpowiedzi tam czekają. Później najprościej usunąć wpis i wypełnić ankietę od nowa.
+- **Po zapisaniu** widać sumę, stopień i wykres razem z wynikami z 2024 roku. Im więcej punktów, tym gorsza sprawność.
+- **Zestawienie dla lekarza** przygotowuje stronę PDF. **Wyślij PDF** otwiera listę aplikacji, na przykład Gmail albo WhatsApp.
+
 ### Plan dnia
 
 - **Zmiana dawki lub karmy:** dotknij pozycji, wpisz nową ilość albo nazwę, wybierz dzień i zapisz. Poprzednia zostaje w historii. „Tak samo o innych porach” robi tę samą zmianę przy każdej porze.
@@ -90,7 +98,7 @@ Usunięte wpisy trafiają w arkuszu do zakładki **Kosz**.
 ## Co dzieje się w arkuszu
 
 - Aplikacja dopisuje wpisy do Rejestru, Wagi i Planu dziennego. Kto dodał, widać w kolumnie „Skąd wpis”.
-- Zakładki **Krew**, **Mocz** i **Kał** aplikacja tylko czyta.
+- Zakładki **Krew**, **Mocz**, **Kał** i **Ankieta LOAD** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.
 - Nowy wpis kasuje datę z kolumny **Termin wpisany ręcznie**, a następny termin liczy już arkusz. „Cofnij” tę datę przywraca.
@@ -115,6 +123,13 @@ Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą poł
 
 1. Otwórz w Notatniku plik `prywatne/plan-dzienny-do-wklejenia.txt`. Naciśnij Ctrl+A, potem Ctrl+C.
 2. W zakładce **Plan dzienny** kliknij komórkę **A5** (pierwszą pod nagłówkiem) i naciśnij Ctrl+V.
+
+**Tylko przy przejściu na skrypt 0.4:** wklej pytania ankiety do pustej zakładki **Ankieta LOAD**.
+
+1. Otwórz w Notatniku plik `prywatne/ankieta-load-do-wklejenia.txt`. Naciśnij Ctrl+A, potem Ctrl+C.
+2. W zakładce **Ankieta LOAD** kliknij komórkę **A5** (pierwszą pod nagłówkiem) i naciśnij Ctrl+V.
+
+Treść pytań możesz potem poprawiać w tej zakładce. Nie wklejaj jej nigdzie publicznie, bo należy do University of Liverpool.
 
 ## Gdy coś nie działa
 

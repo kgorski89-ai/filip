@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.3.0';
+export const WERSJA = '0.4.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -58,7 +58,18 @@ export const PLAN = { rodzaje: ['karma mokra', 'karma sucha', 'suplement', 'lek'
 
 /** Wyniki badań. Normy w zakładce Krew pochodzą z jednego laboratorium, więc wyników z innego aplikacja nie ocenia. */
 export const WYNIKI = { skrypt: '0.3', laboratorium: 'Vetlab', rodzaje: [{ id: 'krew', nazwa: 'Krew' }, { id: 'mocz', nazwa: 'Mocz' },
-  { id: 'kal', nazwa: 'Kał' }, { id: 'waga', nazwa: 'Waga' }] };
+  { id: 'kal', nazwa: 'Kał' }, { id: 'waga', nazwa: 'Waga' }, { id: 'load', nazwa: 'LOAD' }] };
+
+/**
+ * Ankieta LOAD. Treści pytań tu NIE ma i nie może być: należą do University of Liverpool, a telefon pobiera je z arkusza.
+ * „stopnie” i punktacja są z druku. Odpowiedzi idą od 0 punktów (pierwsza) do 4 (ostatnia).
+ */
+export const LOAD = { rodzaj: 'Ankieta LOAD', skrypt: '0.4', pytan: 13, maks: 52,
+  kolumny: ['0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'],
+  stopnie: [{ nazwa: 'łagodny', od: 0, do: 10 }, { nazwa: 'umiarkowany', od: 11, do: 20 }, { nazwa: 'ciężki', od: 21, do: 30 },
+    { nazwa: 'skrajny', od: 31, do: 52 }],
+  autorzy: 'LOAD (Liverpool Osteoarthritis in Dogs): autorem i właścicielem jest University of Liverpool, wyłącznym dystrybutorem ' +
+    'Elanco Animal Health. Tłumaczenie pytań jest nieoficjalne.' };
 
 /** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
 export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';

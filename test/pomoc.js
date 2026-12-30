@@ -51,6 +51,10 @@ function zmysloneWyniki() {
   };
 }
 
+/** Wiersze do zakładki „Ankieta LOAD”. Pytania są zmyślone, bo prawdziwych nie wolno publikować. Ostatni wiersz to uwaga pod tabelą. */
+export const zmyslonePytania = () => [...Array.from({ length: 13 }, (_, i) => [String(i + 1), i < 5 ? 'Część A' : 'Część B',
+  `Zmyślone pytanie ${i + 1}?`, ...['zero', 'jeden', 'dwa', 'trzy', 'cztery'].map(o => `${o} (${i + 1})`)]), ['Zmyślona uwaga.']];
+
 /** Zmyślony arkusz o takim samym układzie jak prawdziwy. „Dziś” w testach to 10.03.2027. */
 export const DZIS = '2027-03-10';
 export function zmyslonyArkusz() {

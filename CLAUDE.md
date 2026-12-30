@@ -25,16 +25,19 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/logika.js` | terminy, numer dawki, pytanie o podwójną dawkę, szukanie wpisów, `naloz` (kolejka na danych z arkusza) |
 | `docs/js/plan.js` | plan na dzień, historia, leki sezonowe, pytanie o aktualność planu |
 | `docs/js/wyniki.js` | wyniki krwi, moczu i kału: porządkowanie tabel, ocena według norm, przebieg, zmiany wagi |
+| `docs/js/ankieta.js` | ankieta LOAD: pytania z arkusza, punkty, stopień, treść zestawienia |
+| `docs/js/pdf.js` | plik PDF z jednego obrazu, bez biblioteki |
 | `docs/js/dane.js` | IndexedDB, kolejka zmian, `dodaj`, `zmien`, `usun`, `przywroc`, konflikty |
 | `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie |
 | `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
 | `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
-| `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla obu plików z akcjami |
+| `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
+| `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla plików z akcjami |
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, pytania, dymek z „Cofnij” |
 | `docs/js/kopia.js` | kopia danych i raport |
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, rysunek psa |
-| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` jest częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg |
+| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` jest częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI` |
 | `google/Kod.gs` | menu w arkuszu, klucze osób, zapis, Kosz, ręczny termin |
@@ -48,7 +51,9 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 
 `python test/serwer.py`, potem <http://localhost:8767/test/>. Strona wypisuje liczbę zaliczonych i same błędy (ok. 30 s). Aplikacja: <http://localhost:8767>. Testy czyszczą dane podglądu.
 
-`prywatne/podglad/dane.js` i `wyniki.js` mają przepisany wycinek arkusza do oceny wyglądu.
+Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym porcie: `python test/serwer.py 8771`.
+
+`prywatne/podglad/` (`dane.js`, `wyniki.js`, `ankieta.js`) ma przepisany wycinek arkusza do oceny wyglądu.
 
 ## Publikacja
 
@@ -61,6 +66,8 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 - **`dane().plan` może być `null`:** stary skrypt albo brak zakładki „Plan dzienny”. Reszta aplikacji ma wtedy działać.
 - **Wyniki przychodzą jako surowe tabele** (`dane().wyniki`, komórka z linkiem to `{ t, u }`), a porządkuje je telefon. Dzięki temu zmiana wyglądu nie wymaga nowego skryptu. `null` oznacza stary skrypt albo brak zakładki.
 - **Normy krwi są z jednego laboratorium** (`WYNIKI.laboratorium` w `config.js`). Badania z innego nie oceniaj.
+- **Treść pytań LOAD nie może trafić do repozytorium**, także po polsku i w testach (ustalenie 57). Jest w arkuszu i w `prywatne/`.
+- **Ekran ankiety rysuje się z odpowiedzi z chwili wejścia** (`naWejsciu` w `app.js`), żeby odczyt co minutę nie kasował zaznaczeń.
 - **Lista pod polami (`data-lista`) rysuje się osobno**, żeby pisanie w „Szukaj” nie zamykało klawiatury.
 - **Ręczny termin liczą dwa miejsca:** `naloz` w `logika.js` i `zdejmijRecznyTermin_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Odrobaczanie i badanie kału na zmianę** też liczą dwa miejsca: `zOdstepu` w `logika.js` i formuły w Terminach (treść w `SPEC.md`, ustalenie 38).

@@ -10,14 +10,15 @@ export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawd
 
 // ───────── Zapis z dymkiem ─────────
 
-export function zapisz(zakladka, wpisy, opis) {
+/** „poCofnieciu” może oddać własne zdanie do dymka. */
+export function zapisz(zakladka, wpisy, opis, poCofnieciu) {
   const { id, gotowe } = dodaj(zakladka, ...wpisy);
   gotowe.catch(brakMiejsca);
   zamknij();
   const dzien = wpisy[0].data === dzis() ? 'Zapisano dziś' : 'Zapisano';
   pokazDymek(`${dzien}: ${opis}`, ['Zmień', () => poprawiaj(zakladka, ...id)], ['Cofnij', () => {
     id.forEach(i => usun(zakladka, i));
-    pokazDymek('Cofnięto.');
+    pokazDymek(poCofnieciu?.() ?? 'Cofnięto.');
   }]);
 }
 

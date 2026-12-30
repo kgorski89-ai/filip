@@ -3,9 +3,10 @@
 // Gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 const PAMIEC = 'filip-pliki';
 const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
-  ...['app', 'akcje', 'akcje-planu', 'config', 'dane', 'formularze', 'html', 'kopia', 'logika', 'okno', 'plan',
-    'polaczenie', 'wyniki'].map(n => `js/${n}.js`),
-  ...['dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki'].map(n => `js/widoki/${n}.js`)];
+  ...['app', 'akcje', 'akcje-ankiety', 'akcje-planu', 'ankieta', 'config', 'dane', 'formularze', 'html', 'kopia', 'logika', 'okno', 'pdf',
+    'plan', 'polaczenie', 'wyniki'].map(n => `js/${n}.js`),
+  ...['ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki',
+    'zestawienie'].map(n => `js/widoki/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

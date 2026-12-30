@@ -1,11 +1,14 @@
 // Ekran główny: najbliższy termin na smyczy, kafelki szybkiego zapisu i pozostałe terminy.
 import { html, ik, pies } from '../html.js';
 import { dataKrotka, dzienMiesiaca, ekranGlowny, zDniemTygodnia } from '../logika.js';
-import { SERIA } from '../config.js';
+import { LOAD, SERIA } from '../config.js';
 import { pytanieOPlan } from '../plan.js';
 
 const klasy = { po: 'po', wkrotce: 'wk', ok: '', brak: '' };
-const przyciskZapisu = t => html`<button class="zapisz" data-a="zapisz" data-rodzaj="${t.co}" aria-label="Zapisz: ${t.co}">Zapisz</button>`;
+/** Ankieta ma pytania, więc jej przycisk niczego od razu nie zapisuje. */
+const napisPrzycisku = t => (t.co === LOAD.rodzaj ? 'Wypełnij' : 'Zapisz');
+const przyciskZapisu = t => html`<button class="zapisz" data-a="zapisz" data-rodzaj="${t.co}"
+  aria-label="${napisPrzycisku(t)}: ${t.co}">${napisPrzycisku(t)}</button>`;
 const nazwaTerminu = t => (t.dawka ? `${t.co}, dawka ${t.dawka} z ${SERIA.dawek}` : t.co);
 
 const najblizszy = t => html`<article class="najblizej ${klasy[t.status]}" data-czesc="najblizej">
