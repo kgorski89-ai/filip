@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) jest gotowa i czeka na potwierdzenie na obu telefonach. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) jest gotowa i czeka na potwierdzenie na obu telefonach. Etap 6 (zdjęcia przy objawach) dopisany 30.12.2026 jako ostatni, kodu jeszcze nie ma. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -21,10 +21,11 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
 10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76).
+11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99).
 
 ## Nie robimy
 
-- Dodawania wyników i skanów z telefonu. Dokumenty trafiają do bazy z maila albo ze skanera, przez komputer.
+- Dodawania wyników i skanów z telefonu. Dokumenty trafiają do bazy z maila albo ze skanera, przez komputer. Zdjęcia objawów to osobna sprawa (etap 6).
 - Umawiania wizyt. Przychodnia pierwszego kontaktu przyjmuje bez zapisów.
 - Paszportu i podróży zagranicznych.
 - Powiadomień z aplikacji o terminach. Przypomina Kalendarz Google. Alerty o karmieniu i spacerach to osobna sprawa (etap 5).
@@ -36,7 +37,6 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 - Link w przypomnieniu z kalendarza, który otwiera od razu właściwy kafelek.
 - Skróty po przytrzymaniu ikony aplikacji.
 - Przy objawie „liże się”: data ostatniego czyszczenia gruczołów.
-- Zdjęcie przy objawie.
 - Przy wyniku krwi: jakie leki pies dostawał w dniu badania.
 - Karta dla lekarza (PDF) i instrukcja dla opiekuna.
 - Ubezpieczenie, dane na wypadek zaginięcia, zapas leków doraźnych, temperatura i tętno w spoczynku.
@@ -184,6 +184,17 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 90. W Ustawieniach i w raporcie widać ostatnią wysyłkę i jej kod. Dzięki temu wiadomo, czy zawiódł skrypt, usługa Google czy telefon.
 91. Zegar zakłada menu „Przygotuj arkusz”, bo tylko tam Google może poprosić o nową zgodę. Dlatego przy aktualizacji skryptu to polecenie jest teraz przed wdrożeniem nowej wersji.
 
+### Do etapu 6: zdjęcia przy objawach (odpowiedzi Karola z 30.12.2026)
+
+92. **Samo zdjęcie wystarcza:** Objaw → Kał → zdjęcie → „Zapisz”. Szczegóły i notatka są nieobowiązkowe. Tak samo przy każdym innym objawie.
+93. **Na początek tylko objawy.** Przy pozostałych wpisach zdjęć nie ma.
+94. **Dzień wpisu pochodzi ze zdjęcia**, bo zdjęcie z galerii bywa starsze. Aplikacja szuka daty w danych, które aparat zapisuje w pliku (EXIF), a potem w nazwie pliku (na przykład „IMG_20261230_…”). Dzień zawsze można zmienić, a wybrany wcześniej ręcznie zostaje. Gdy daty nie da się odczytać, aplikacja prosi o wybranie dnia i nie wpisuje sama dzisiejszego (propozycja Claude'a).
+95. **Oryginał trafia na Dysk Google bez zmniejszania**, do prywatnego folderu, który zakłada skrypt.
+96. **W aplikacji jest mniejsza wersja**, w jakości, która pozwala pokazać zdjęcie lekarzowi, także po powiększeniu i bez internetu. Obok jest link do oryginału na Dysku.
+97. Link do oryginału zapisuje się w Rejestrze, w nowej kolumnie „Zdjęcie”. Kopia danych zawiera linki, a nie same zdjęcia.
+98. Mniejszą wersję widzą w aplikacji obie osoby. Link do oryginału otworzy się drugiej osobie tylko wtedy, gdy Karol udostępni jej ten folder na Dysku.
+99. Wpis wysyła się od razu, a zdjęcie osobno, więc duży plik nie zatrzymuje innych wpisów. Oryginał zostaje w telefonie, dopóki skrypt nie potwierdzi, że jest na Dysku.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -207,6 +218,9 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 19. Alert o 16.00 przychodzi tylko do przypisanej osoby, przy zamkniętej aplikacji.
 20. Druga osoba zaznacza chorobę do piątku. Do piątku włącznie wszystkie alerty dostaje Karol, a od soboty każdy znowu swoje.
 21. Nietypowy: obie osoby zaznaczyły nieobecność. Alerty idą do przypisanych, a aplikacja o tym informuje.
+22. Wczoraj zrobiłem zdjęcie kału, dziś wybieram je z galerii: Objaw → Kał → zdjęcie. Dzień sam ustawia się na wczoraj, a ja zapisuję bez szczegółów i notatki. W Dzienniku widać miniaturę, a link otwiera oryginał na Dysku.
+23. Bez internetu robię zdjęcie i zamykam aplikację. Po powrocie sieci w Rejestrze jest jeden wpis, a na Dysku jeden plik w pełnym rozmiarze.
+24. Nietypowy: zdjęcie nie ma daty ani w pliku, ani w nazwie. Aplikacja prosi o wybranie dnia, zanim zapisze.
 
 ## Etapy
 
@@ -215,6 +229,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 3. **Wyniki badań:** krew, mocz, kał i waga z przebiegiem w czasie.
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
+6. **Zdjęcia przy objawach.** Ostatni etap. Dopiero gdy cały etap 5 jest potwierdzony na telefonie.
 
 Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 jest potwierdzony na telefonie. Z etapu 5 gotowa jest próba.
 
@@ -222,5 +237,21 @@ Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76
 
 - Zrobione 30.12.2026: droga powiadomień jest sprawdzona (ustalenia 84–87), a próba z ustalenia 76 gotowa (ustalenia 88–91).
 - Reszta etapu dopiero, gdy Karol potwierdzi, że alert przyszedł przy zamkniętej aplikacji na obu telefonach.
+
+### Przed kodem etapu 6
+
+Propozycje Claude'a, czekają na odpowiedź Karola:
+
+- Do jednego wpisu można dodać kilka zdjęć.
+- Zdjęcie można też dodać do objawu zapisanego wcześniej.
+- Usunięcie wpisu przenosi oryginał do kosza na Dysku, skąd przez 30 dni można go odzyskać. „Cofnij” przywraca wpis razem ze zdjęciem.
+
+Do sprawdzenia, zanim powstanie reszta (część tylko na prawdziwym telefonie, krótką próbą):
+
+- Czy Chrome oddaje zdjęcie z galerii w pełnym rozmiarze, z datą i z prawdziwą nazwą. Według zgłoszeń programistów (szukane 30.12.2026) nowy wybierak zdjęć w Androidzie potrafi podmienić nazwę, a miejsce zrobienia zdjęcia usuwa z pliku. O dacie nic pewnego nie znaleziono.
+- Czy aparat i galeria otwierają się z aplikacji. Od Androida 14 jeden wspólny przycisk często nie pokazuje aparatu, więc raczej będą dwa: „Zrób zdjęcie” i „Wybierz z galerii”.
+- Czy skrypt może dostać zgodę tylko na własne pliki (`drive.file`). `DriveApp` wymaga zgody na cały Dysk. Węższa zgoda wymaga usługi zaawansowanej Drive i wpisania uprawnień w `appsscript.json`, czyli dodatkowych kroków dla Karola.
+- Jak wysłać oryginał, który może mieć kilkanaście MB: przez skrypt (nieoficjalnie do ok. 50 MB na zapytanie, a kodowanie powiększa plik o jedną trzecią) czy wprost na Dysk pod jednorazowy adres od skryptu.
+- Rozmiar mniejszej wersji. Na początek ok. 2000 pikseli na dłuższym boku, do oceny na prawdziwym zdjęciu.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.
