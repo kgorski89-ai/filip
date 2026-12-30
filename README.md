@@ -98,6 +98,7 @@ Alert przychodzi codziennie o ustawionej godzinie, także gdy aplikacja jest zam
 - **Wyślij próbny alert** sprawdza, czy ten telefon je dostaje. Powinien przyjść w ciągu minuty.
 - **Włącz też powiadomienia innych swoich aplikacji spod tego samego adresu** (Zakupy, Moje seriale, skaner książek): ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia. One same nic nie wysyłają, ale bez tej zgody ich otwarcie wyłącza alerty Filipa. Gdy tak się stanie, Filip spróbuje włączyć je sam przy następnym otwarciu i powie o tym na dole ekranu.
 - **Mail „Filip: alerty są wyłączone”** przychodzi, gdy telefon przestał przyjmować alerty. Skrypt sprawdza to co pół godziny, także przy zamkniętej aplikacji. Otwórz wtedy Filipa → Ustawienia i dotknij **Włącz alerty**. Za każdym razem przychodzi jeden mail.
+- **Zaległe alerty przychodzą tego samego dnia.** Gdy telefon nie miał internetu albo alerty się wyłączyły, pory z dzisiaj przyjdą razem w jednym powiadomieniu: od razu po powrocie internetu albo do ok. 5 minut po ponownym włączeniu alertów. O północy przepadają. Gdy wyłączysz alerty przyciskiem, zaległych nie będzie.
 - **Plan dnia i alerty są niezależne.** Gdy zmienisz godzinę karmienia w Planie dnia, zmień ją też w Alertach.
 
 Gdy alert nie przyszedł, sprawdź po kolei:
@@ -154,6 +155,8 @@ Tylko gdy Claude o to poprosi:
 3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Przy przejściu z 0.9 na 1.0** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody.
 
 **Przy przejściu z 0.8 na 0.9** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody.
 

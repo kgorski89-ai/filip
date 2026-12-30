@@ -69,17 +69,28 @@ function zListy({ set, lista }) {
   return wybrane.filter(w => minelo(w) === ostatnia);
 }
 
-/** Chrome wymaga, żeby po każdym alercie coś było widać. Ten sam napis zastępuje poprzedni, ale znowu daje znać. */
+const napis = pory => pory.map(p => `${p.co} o ${p.godzina}`).join(', ');
+let trwa = null, ostatni = { tag: '', kiedy: 0 };
+
+/**
+ * Chrome wymaga, żeby po każdym alercie coś było widać. Ten sam napis zastępuje poprzedni i znowu daje znać, ale nie w ciągu minuty:
+ * po powrocie internetu przychodzą wszystkie zaległe alerty naraz i każdy ma tę samą treść. Android ucina długi tytuł, dlatego jest
+ * w nim tylko ostatnia pora, a wcześniejsze są pod nim.
+ */
 async function pokazAlert() {
   const pamiec = await zPamieci();
   let pory = [];
   try { pory = await zeSkryptu(pamiec.set); } catch { /* brak odpowiedzi albo telefon nie jest połączony */ }
   if (!pory.length) pory = zListy(pamiec);
-  const napis = `Filip: ${pory.map(p => `${p.co} o ${p.godzina}`).join(', ') || 'karmienie albo spacer'}`;
-  return self.registration.showNotification(napis, { body: pory.length ? '' : 'Godziny są w aplikacji: Karta → Alerty.', tag: napis,
-    renotify: true, icon: 'icons/filip-192.png', lang: 'pl' });
+  const zOstatniej = p => p.godzina === pory.at(-1).godzina, wczesniej = pory.filter(p => !zOstatniej(p));
+  const tytul = `Filip: ${napis(pory.filter(zOstatniej)) || 'karmienie albo spacer'}`;
+  const body = !pory.length ? 'Godziny są w aplikacji: Karta → Alerty.' : wczesniej.length ? `Wcześniej: ${napis(wczesniej)}` : '';
+  const tag = pory.length ? tytul + body : tytul, renotify = tag !== ostatni.tag || Date.now() - ostatni.kiedy > 60000;
+  ostatni = { tag, kiedy: Date.now() };
+  return self.registration.showNotification(tytul, { body, tag, renotify, icon: 'icons/filip-192.png', lang: 'pl' });
 }
-self.addEventListener('push', e => e.waitUntil(pokazAlert()));
+/** Alerty, które przychodzą naraz, pytają skrypt raz i pokazują jedno powiadomienie. */
+self.addEventListener('push', e => e.waitUntil(trwa ??= pokazAlert().finally(() => { trwa = null; })));
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(o => (o[0] ? o[0].focus() : self.clients.openWindow('./'))));

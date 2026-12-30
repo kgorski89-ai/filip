@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026. Na telefonie okazało się, że nie działa po samym powrocie do Filipa, dlatego wersja 0.10.2 ze skryptem 0.9 dodaje odzyskiwanie zgody i mail z ostrzeżeniem (ustalenia 147–149). Jest opublikowana 30.12.2026 i czeka na wklejenie skryptu oraz sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026. Na telefonie okazało się, że nie działa po samym powrocie do Filipa, dlatego wersja 0.10.2 ze skryptem 0.9 dodaje odzyskiwanie zgody i mail z ostrzeżeniem (ustalenia 147–149). Jest opublikowana 30.12.2026, skrypt 0.9 jest wklejony, mail z ostrzeżeniem przychodzi, a po powrocie do Filipa alerty włączają się same (potwierdzone przez Karola 30.12.2026). Wersja 0.10.3 ze skryptem 1.0 wysyła zaległe alerty do końca dnia (ustalenia 150–155). Jest opublikowana 30.12.2026 i czeka na wklejenie skryptu oraz sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -20,7 +20,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
-10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109 i 146–149).
+10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109 i 146–155).
 11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99, 111–130 i 140–143).
 
 ## Nie robimy
@@ -202,9 +202,9 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 100. **Miejsce:** Karta → Alerty, między „Plan dnia” i „Kontakty”, bo dolne menu ma zostać takie, jak w ustaleniu 29. W Ustawieniach są: stan na tym telefonie, ostatnia wysyłka, próbny alert i wyłączenie.
 101. **Zakładka „Alerty”:** Co, Godzina, Osoba, Od, Do, Skąd wpis. Pora ma godzinę, a nieobecność dni. Jedna zakładka wystarcza na obie rzeczy.
 102. **Na start** skrypt wpisuje godziny karmienia z Planu dziennego, ale bez osoby, bo jej nie zgaduje. Pora bez osoby nikogo nie powiadamia, a na liście ma czerwony napis „wybierz osobę”.
-103. Alert wychodzi do 30 minut od swojej pory, raz. Nieudaną wysyłkę skrypt ponawia co 5 minut. Pora dodana albo przesunięta tuż po swojej godzinie może przyjść od razu.
+103. Alert wychodzi do 30 minut od swojej pory, raz. Nieudaną wysyłkę skrypt ponawia co 5 minut, od wersji 1.0 do końca dnia (ustalenie 150). Pora dodana albo przesunięta tuż po swojej godzinie może przyjść od razu.
 104. **Treść** telefon pobiera ze skryptu w chwili alertu, bo lista w telefonie bywa stara, gdy ktoś dawno nie otwierał aplikacji. Gdy skrypt nie odpowie w 6 sekund, telefon bierze ostatnią minioną porę ze swojej listy. To uzupełnia ustalenie 86.
-105. Kilka por z tego samego sprawdzenia przychodzi w jednym alercie. Gdy telefon był bez internetu, po powrocie pokazuje wszystkie pory z ostatniej godziny. Starszych alertów Google nie dostarcza.
+105. Kilka por z tego samego sprawdzenia przychodzi w jednym alercie. Gdy telefon był bez internetu, po powrocie pokazuje wszystkie nieodebrane pory z tego dnia (do wersji 0.9 skryptu: z ostatniej godziny).
 106. Pory osoby odłączonej w arkuszu przejmuje ta, która została. Osoba bez włączonych alertów ma na liście czerwony napis, a jej alerty nie przechodzą na drugą osobę.
 107. „Jestem” kończy nieobecność wczorajszym dniem, więc wiersz zostaje w arkuszu. Nieobecność zaznaczona tego samego dnia trafia do Kosza. Nieobecność zawsze zaczyna się dziś.
 108. Kto dostaje alert, liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Test porównuje je w 392 układach.
@@ -264,9 +264,18 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 ### Alerty, które same się wyłączały (zgłoszenie Karola z 30.12.2026)
 
 146. **Zgoda na powiadomienia jest wspólna dla całego adresu `kgorski89-ai.github.io`**, a są pod nim też inne aplikacje Karola. Według kodu Chromium (sprawdzone 30.12.2026) przy każdym otwarciu zainstalowanej aplikacji Chrome przyjmuje jej zgodę dla całego adresu. Gdy otwarta aplikacja zgody nie ma, Chrome kasuje adres alertów Filipa, a następna wysyłka kończy się kodem 410. Taki kod był w raporcie Karola, a próba na telefonie to potwierdziła: po otwarciu Zakupów alerty zniknęły, a po włączeniu powiadomień Zakupów już nie znikały. Pomaga więc włączenie powiadomień tamtych aplikacji w ustawieniach telefonu, choć same nic nie wysyłają.
-147. **Telefon sam odnawia adres** po odczycie arkusza, czyli przy każdym otwarciu aplikacji, i mówi o tym w dymku. Robi to tylko wtedy, gdy alerty były włączone na tym telefonie. Chrome oddaje Filipowi zgodę dopiero przy pełnym uruchomieniu, a nie po powrocie z tła. Dlatego Filip prosi o nią wtedy sam, a po odmowie nie pyta drugi raz. Tej prośby bez telefonu nie dało się sprawdzić. Alertów wyłączonych ręcznie i włączonych na innym telefonie nie rusza. Dopóki nikt nie otworzy Filipa, alerty nie przychodzą, bo zamknięta aplikacja o stracie nie wie.
+147. **Telefon sam odnawia adres** po odczycie arkusza, czyli przy każdym otwarciu aplikacji, i mówi o tym w dymku. Robi to tylko wtedy, gdy alerty były włączone na tym telefonie. Chrome oddaje Filipowi zgodę dopiero przy pełnym uruchomieniu, a nie po powrocie z tła. Dlatego Filip prosi o nią wtedy sam, a po odmowie nie pyta drugi raz. Na telefonie Karola działa (potwierdzone 30.12.2026). Alertów wyłączonych ręcznie i włączonych na innym telefonie nie rusza. Dopóki nikt nie otworzy Filipa, alerty nie przychodzą, bo zamknięta aplikacja o stracie nie wie.
 148. **Bezpiecznik** (prośba Karola z 30.12.2026): skrypt co pół godziny sprawdza po cichu, czy telefon może dostać alert. Wysyła zapytanie podpisane innym kluczem, które Google zawsze odrzuca, więc na telefonie nic się nie pokazuje. Sprawdzone w prawdziwej usłudze 30.12.2026: działający adres daje 403, a skasowany po kilkunastu sekundach 410. Inne kody i brak odpowiedzi skrypt pomija, żeby awaria Google nie wysyłała fałszywych maili.
 149. **Mail o wyłączonych alertach** idzie do właściciela arkusza, także wtedy, gdy chodzi o drugą osobę. Jest jeden na każdą utratę adresu, a nie co pół godziny (wybór Claude'a). Gdy przez to nie dotarł alert, mail podaje jego porę. Nie ma go po ręcznym wyłączeniu alertów ani wtedy, gdy telefon zdążył odnowić adres.
+
+### Zaległe alerty (prośba Karola z 30.12.2026)
+
+150. **Alert, który nie doszedł, przychodzi po przywróceniu alertów, najpóźniej tego samego dnia.** O północy zaległe przepadają. Wyjątek to późny wieczór: alert wysłany po 23.00 Google trzyma przez godzinę, a skrypt ponawia go przez 30 minut, więc może przyjść tuż po północy.
+151. **Obejmuje cztery przyczyny:** telefon bez internetu (Google trzyma alert do północy), utratę adresu, nieudaną wysyłkę i przerwę w pracy zegara Google. Po utracie adresu wracają też alerty, które Google przyjął, a telefon ich nie odebrał.
+152. **Zaległych nie ma ten, kto wyłączył alerty sam albo włącza je pierwszy raz** (wybór Claude'a). Inaczej po włączeniu wieczorem przyszłyby pory z całego dnia. Z tego samego powodu pora dopisana po południu na 7.00 nie przychodzi od razu.
+153. **Liczy się stan z chwili wysłania** (wybór Claude'a). Pora usunięta albo przesunięta nie przychodzi jako zaległa. Zaległą porę osoby, która zaznaczyła nieobecność, dostaje druga osoba, jeśli nikt jej jeszcze nie dostał.
+154. **Wszystkie zaległe są w jednym powiadomieniu.** W tytule jest ostatnia pora, a pod nim „Wcześniej: …”, bo Android ucina długi tytuł. Po powrocie internetu Google oddaje czekające alerty naraz, więc telefon scala je w jeden i daje znać raz.
+155. **Wersja skryptu po 0.9 to 1.0, a nie 0.10.** Telefon porównuje ją jak liczbę, więc 0.10 uznałby za starszą od 0.2. Znalazły to testy.
 
 ## Scenariusze testowe
 
@@ -297,6 +306,8 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 25. Dodaję zdjęcie wymiotów i zaznaczam „Treść wrażliwa”. W Dzienniku jest rozmazane, a po dotknięciu wyraźne. To samo robię ze zdjęciem wgranym wcześniej.
 26. Zapisałem samo zdjęcie kału. Następnego dnia wchodzę do wpisu i zaznaczam „inny kolor”.
 27. Otwieram inną swoją aplikację bez zgody na powiadomienia i odkładam telefon. W ciągu ok. pół godziny przychodzi jeden mail, że alerty są wyłączone. Dotykam „Włącz alerty” i następny alert przychodzi.
+28. Telefon jest w trybie samolotowym od 11.00 do 15.00, a pora była o 12.00. Po włączeniu internetu alert przychodzi.
+29. Alerty wyłączyły się przed porą o 12.00, a Filipa otwieram o 15.00. W ciągu ok. 5 minut przychodzi zaległy alert. Następnego dnia rano już by nie przyszedł.
 
 ## Etapy
 

@@ -87,6 +87,8 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Zgoda na powiadomienia jest wspólna z innymi aplikacjami Karola** spod tego adresu. Otwarcie takiej bez zgody kasuje adres alertów (kod 410), a `odnowAlert` w `akcje-alertu.js` zakłada nowy (ustalenia 146 i 147).
 - **Ciche sprawdzanie adresu** (`sprawdzAdresy_`) musi mieć inny klucz niż alerty. Z właściwym co pół godziny pokazywałoby się powiadomienie (ustalenie 148).
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
+- **Zaległy alert** wychodzi do końca dnia tylko wtedy, gdy pora jest w `zalegle` albo zegar Google'a stał (`poryTeraz_`, ustalenia 150–153). W testach zegar musi ruszać co 5 minut, bo skok o kilka godzin to właśnie taka przerwa.
+- **Wersję skryptu telefon porównuje jak liczbę**, więc po 1.9 jest 2.0, a nie 1.10 (ustalenie 155).
 - **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
 - **Zdjęcie jest w dwóch miejscach** (`filip-zdjecia` i link w arkuszu), dopóki następna wymiana nie potwierdzi linku. Pokazuje je `zdjeciaWpisu`, a porządkuje `uporzadkuj` w `wysylka-zdjec.js` (ustalenia 125–128).
 - **„Wrażliwe” to `#wrazliwe` na końcu linku** w arkuszu (ustalenie 142). Linki czytaj tylko przez `linkiZdjec`, a porządki niech zapisują tylko prawdziwą zmianę, bo każde `zmien` uruchamia następną wymianę.

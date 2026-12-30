@@ -4,7 +4,7 @@ import { cz, doskutku, idz, klik, q, tekst, wyniki, wyslij, zmyslonyArkusz } fro
 import { udawanyGoogle } from '/test/udawany-google.js';
 import { hmac256, sha256 } from '/test/skroty.js';
 
-const ADRES = 'https://fcm.googleapis.com/fcm/send/abc:DEF_1-2';
+export const ADRES = 'https://fcm.googleapis.com/fcm/send/abc:DEF_1-2';
 const zB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
 const zawartosc = t => JSON.parse(new TextDecoder().decode(zB64(t)));
 
@@ -26,7 +26,7 @@ async function testySkrotow(ok) {
 }
 
 /** Dwie połączone osoby i lista por wpisana w arkuszu. */
-async function skryptZPorami(...pory) {
+export async function skryptZPorami(...pory) {
   const g = await udawanyGoogle(zmyslonyArkusz());
   g.przygotuj(); g.doGet(); g.odpowiedzi.push('Ala', ''); g.polaczTelefon(); g.odpowiedzi.push('Olek', ''); g.polaczTelefon();
   g.karty.get('Alerty').dane.push(...pory.map(([co, godzina, osoba]) => [co, godzina, osoba, '', '', 'Opiekun']));
@@ -51,11 +51,11 @@ async function testySkryptu(ok) {
   ok('zły adres', ['http://a.pl/x', 'https://a.pl', 'jutro'].map(adres => g.zapytaj(ala, 'alert', { adres }).kod),
     ['ALERT', 'ALERT', 'ALERT']);
 
-  ok('przed porą i pół godziny po niej nic', o('2027-03-10T15:59+01:00', '2027-03-10T16:30+01:00', '2027-03-10T09:00+01:00'), 0);
+  ok('przed porą nic', o('2027-03-10T09:00+01:00', '2027-03-10T15:59+01:00'), 0);
   ok('raz dziennie, choć zegar sprawdza co 5 minut', o('2027-03-10T16:02+01:00', '2027-03-10T16:07+01:00', '2027-03-10T16:12+01:00'), 1);
   ok('następnego dnia znowu, także w czasie letnim', o('2027-03-11T16:00+01:00', '2027-07-10T16:04+02:00'), 2);
   const a = g.alerty[0], p = await sprawdzPodpis(a.headers.Authorization), t = Date.parse('2027-03-10T16:02+01:00') / 1000;
-  ok('wysyłka bez treści', [a.url, a.method, a.payload, a.headers.TTL, a.headers.Urgency], [ADRES, 'post', '', '3600', 'high']);
+  ok('wysyłka bez treści', [a.url, a.method, a.payload, a.headers.TTL, a.headers.Urgency], [ADRES, 'post', '', '28680', 'high']);
   ok('podpis ES256', [p.dobry, p.dlugosc, p.k === publiczny, p.naglowek], [true, 64, true, { typ: 'JWT', alg: 'ES256' }]);
   ok('adresat i ważność poniżej doby', [p.tresc.aud, p.tresc.exp - t], ['https://fcm.googleapis.com', 12 * 3600]);
   const podpisy = await Promise.all(g.alerty.map(x => sprawdzPodpis(x.headers.Authorization)));
@@ -135,8 +135,8 @@ async function testyTresci(ok) {
   ok('telefon bez internetu: po powrocie oba alerty mają obie pory', [tresc('2027-03-11T07:45+01:00'), tresc('2027-03-11T07:45+01:00')],
     [['spacer 7.00', 'karmienie 7.30'], ['spacer 7.00', 'karmienie 7.30']]);
   o('2027-03-12T07:01+01:00', '2027-03-12T12:00+01:00');
-  ok('niedostarczony alert sprzed godziny nie wraca', tresc('2027-03-12T12:01+01:00'), ['karmienie 12.00']);
-  ok('stara treść też nie', tresc('2027-03-12T18:00+01:00'), []);
+  ok('niedostarczony alert wraca w następnym', tresc('2027-03-12T12:01+01:00'), ['spacer 7.00', 'karmienie 7.30', 'karmienie 12.00']);
+  ok('ale nie następnego dnia', tresc('2027-03-13T00:01+01:00'), []);
   g.kodAlertu = 503; o('2027-03-13T07:00+01:00'); ok('nieudana wysyłka nie zostawia treści', tresc('2027-03-13T07:01+01:00'), []);
   g.kodAlertu = 201; g.oGodzinie('2027-03-13T17:05+01:00', () => g.zapytaj(ala, 'proba'));
   ok('próbny alert', [tresc('2027-03-13T17:05+01:00'), g.alerty.at(-1).url], [['próbny alert 17.05'], ADRES]);
@@ -244,17 +244,22 @@ async function testyOdnowienia(ok) {
   await P.rozlacz(); p.koniec();
 }
 
-/** Uruchamia prawdziwy sw.js na udawanym telefonie. „pamiec” to dane, które aplikacja zapisała w telefonie. */
+/** Uruchamia prawdziwy sw.js na udawanym telefonie. */
+export async function udawanySw() {
+  const reakcje = {}, t = { pokazane: [], otwarte: [], okna: [] };
+  const self = { addEventListener: (n, f) => { reakcje[n] = f; },
+    registration: { showNotification: async (...x) => { t.pokazane.push(x); } },
+    clients: { matchAll: async () => t.okna, openWindow: async u => { t.otwarte.push(u); } } };
+  new Function('self', 'location', await (await fetch('/sw.js')).text())(self, location);
+  t.zdarzenie = async (n, e = {}) => { let koniec; reakcje[n]({ ...e, waitUntil: x => { koniec = x; } }); await koniec; };
+  t.alert = async () => { await t.zdarzenie('push', { data: null }); return t.pokazane.at(-1); };
+  return t;
+}
+
 async function testyPokazania(ok) {
   const D = await import('/js/dane.js'), P = await import('/js/polaczenie.js');
-  const { g, ala } = await skryptZPorami(['karmienie', '16.00', 'Ala']);
-  const reakcje = {}, pokazane = [], otwarte = [];
-  let okna = [];
-  const self = { addEventListener: (n, f) => { reakcje[n] = f; }, registration: { showNotification: async (...x) => { pokazane.push(x); } },
-    clients: { matchAll: async () => okna, openWindow: async u => { otwarte.push(u); } } };
-  new Function('self', 'location', await (await fetch('/sw.js')).text())(self, location);
-  const zdarzenie = async (n, e = {}) => { let koniec; reakcje[n]({ ...e, waitUntil: x => { koniec = x; } }); await koniec; };
-  const alert = async () => { await zdarzenie('push', { data: null }); return pokazane.at(-1); };
+  const { g, ala } = await skryptZPorami(['karmienie', '16.00', 'Ala']), t = await udawanySw();
+  const { alert, otwarte, pokazane, zdarzenie } = t;
 
   await D.przyjmij({ ...D.S.serwer, alerty: null }, [], []); // pora 16.00 z poprzednich testów psułaby wynik między 16.00 a 16.35
   ok('niepołączony telefon też coś pokazuje', [(await alert())[0], pokazane[0][1].body],
@@ -281,7 +286,7 @@ async function testyPokazania(ok) {
 
   let zamkniete = 0; const notification = { close: () => { zamkniete++; } };
   await zdarzenie('notificationclick', { notification });
-  okna = [{ focus: async () => { otwarte.push('focus'); } }]; await zdarzenie('notificationclick', { notification });
+  t.okna = [{ focus: async () => { otwarte.push('focus'); } }]; await zdarzenie('notificationclick', { notification });
   ok('dotknięcie otwiera aplikację', [zamkniete, otwarte], [2, ['./', 'focus']]);
   await P.rozlacz();
 }

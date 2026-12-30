@@ -56,7 +56,9 @@ export default async function testy() {
   const spokoj = () => doskutku(() => !P.stan.trwa && !D.S.kolejka.length, 'koniec wysyłania');
   const odczyt = async () => { await P.odRazu(); await spokoj(); await cz(20); };
   const arkusz = () => g.wiersze('Alerty').map(x => x.slice(0, 6));
-  const doKogo = chwila => { const przed = g.alerty.length; g.oGodzinie(chwila);
+  // Zegar ruszył też 5 minut wcześniej. Bez tego skrypt uznałby, że stał od poprzedniej próby, i wysłałby zaległe.
+  const doKogo = chwila => { g.wl.set('zegar', JSON.stringify({ kiedy: Date.parse(chwila) - 300000 }));
+    const przed = g.alerty.length; g.oGodzinie(chwila);
     return g.alerty.slice(przed).map(x => x.url.replace(ADRES, '')); };
   const dzien = async dz => { globalThis.__dzis = dz; await idz('#/'); await idz('#/karta'); };
   globalThis.__dzis = DZIS;

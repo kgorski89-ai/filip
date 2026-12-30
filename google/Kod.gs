@@ -1,5 +1,5 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 0.9)
+ * FILIP – część w Arkuszu Google (wersja 1.0)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -9,12 +9,13 @@
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
  * O porach z zakładki „Alerty” wysyła przypomnienie na telefon przypisanej osoby, a gdy jej nie ma, na telefon drugiej.
+ * Alert, który nie doszedł, wysyła jeszcze raz, gdy tylko się da, ale najpóźniej tego samego dnia.
  * Co pół godziny sprawdza, czy telefon może dostać alert, a gdy nie może, wysyła o tym maila.
  * Zdjęcia objawów zapisuje w swoim folderze na Dysku, a link w kolumnie „Zdjęcie”. Dostęp ma tylko do plików, które sam tam
  * założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.9';
+const WERSJA = '1.0'; // telefon porównuje ją jak liczbę, więc po 0.9 nie może być 0.10
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
 /** „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa. */
@@ -40,8 +41,9 @@ const ANKIETA = { arkusz: 'Ankieta LOAD', kolumny: ['Nr', 'Część', 'Pytanie',
 const DATY = ['data', 'od', 'do'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /**
- * Alert wychodzi w ciągu „okno” minut od swojej pory. „coIle” to minuty między sprawdzeniami godziny, a „waznosc” to sekundy,
- * przez które Google czeka na telefon bez internetu. „adres” to minuty między sprawdzeniami, czy telefon ma jeszcze adres.
+ * Alert wychodzi w ciągu „okno” minut od swojej pory, a zaległy do końca dnia (ustalenie 150). „coIle” to minuty między sprawdzeniami
+ * godziny. Google czeka na telefon bez internetu do północy, a późnym wieczorem przynajmniej „waznosc” sekund.
+ * „adres” to minuty między sprawdzeniami, czy telefon ma jeszcze adres.
  * Nieobecność to wiersz tej samej zakładki, tylko bez godziny.
  */
 const ALERT = { okno: 30, coIle: 5, waznosc: 3600, adres: 30, nieobecnosc: 'nieobecność' };
@@ -615,10 +617,20 @@ function ustawAlert_(d, osoba) {
   if (d.adres && !/^https:\/\/[\w.-]+\/[\w.~:%=\/-]{1,1000}$/.test(d.adres)) throw blad_('ALERT', 'Telefon podał niepoprawny adres.');
   return podBlokada_(() => {
     const alerty = zapisane_('alerty');
-    if (d.adres) alerty[osoba] = { adres: d.adres }; else delete alerty[osoba];
+    if (d.adres) { oddajNieodebrane_(z_(alerty, osoba) || {}); alerty[osoba] = { adres: d.adres }; } else delete alerty[osoba];
     zapamietaj_('alerty', alerty);
     return { alert: stanAlertu_(osoba) };
   });
+}
+
+/** Alerty, które Google przyjął, a telefon stracił adres, zanim je odebrał. Na nowy adres muszą wyjść jeszcze raz. */
+function oddajNieodebrane_(a) {
+  const klucze = swieze_(a.czekaja).map(p => p.klucz).filter(Boolean); // próbny alert klucza nie ma
+  if (!klucze.length) return;
+  const wyslane = zapisane_('wyslane'), zalegle = zapisane_('zalegle');
+  klucze.forEach(x => { delete wyslane[x]; zalegle[x] = 1; });
+  zapamietaj_('wyslane', wyslane);
+  zapamietaj_('zalegle', zalegle);
 }
 
 function probnyAlert_(d, osoba) {
@@ -648,7 +660,13 @@ function trescAlertu_(d, osoba) {
 }
 
 /** Starszych alertów Google już nie dostarczy, więc nie mogą pojawić się przy następnym. */
-const swieze_ = pory => (pory || []).filter(p => p.kiedy > Date.now() - ALERT.waznosc * 1000);
+const swieze_ = pory => (pory || []).filter(p => p.koniec > Date.now());
+
+/** Ile sekund Google ma czekać na telefon bez internetu. */
+function waznoscAlertu_() {
+  const minut = minuty_(Utilities.formatDate(new Date(), skoroszyt_().getSpreadsheetTimeZone(), 'HH.mm'));
+  return Math.max(ALERT.waznosc, (1440 - minut) * 60);
+}
 
 /** „12.00” i „12:00” to minuty od północy, a wszystko inne to null. */
 function minuty_(godzina) {
@@ -659,13 +677,18 @@ function minuty_(godzina) {
 /** Osoby, przy których w tym polu coś jest: „adres” telefonu albo „mail”, który trzeba wysłać. */
 const osobyZ_ = pole => { const a = zapisane_('alerty'); return Object.keys(a).filter(o => a[o][pole]); };
 
-/** Uruchamia ją zegar co „coIle” minut. */
+/** Uruchamia ją zegar co „coIle” minut. Chwilę ostatniego udanego sprawdzenia zapisuje, bo zegar Google'a może stanąć na dłużej. */
 function wyslijAlerty() {
-  if (!osobyZ_('adres').length && !osobyZ_('mail').length) return;
-  podBlokada_(() => { wyslijPory_(); sprawdzAdresy_(); wyslijMaile_(); });
+  podBlokada_(() => {
+    if (Object.keys(zapisane_('alerty')).length) { wyslijPory_(); sprawdzAdresy_(); wyslijMaile_(); }
+    zapamietaj_('zegar', { kiedy: Date.now() });
+  });
 }
 
-/** Nieudaną wysyłkę ponawia przy następnym sprawdzeniu, aż minie „okno”. */
+/**
+ * Nieudaną wysyłkę ponawia przy następnych sprawdzeniach do końca dnia. Pora osoby, której telefon stracił adres, też czeka do końca
+ * dnia („zalegle”). Kto alertów nie włączył albo wyłączył je sam, zaległych nie ma, więc po włączeniu nie dostanie całego dnia naraz.
+ */
 function wyslijPory_() {
   const k = { s: skoroszyt_(), tabele: {} };
   if (!k.s.getSheetByName(ZAKLADKI.alerty.arkusz)) return; // nowy skrypt, a „Przygotuj arkusz” jeszcze nie wybrane
@@ -678,6 +701,9 @@ function wyslijPory_() {
   });
   Object.keys(wyslane).filter(p => wyslane[p] < Date.now() - 2 * 864e5).forEach(p => { delete wyslane[p]; });
   zapamietaj_('wyslane', wyslane);
+  const alerty = zapisane_('alerty'), zalegle = {};
+  pory.filter(p => !wyslane[p.klucz] && odbiorcy_(p, wpisy).some(o => z_(alerty, o))).forEach(p => { zalegle[p.klucz] = 1; });
+  zapamietaj_('zalegle', zalegle);
 }
 
 /**
@@ -714,6 +740,7 @@ function wyslijMaile_() {
           + (pory.length ? 'Nie dotarło: ' + pory.join(', ') + '.\n\n' : '')
           + 'Co zrobić: otwórz na tym telefonie aplikację Filip → Ustawienia i dotknij „Włącz alerty”. Gdy tego przycisku nie ma, '
           + 'alerty już działają.\n' + ADRES_APLIKACJI + '#/ustawienia\n\n'
+          + 'Gdy zrobisz to jeszcze dziś, zaległe alerty z dzisiaj przyjdą w ciągu kilku minut.\n\n'
           + 'Zwykle wyłącza je otwarcie innej Twojej aplikacji spod tego samego adresu. Żeby się to nie powtarzało, włącz jej '
           + 'powiadomienia: ustawienia telefonu → Aplikacje → nazwa aplikacji → Powiadomienia.' });
     } catch (x) { return; }
@@ -722,14 +749,20 @@ function wyslijMaile_() {
   });
 }
 
-/** Pory, które minęły przed chwilą. Pora tuż przed północą należy jeszcze do poprzedniego dnia. */
+/**
+ * Pory, które minęły przed chwilą, i zaległe z tego dnia, od najstarszej. Zaległa jest ta, która nie wyszła, i ta, która minęła, gdy zegar
+ * Google'a stał. Innych nie, bo pora dopisana po południu na 7.00 przyszłaby od razu. Pora tuż przed północą należy jeszcze do
+ * poprzedniego dnia.
+ */
 function poryTeraz_(k, wpisy) {
   const teraz = Date.now(), czas = (kiedy, wzor) => Utilities.formatDate(new Date(kiedy), k.strefa, wzor);
-  const minut = minuty_(czas(teraz, 'HH.mm'));
-  return wpisy.filter(w => w.co !== ALERT.nieobecnosc && minuty_(w.godzina) !== null)
-    .map(w => Object.assign({}, w, { minelo: (minut - minuty_(w.godzina) + 1440) % 1440 })).filter(w => w.minelo < ALERT.okno)
-    .map(w => { const dzien = czas(teraz - w.minelo * 60000, 'yyyy-MM-dd');
-      return { co: w.co, godzina: w.godzina, osoba: w.osoba, dzien: dzien, klucz: [dzien, w.godzina, w.id].join(' ') }; });
+  const minut = minuty_(czas(teraz, 'HH.mm')), zalegle = zapisane_('zalegle');
+  const przerwa = (teraz - (zapisane_('zegar').kiedy || teraz)) / 60000;
+  return wpisy.filter(w => w.co !== ALERT.nieobecnosc && minuty_(w.godzina) !== null).map(w => {
+    const minelo = (minut - minuty_(w.godzina) + 1440) % 1440, dzien = czas(teraz - minelo * 60000, 'yyyy-MM-dd');
+    return { co: w.co, godzina: w.godzina, osoba: w.osoba, minelo: minelo, dzien: dzien, klucz: [dzien, w.godzina, w.id].join(' ') };
+  }).filter(p => p.minelo < ALERT.okno || (p.minelo <= minut && (p.minelo < przerwa || z_(zalegle, p.klucz))))
+    .sort((a, b) => b.minelo - a.minelo);
 }
 
 /**
@@ -746,10 +779,12 @@ function odbiorcy_(pora, wpisy) {
 /** Wysyła jeden alert i zostawia dla telefonu listę por, bo sam alert idzie bez treści. */
 function wyslijOsobie_(osoba, pory) {
   const alerty = zapisane_('alerty'), a = alerty[osoba];
-  const kod = wyslijAlert_(a.adres, zapisane_('kluczAlertow')), dobrze = kod >= 200 && kod < 300;
+  const sekundy = waznoscAlertu_(), koniec = Date.now() + sekundy * 1000;
+  const kod = wyslijAlert_(a.adres, zapisane_('kluczAlertow'), sekundy), dobrze = kod >= 200 && kod < 300;
   a.ostatni = { kiedy: Date.now(), kod: kod };
   if (dobrze) {
-    a.czekaja = swieze_(a.czekaja).concat(pory.map(p => ({ co: p.co, godzina: p.godzina, kiedy: Date.now() })));
+    a.czekaja = swieze_(a.czekaja).concat(pory.map(p => ({ co: p.co, godzina: p.godzina, klucz: p.klucz, kiedy: Date.now(),
+      koniec: koniec }))); // „kiedy” czyta jeszcze skrypt 0.9, dopóki nowy nie jest wdrożony
     a.sprawdzony = Date.now();
   }
   if (przepadl_(kod)) zgubAdres_(a, pory);
@@ -758,13 +793,13 @@ function wyslijOsobie_(osoba, pory) {
 }
 
 /** Zwraca kod odpowiedzi (201 to przyjęty alert) albo opis błędu, bez adresu telefonu. Pokazuje go aplikacja. */
-function wyslijAlert_(adres, klucz) {
+function wyslijAlert_(adres, klucz, sekundy) {
   const kod = x => bezDopelnienia_(Utilities.base64EncodeWebSafe(JSON.stringify(x)));
   const tresc = kod({ typ: 'JWT', alg: 'ES256' }) + '.' +
     kod({ aud: /^https:\/\/[^\/]+/.exec(adres)[0], exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: ADRES_APLIKACJI });
   try {
     return UrlFetchApp.fetch(adres, { method: 'post', contentType: 'application/octet-stream', payload: '', muteHttpExceptions: true,
-      headers: { TTL: String(ALERT.waznosc), Urgency: 'high', // „high” budzi uśpiony telefon
+      headers: { TTL: String(sekundy || ALERT.waznosc), Urgency: 'high', // „high” budzi uśpiony telefon
       Authorization: 'vapid t=' + tresc + '.' + podpis_(tresc, klucz.tajny) + ', k=' + klucz.publiczny } }).getResponseCode();
   } catch (x) { return String(x.message).replace(/https?:\S+/g, '…').slice(0, 200); }
 }
