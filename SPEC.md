@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) opublikowany 30.12.2026, czeka na nowy skrypt i sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) opublikowany 30.12.2026, czeka na nowy skrypt i sprawdzenie na telefonie. Etapy 4 i 5 omówione 30.12.2026 (ustalenia 57–76), czekają na zgodę Karola. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -19,8 +19,8 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 6. **Dwie osoby.** Druga osoba ma tę samą aplikację i te same możliwości. Przy każdym wpisie widać, kto go dodał.
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
-9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, szczegóły do omówienia).
-10. **Alerty o karmieniu i spacerach** (etap 5, szczegóły do omówienia).
+9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
+10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76).
 
 ## Nie robimy
 
@@ -137,6 +137,32 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 55. Badanie bez dokładnej daty nie pokazuje się w Wynikach.
 56. Bez skryptu 0.3 reszta aplikacji działa, także waga z wykresem, a przy krwi, moczu i kale jest informacja, co zrobić.
 
+### Do etapu 4: ankieta LOAD (odpowiedzi Karola z 30.12.2026)
+
+57. **Pytania są w prywatnej zakładce arkusza**, a telefon pobiera je po połączeniu kluczem. W kodzie, testach i tym pliku nie może być ich treści, także po polsku: ankieta należy do University of Liverpool, a warunki Elanco zabraniają publikowania pytań. Warunki są pisane dla gabinetów i takiego prywatnego użycia wprost nie opisują. Karol o tym wie i wybrał tę drogę.
+58. **Tłumaczenie.** Warunki każą użyć polskiej wersji Elanco, jeśli istnieje. Druki Karola są po angielsku.
+59. **Punkty według druku:** 13 pytań, każde od 0 do 4, razem od 0 do 52. Im więcej, tym gorsza sprawność. Stopnie: łagodny 0–10, umiarkowany 11–20, ciężki 21–30, skrajny 31–52. Druk zaznacza, że wynik nie zastępuje badania u lekarza.
+60. **Wypełnia zawsze Karol**, żeby wyniki dało się porównać. Druga osoba widzi wyniki. Gdy poprzednią ankietę z aplikacji wypełnił ktoś inny, aplikacja pyta przed rozpoczęciem.
+61. **Termin** zostaje co 6 miesięcy. Ankietę można też wypełnić w dowolnym dniu, na przykład przed iniekcjami i po nich. Każda liczy się do terminu.
+62. W trakcie nie widać punktów ani poprzednich odpowiedzi, bo tak każe instrukcja druku. Zapisać można dopiero po odpowiedzi na wszystkie 13 pytań.
+63. **Po zapisaniu** widać sumę, stopień i wykres w czasie z wynikami z 2024 roku. Porównania pojedynczych odpowiedzi Karol nie wybrał.
+64. **Zestawienie dla lekarza** powstaje dopiero po dotknięciu przycisku: suma, stopień, przebieg i odpowiedzi z ostatniej ankiety, z podaniem autorów LOAD.
+65. **Zapis** to jeden wiersz w Rejestrze, taki jak dotąd („Ankieta LOAD: N punktów”), a 13 odpowiedzi trafia do kolumny „Szczegóły i wynik”. Dzięki temu termin, „Cofnij” i Kosz działają bez zmian. Zakładki Stawy aplikacja nadal nie zmienia.
+
+### Do etapu 5: alerty o karmieniu i spacerach (odpowiedzi Karola z 30.12.2026)
+
+66. Alert przychodzi **zawsze o ustawionej porze**. Karmienia i spacerów się nie odznacza, więc nic o nich nie trafia do Rejestru, także długość spaceru.
+67. **Każda pora ma przypisaną jedną osobę** i tylko ona dostaje alert. Przypisanie jest stałe, takie samo codziennie, także w weekend. Zmiana działa od razu na wszystkie dni.
+68. **Lista por jest w aplikacji:** godzina, karmienie albo spacer, osoba. Na start są w niej trzy karmienia z Planu dnia, a spacery Karol doda w telefonie. Później lista i Plan dnia są niezależne.
+69. **Nieobecność** (wyjazd, choroba) każdy zaznacza u siebie. Można podać ostatni dzień, wtedy alerty wracają same następnego dnia. Bez daty trwa, aż ta osoba dotknie „Jestem”.
+70. W czasie nieobecności jednej osoby druga dostaje wszystkie alerty.
+71. Gdy nieobecność zaznaczą obie osoby, alerty idą zwykłym trybem do przypisanych, a aplikacja o tym mówi. Inaczej nikt by nie wiedział, że przypomnienia ucichły (propozycja Claude'a).
+72. **Alert wysyła skrypt w arkuszu.** Zamknięta aplikacja nie przypomni o czasie sama: Chrome zakończył prace nad taką funkcją bez wydania jej. Skrypt może sprawdzać godzinę co kilka minut, więc alert może się spóźnić o kilka minut. Bezpłatne konto Google ma na to 90 minut pracy skryptu dziennie.
+73. Lista por i nieobecności muszą być w arkuszu, bo stamtąd czyta je skrypt. Potrzebują nowej zakładki i miejsca w kopii danych.
+74. Alert dochodzi tylko wtedy, gdy telefon ma internet i zgodę na powiadomienia. W Ustawieniach będzie widać, czy są włączone na tym telefonie, i przycisk próbnego alertu.
+75. Treść alertu to tylko pora i czynność, bez danych o zdrowiu.
+76. **Najpierw próba, potem reszta.** Obie osoby mają telefony z Androidem. Próba to jeden alert o stałej godzinie przy zamkniętej aplikacji, najpierw u Karola, potem u drugiej osoby. Gdy zawiedzie, wracamy do rozmowy o Kalendarzu Google.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -155,32 +181,31 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 14. Badanie kału 4 grudnia: odrobaczanie wypada 4 marca, a badanie 4 czerwca. Po tabletce podanej 20 marca badanie przesuwa się na 20 czerwca.
 15. Przychodzi wynik krwi i jest dopisany w arkuszu. W telefonie sam staje się ostatnim badaniem, a wyniki poza normą są na górze. Dotykam leukocytów i widzę wykres z normą oraz wszystkie wcześniejsze wartości.
 16. Nietypowy: wybieram starsze badanie z innego laboratorium. Widzę wartości bez oceny i zdanie, dlaczego.
+17. LOAD: odpowiadam na 13 pytań i zapisuję. Widzę sumę, stopień i nowy punkt na wykresie, a termin przesuwa się o 6 miesięcy. „Cofnij” przywraca poprzedni termin.
+18. Pomyłka: próbuję zapisać ankietę z 12 odpowiedziami. Aplikacja pokazuje, której brakuje.
+19. Alert o 16.00 przychodzi tylko do przypisanej osoby, przy zamkniętej aplikacji.
+20. Druga osoba zaznacza chorobę do piątku. Do piątku włącznie wszystkie alerty dostaje Karol, a od soboty każdy znowu swoje.
+21. Nietypowy: obie osoby zaznaczyły nieobecność. Alerty idą do przypisanych, a aplikacja o tym informuje.
 
 ## Etapy
 
 1. **Szybkie wpisy.** Dziś, Dodaj, dziennik objawów, karta i kontakty, synchronizacja, dwie osoby, praca bez internetu, kopia danych.
 2. **Żywienie, suplementy i leki sezonowe** z historią, przegląd Rejestru z poprawianiem wpisów.
 3. **Wyniki badań:** krew, mocz, kał i waga z przebiegiem w czasie.
-4. **Ankieta LOAD** wypełniana w aplikacji. **Najpierw zapytaj.**
-5. **Alerty o karmieniu i spacerach.** **Najpierw zapytaj.**
+4. **Ankieta LOAD** wypełniana w aplikacji.
+5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 
-Etapy 4 i 5 Karol dopisał 30.12.2026 tylko ogólnie. Także wtedy, gdy zleci od razu budowę, najpierw zadaj mu pytania, zapisz odpowiedzi w ustaleniach i poczekaj na zgodę. Kod powstaje dopiero potem.
+Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76. Kod powstaje dopiero po zgodzie Karola i po potwierdzeniu, że etap 3 działa na telefonie.
 
-### O co zapytać przed etapem 4 (LOAD)
+### Przed kodem etapu 4
 
-- Kto wypełnia ankietę, jak często i czy obie osoby osobno?
-- Co ma być widać po wypełnieniu: sama suma, porównanie z poprzednią, przebieg w czasie?
-- Czy zapisywać każdą odpowiedź, czy tylko sumę? Dziś suma jest w Rejestrze i w zakładce Stawy, a do Stawów aplikacja nie pisze.
-- Czy wynik ma być gotowy do pokazania lekarzowi?
-- Do sprawdzenia przez Claude'a: treść i punktacja z druku, który ma Karol, oraz czy wolno umieścić pytania w publicznym repozytorium.
+- Sprawdzić, czy Elanco ma polską wersję LOAD (może ją mieć ortopeda). Jeśli nie, Claude tłumaczy druk, a Karol czyta tłumaczenie.
+- Claude przygotowuje pytania w pliku w `prywatne/`, a Karol wkleja je do nowej zakładki arkusza. W testach są pytania zmyślone.
+- Wybrać sposób wysłania zestawienia lekarzowi i pokazać go Karolowi.
 
-### O co zapytać przed etapem 5 (karmienie i spacery)
+### Przed kodem etapu 5
 
-- O czym alert ma przypominać: że już pora, czy że ktoś jeszcze nie nakarmił albo nie wyszedł?
-- Kto ma go dostawać, o jakich godzinach i czy w weekendy tak samo?
-- Czy odznaczać karmienie i spacer, żeby druga osoba widziała, że to zrobione? Czy zapisywać długość spaceru?
-- Czy godziny karmienia brać z Planu dnia? Spacery nie mają tam godzin.
-- Czy wystarczą powtarzane wydarzenia w Kalendarzu Google, czy alert ma przychodzić z aplikacji?
-- Do sprawdzenia przez Claude'a: czy zamknięta aplikacja może przypomnieć o czasie bez płatnej usługi. Najpierw mała próba na telefonie Karola.
+- Sprawdzić bezpłatną drogę powiadomień z Apps Script na Androida (kandydat: Firebase Cloud Messaging), jej limity i to, co Karol musi założyć na swoim koncie. Klucz tej usługi zostaje we właściwościach skryptu, nigdy w repozytorium.
+- Zrobić próbę z ustalenia 76. Reszta etapu dopiero, gdy Karol potwierdzi, że alert przyszedł.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.
