@@ -2,7 +2,8 @@
 import { html, wstaw } from './html.js';
 import { S, dane, dzis, przywroc, rozstrzygnij, wczytaj } from './dane.js';
 import { danePolaczenia, odRazu, pilnuj, polacz, rozlacz, sprawdz, stan, synchronizuj, synchronizujZaChwile } from './polaczenie.js';
-import { dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw, wyslijFormularz } from './akcje.js';
+import { FORMULARZE_WPISOW, dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw } from './akcje.js';
+import { wyslijFormularz } from './formularze.js';
 import { brakujace, nazwaPliku, raport, trescKopii } from './kopia.js';
 import { bladOkna, odpowiedzNaPytanie, otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
 import { WAGA } from './config.js';
@@ -122,7 +123,7 @@ document.addEventListener('submit', async e => {
       'To nie jest link z maila. Skopiuj cały adres przycisku „Połącz telefon”.';
     return;
   }
-  await wyslijFormularz(f);
+  await wyslijFormularz(f, FORMULARZE_WPISOW);
 });
 
 okno.addEventListener('click', e => {

@@ -1,8 +1,9 @@
 // Zapisywanie: co się dzieje po dotknięciu kafelka, „Zapisz” w oknie, „Zmień”, „Cofnij” i „Usuń”.
 import { KAFELKI, SZCZEPIENIA, WAGA } from './config.js';
 import { dane, dodaj, dzis, usun, wpis, zmien } from './dane.js';
-import { dodajDni, jestDniem, kg, liczbaZTekstu, nowyWpis, opisCartrophenu, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
-import { bladOkna, otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
+import { Blad, dzienZ, tekst } from './formularze.js';
+import { kg, liczbaZTekstu, nowyWpis, opisCartrophenu, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
+import { otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
 import { oknoDnia, oknoGroomera, oknoObjawu, oknoSzczepienia, oknoWagi, oknoWpisu } from './widoki/okna.js';
 
 const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
@@ -69,16 +70,6 @@ export const wybierzObjaw = nazwa => otworz(oknoObjawu(dzis(), nazwa));
 
 // ───────── Formularze ─────────
 
-class Blad extends Error {}
-const tekst = v => String(v ?? '').trim().replace(/\s+/g, ' ');
-
-function dzienZ(f, brak = 'Wybierz dzień.') {
-  const kiedy = f.get('kiedy') ?? 'inny', data = kiedy === 'dzis' ? dzis() : kiedy === 'wczoraj' ? dodajDni(dzis(), -1) : f.get('data');
-  if (!jestDniem(data)) throw new Blad(brak);
-  if (data > dzis()) throw new Blad('Ten dzień jest w przyszłości.');
-  return data;
-}
-
 function wagaZ(f) {
   const n = liczbaZTekstu(f.get('kg'));
   if (n === null || n < WAGA.od || n > WAGA.do) throw new Blad(`Wpisz wagę od ${WAGA.od} do ${WAGA.do} kg, na przykład 20,5.`);
@@ -92,7 +83,7 @@ const numerZ = (f, pole, nazwa) => {
 };
 const NUMER_POTRZEBNY = 'Podaj dokładny dzień szczepienia. Jest w książeczce zdrowia.';
 
-const FORMULARZE = {
+export const FORMULARZE_WPISOW = {
   async groomer(f) {
     const rodzaje = f.getAll('co'), data = dzienZ(f), sprawdz = f.get('sprawdz') ? 'tak' : '';
     if (!rodzaje.length) throw new Blad('Zaznacz, co było zrobione.');
@@ -148,14 +139,6 @@ function popraw(zakladka, wpisy, nowe) {
   });
   zamknij();
   pokazDymek('Zmieniono.', ['Cofnij', () => { przed.forEach(([id, stare]) => zmien(zakladka, id, stare)); pokazDymek('Cofnięto.'); }]);
-}
-
-/** Zwraca false, gdy formularz nie jest jednym z tutejszych. */
-export async function wyslijFormularz(form) {
-  const f = FORMULARZE[form.dataset.form];
-  if (!f) return false;
-  try { await f(new FormData(form), form.dataset); } catch (e) { if (!(e instanceof Blad)) throw e; bladOkna(e.message); }
-  return true;
 }
 
 export function usunWpis(zakladka, id) {
