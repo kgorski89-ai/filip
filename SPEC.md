@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0) jest zbudowany i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0) jest zbudowany i czeka na sprawdzenie na telefonie. Poprawki 0.8.1 są w ustaleniach 131 i 132. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -234,6 +234,11 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 128. **Wpis usunięty przed wysłaniem zdjęcia:** zdjęcie nie idzie na Dysk i czeka w telefonie 30 dni na przywrócenie wpisu. Potem znika.
 129. **Plik, którego Chrome nie umie pokazać** (na przykład HEIC), nie da się dodać. Aplikacja prosi o zdjęcie w formacie JPG.
 130. Usuwania pojedynczego zdjęcia z zapisanego wpisu w aplikacji nie ma, bo nie było o nim mowy. Można skasować link w arkuszu.
+
+### Po sprawdzeniu etapu 6 na telefonie (30.12.2026)
+
+131. **Samo dotknięcie „Inny dzień” nie jest ręcznym wyborem dnia.** Kalendarz podpowiada wtedy dzisiejszą datę i w 0.8.0 zostawała ona zamiast dnia ze zdjęcia wybranego później. Ręczny wybór to „Dziś”, „Wczoraj” albo dzień zmieniony w kalendarzu (uściśla ustalenie 94).
+132. **Dziennik → Wszystko → „Kał”** pokazuje badania kału i objawy o kale (zgłoszenie Karola). Poznaje je po słowie „kał” w polu „Co”, także po „Zmienny kolor kału”. W arkuszu mają nadal kategorię „Objaw”, więc są też pod „Objaw”.
 
 ## Scenariusze testowe
 

@@ -236,7 +236,7 @@ document.addEventListener('change', e => {
     zapamietajOdpowiedz(name, value);
     e.target.closest('[data-pytanie]').classList.remove('brakuje');
   }
-  if (['kiedy', 'data'].includes(name)) dzienRecznie();
+  if (['kiedy', 'data'].includes(name)) dzienRecznie(name, value);
   if (name === 'kiedy') form.querySelector('[data-inny]').hidden = value !== 'inny';
   if (name === 'szczegol') {
     const o = form.querySelector('[data-ostrzezenie]');

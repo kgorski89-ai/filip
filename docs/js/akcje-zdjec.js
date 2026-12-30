@@ -12,7 +12,7 @@ import { noweZdjecia } from './widoki/zdjecia.js';
 import { zdjeciaOdRazu } from './wysylka-zdjec.js';
 
 const okno = document.querySelector('#okno');
-const pusty = zDniem => ({ zDniem, reczny: false, czyta: 0, zdjecia: [] });
+const pusty = zDniem => ({ zDniem, reczny: false, zKalendarza: false, czyta: 0, zdjecia: [] });
 /** Zdjęcia wybrane w otwartym oknie. „zDniem”: to nowy wpis, więc dzień bierzemy ze zdjęcia, chyba że ktoś wybrał go ręcznie. */
 let wybor = pusty(false);
 
@@ -37,7 +37,12 @@ function ustawDzien() {
   form.querySelector('[data-inny]').hidden = kiedy !== 'inny';
 }
 
-export function dzienRecznie() { wybor.reczny = true; odswiez(); }
+/** Samo „Inny dzień” tylko odsłania kalendarz z podpowiedzianą datą. Ręczny wybór to „Dziś”, „Wczoraj” albo dzień z kalendarza. */
+export function dzienRecznie(pole, wartosc) {
+  wybor.zKalendarza ||= pole === 'data';
+  wybor.reczny = wybor.zKalendarza || wartosc !== 'inny';
+  odswiez();
+}
 
 // ───────── Wybór ─────────
 

@@ -61,19 +61,21 @@ export function wszystkieWpisy(dane) {
     kategoria: 'Waga' }))]);
   return [...w.filter(x => jestDniem(x.data)), ...w.filter(x => !jestDniem(x.data))];
 }
-export const kategorieWpisow = dane => [...new Set(wszystkieWpisy(dane).map(w => w.kategoria).filter(Boolean))]
-  .sort((a, b) => a.localeCompare(b, 'pl'));
 
 /** Bez wielkich liter i polskich znaków, żeby „kal” znalazło „Kał”. */
 const uprosc = t => String(t).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const trescWpisu = w => uprosc([w.kategoria, w.rodzaj, w.co, w.szczegoly, w.uwagi, w.placowka, w.skad, w.data, dataKrotka(w.data)]
   .filter(Boolean).join(' '));
+/** Objaw o kale (też wpisany słowami, na przykład „Zmienny kolor kału”) należy również do kategorii „Kał”, razem z badaniami. */
+const kategorieWpisu = w => [w.kategoria, w.kategoria === 'Objaw' && /\bkal(u|em|e)?\b/.test(uprosc(w.co)) && 'Kał'].filter(Boolean);
+export const kategorieWpisow = dane => [...new Set(wszystkieWpisy(dane).flatMap(kategorieWpisu))].sort((a, b) => a.localeCompare(b, 'pl'));
+
 /** Wpisy z danej kategorii, w których są wszystkie szukane słowa. Puste pole niczego nie odrzuca. */
 export function szukajWpisow(wpisy, { szukaj = '', kategoria = '' }) {
   const slowa = uprosc(szukaj).split(/\s+/).filter(Boolean);
   return wpisy.filter(w => {
     const tresc = slowa.length ? trescWpisu(w) : '';
-    return (!kategoria || w.kategoria === kategoria) && slowa.every(s => tresc.includes(s));
+    return (!kategoria || kategorieWpisu(w).includes(kategoria)) && slowa.every(s => tresc.includes(s));
   });
 }
 

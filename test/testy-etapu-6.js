@@ -105,6 +105,15 @@ async function testyDodawania(ok, e) {
   ok('„Inne” z dwoma zdjęciami', [ostatni()[3], ostatni()[11].split(' ').length, dysk.oryginaly().length, M.Z.czeka.map(z => z.oryginal)],
     ['Inne', 2, 3, [null, null, null]]);
   await odczyt();
+
+  // Na końcu, bo poprzedni test musi zdążyć przed upływem czasu na „Cofnij”
+  await objaw('Kał');
+  await wybierz('kiedy', 'inny'); await wybierzZdjecia('galeria', plik(BEZ_MIEJSCA, 'b.jpg'));
+  ok('samo „Inny dzień”, bez wybrania daty, nie zatrzymuje dnia ze zdjęcia', [dzien(), tekst('[data-zdjecia] p')],
+    [['wczoraj', '2027-03-09', true], 'Dzień wpisu jest ze zdjęcia: 9.03.2027.']);
+  await wybierz('kiedy', 'dzis'); await wybierzZdjecia('galeria', plik(BEZ_MIEJSCA, 'b2.jpg'));
+  ok('„Dziś” wybrane ręcznie zostaje', [dzien()[0], tekst('[data-zdjecia] p')], ['dzis', '']);
+  q('#okno').close();
 }
 
 async function testyBezInternetu(ok, e) {

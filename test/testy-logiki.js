@@ -80,6 +80,13 @@ export default function testy() {
     znajdz({ szukaj: '2.01.2027' })], [['Parazytologia'], [], ['Parazytologia']]);
   ok('przegląd: kategoria razem ze słowem', [znajdz({ kategoria: 'Waga' }), znajdz({ kategoria: 'Waga', szukaj: 'kał' })], [[20], []]);
   ok('przegląd: kategorie', L.kategorieWpisow(rejestr), ['Kał', 'Objaw', 'Waga', 'Wizyta']);
+  const objaw = co => ({ ...wpis('2027-02-01', '', co), kategoria: 'Objaw' });
+  const okale = dane([{ ...wpis('2027-01-02', 'Badanie kału', 'Parazytologia'), kategoria: 'Kał' }, objaw('Kał'), objaw('Kał: śluz, krew'),
+    objaw('Zmienny kolor kału'), objaw('Skaleczenie łapy'), objaw('Wymioty'), { ...wpis('2027-01-01', '', 'Rozmowa o kale'), kategoria: 'Wizyta' }]);
+  const zKategorii = kategoria => L.szukajWpisow(L.wszystkieWpisy(okale), { kategoria }).map(w => w.co);
+  ok('przegląd: „Kał” to badania i objawy o kale', zKategorii('Kał'), ['Zmienny kolor kału', 'Kał: śluz, krew', 'Kał', 'Parazytologia']);
+  ok('przegląd: objaw o kale zostaje też w objawach', zKategorii('Objaw').length, 5);
+  ok('przegląd: „Kał” na liście, gdy jest tylko objaw', L.kategorieWpisow(dane([objaw('Kał')])), ['Kał', 'Objaw']);
 
   const serwer = dane([wpis('2026-03-20', 'S')], [{ co: 'S', miesiace: 12, recznie: '2027-03-15' }]), kopia = JSON.stringify(serwer);
   const dodane = { op: 'dodaj', zakladka: 'rejestr', id: 'n', osoba: 'Ala', pola: { data: '2027-03-10', rodzaj: 'S', co: 'S' } };
