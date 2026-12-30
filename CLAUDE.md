@@ -15,7 +15,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 7. **Nowa funkcja i naprawiony błąd dostają test.** Napisz wprost, czego nie dało się sprawdzić bez telefonu lub konta.
 8. **Po dwóch nieudanych poprawkach tego samego błędu przestań** i zaproponuj nową sesję.
 9. **Publikuj tylko, gdy w poleceniu jest „opublikuj”.** W innym razie zapytaj raz, na końcu.
-10. **Nie zaczynaj następnego etapu**, dopóki Karol nie potwierdzi, że poprzedni działa na telefonie. Etapy 4 i 5 zaczynaj od pytań z `SPEC.md`, nie od kodu.
+10. **Jeden czat to jeden etap** albo jedna paczka zmian. Następnego etapu nie zaczynaj w tym samym czacie, także gdy Karol potwierdzi, że poprzedni działa na telefonie. Podaj mu wtedy gotowe polecenie do nowego czatu. Bez tego potwierdzenia nie zaczynaj go wcale. Etapy 4 i 5 zaczynaj od pytań z `SPEC.md`, nie od kodu.
 
 ## Gdzie co jest
 
