@@ -19,13 +19,15 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 6. **Dwie osoby.** Druga osoba ma tę samą aplikację i te same możliwości. Przy każdym wpisie widać, kto go dodał.
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
+9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, szczegóły do omówienia).
+10. **Alerty o karmieniu i spacerach** (etap 5, szczegóły do omówienia).
 
 ## Nie robimy
 
 - Dodawania wyników i skanów z telefonu. Dokumenty trafiają do bazy z maila albo ze skanera, przez komputer.
 - Umawiania wizyt. Przychodnia pierwszego kontaktu przyjmuje bez zapisów.
 - Paszportu i podróży zagranicznych.
-- Powiadomień z aplikacji. Przypomina Kalendarz Google.
+- Powiadomień z aplikacji o terminach. Przypomina Kalendarz Google. Alerty o karmieniu i spacerach to osobna sprawa (etap 5).
 - AI w aplikacji.
 
 ## Może kiedyś (wymaga zgody Karola)
@@ -145,5 +147,26 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 1. **Szybkie wpisy.** Dziś, Dodaj, dziennik objawów, karta i kontakty, synchronizacja, dwie osoby, praca bez internetu, kopia danych.
 2. **Żywienie, suplementy i leki sezonowe** z historią, przegląd Rejestru z poprawianiem wpisów.
 3. **Wyniki badań:** krew, mocz, kał i waga z przebiegiem w czasie.
+4. **Ankieta LOAD** wypełniana w aplikacji. **Najpierw zapytaj.**
+5. **Alerty o karmieniu i spacerach.** **Najpierw zapytaj.**
+
+Etapy 4 i 5 Karol dopisał 30.12.2026 tylko ogólnie. Także wtedy, gdy zleci od razu budowę, najpierw zadaj mu pytania, zapisz odpowiedzi w ustaleniach i poczekaj na zgodę. Kod powstaje dopiero potem.
+
+### O co zapytać przed etapem 4 (LOAD)
+
+- Kto wypełnia ankietę, jak często i czy obie osoby osobno?
+- Co ma być widać po wypełnieniu: sama suma, porównanie z poprzednią, przebieg w czasie?
+- Czy zapisywać każdą odpowiedź, czy tylko sumę? Dziś suma jest w Rejestrze i w zakładce Stawy, a do Stawów aplikacja nie pisze.
+- Czy wynik ma być gotowy do pokazania lekarzowi?
+- Do sprawdzenia przez Claude'a: treść i punktacja z druku, który ma Karol, oraz czy wolno umieścić pytania w publicznym repozytorium.
+
+### O co zapytać przed etapem 5 (karmienie i spacery)
+
+- O czym alert ma przypominać: że już pora, czy że ktoś jeszcze nie nakarmił albo nie wyszedł?
+- Kto ma go dostawać, o jakich godzinach i czy w weekendy tak samo?
+- Czy odznaczać karmienie i spacer, żeby druga osoba widziała, że to zrobione? Czy zapisywać długość spaceru?
+- Czy godziny karmienia brać z Planu dnia? Spacery nie mają tam godzin.
+- Czy wystarczą powtarzane wydarzenia w Kalendarzu Google, czy alert ma przychodzić z aplikacji?
+- Do sprawdzenia przez Claude'a: czy zamknięta aplikacja może przypomnieć o czasie bez płatnej usługi. Najpierw mała próba na telefonie Karola.
 
 Propozycje ekranu głównego do etapu 1 są już pokazane, wybór opisuje ustalenie 29.
