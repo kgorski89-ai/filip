@@ -164,6 +164,39 @@ async function testyEkranu(ok) {
   p.koniec(); await idz('#/');
 }
 
+/** Adres potrafi zniknąć bez wiedzy aplikacji (ustalenie 146). Telefon ma go wtedy odnowić, ale tylko swój. */
+async function testyOdnowienia(ok) {
+  const D = await import('/js/dane.js'), P = await import('/js/polaczenie.js'), A = await import('/js/akcje-alertu.js');
+  const O = await import('/js/okno.js');
+  const { g, ala, zapisane } = await skryptZPorami(['karmienie', '16.00', 'Ala']), p = udawanePowiadomienia();
+  const odczyt = async () => { await P.odRazu(); await doskutku(() => !P.stan.trwa, 'koniec wysyłania'); await cz(80); };
+  const adres = () => zapisane().Ala?.adres ?? null, wszedzie = nr => [adres(), p.zapisany?.endpoint, D.S.set.alertTu]
+    .every(a => a === `${ADRES}-${nr}`);
+  await P.polacz({ url: `${location.origin}/exec`, klucz: ala }, { osoba: 'Ala', nazwa: 'x', url: '', wersja: '0.8' });
+  await A.wlaczAlert(); await odczyt();
+  ok('działający adres zostaje', wszedzie(1), true);
+
+  g.kodAlertu = 410; p.zapisany = null; g.oGodzinie('2027-03-10T16:02+01:00');
+  ok('Google odrzuca adres, więc skrypt go usuwa', adres(), null);
+  p.zgoda = 'denied'; await odczyt(); ok('bez zgody telefon nic nie robi', [adres(), p.nr], [null, 1]);
+  p.zgoda = 'granted'; g.kodAlertu = 201; O.schowajDymek(); await odczyt();
+  ok('po odczycie jest nowy adres i wiadomość', [wszedzie(2), tekst('#dymek span')],
+    [true, 'Alerty na tym telefonie przestały działać. Są znowu włączone.']);
+  ok('i alert wychodzi', [g.oGodzinie('2027-03-11T16:02+01:00'), g.alerty.at(-1).url][1], `${ADRES}-2`);
+
+  p.zapisany = null; O.pokazDymek('Zapisano', ['Cofnij', () => {}]); await odczyt();
+  ok('adres skasowany w telefonie: nowy, zanim przepadnie alert', wszedzie(3), true);
+  ok('wiadomość nie zasłania „Cofnij”', tekst('#dymek'), 'ZapisanoCofnij'); O.schowajDymek();
+  p.blad = new DOMException('x', 'AbortError'); p.zapisany = null; await odczyt(); p.blad = null; await odczyt();
+  ok('po nieudanej próbie jest następna', wszedzie(4), true);
+
+  g.zapytaj(ala, 'alert', { adres: `${ADRES}-inny` }); p.zapisany = null; await odczyt();
+  ok('włączonych na innym telefonie nie przejmuje', [adres(), p.nr], [`${ADRES}-inny`, 4]);
+  g.zapytaj(ala, 'alert', { adres: null }); await odczyt(); ok('wyłączonych na innym telefonie nie włącza', [adres(), p.nr], [null, 4]);
+  await A.wlaczAlert(); await A.wylaczAlert(); await odczyt(); ok('wyłączonych ręcznie też nie', [adres(), p.nr], [null, 5]);
+  await P.rozlacz(); p.koniec();
+}
+
 /** Uruchamia prawdziwy sw.js na udawanym telefonie. „pamiec” to dane, które aplikacja zapisała w telefonie. */
 async function testyPokazania(ok) {
   const D = await import('/js/dane.js'), P = await import('/js/polaczenie.js');
@@ -176,6 +209,7 @@ async function testyPokazania(ok) {
   const zdarzenie = async (n, e = {}) => { let koniec; reakcje[n]({ ...e, waitUntil: x => { koniec = x; } }); await koniec; };
   const alert = async () => { await zdarzenie('push', { data: null }); return pokazane.at(-1); };
 
+  await D.przyjmij({ ...D.S.serwer, alerty: null }, [], []); // pora 16.00 z poprzednich testów psułaby wynik między 16.00 a 16.35
   ok('niepołączony telefon też coś pokazuje', [(await alert())[0], pokazane[0][1].body],
     ['Filip: karmienie albo spacer', 'Godziny są w aplikacji: Karta → Alerty.']);
   await P.polacz({ url: `${location.origin}/exec`, klucz: ala }, { osoba: 'Ala', nazwa: 'x', url: '', wersja: '0.6' });
@@ -208,4 +242,5 @@ async function testyPokazania(ok) {
 export default async function testy() {
   const { ok } = wyniki('alert');
   await testySkrotow(ok); await testySkryptu(ok); await testyTresci(ok); await testyEkranu(ok); await testyPokazania(ok);
+  await testyOdnowienia(ok);
 }

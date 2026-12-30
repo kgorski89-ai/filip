@@ -7,8 +7,8 @@ import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPoz
   from './akcje-planu.js';
 import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, wyslijZestawienie, zapamietajOdpowiedz, zapiszAnkiete }
   from './akcje-ankiety.js';
-import { FORMULARZE_ALERTOW, dodajPore, jestem, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert, zapomnijAdres }
-  from './akcje-alertu.js';
+import { FORMULARZE_ALERTOW, dodajPore, jestem, odnowAlert, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert,
+  zapomnijAdres } from './akcje-alertu.js';
 import { dzienRecznie, odrzucZdjecie, pokazZdjecie, wybierzZdjecia } from './akcje-zdjec.js';
 import { wczytajZdjecia, zdjeciaWpisu } from './pamiec-zdjec.js';
 import { doWyslania, wymienZdjecia, wysylka, zdjeciaOdRazu } from './wysylka-zdjec.js';
@@ -253,7 +253,7 @@ addEventListener('zmiana-danych', () => { rysuj(); synchronizujZaChwile(); });
 addEventListener('dane-z-arkusza', rysuj);
 addEventListener('stan-polaczenia', rysuj);
 addEventListener('zdjecia', rysuj);
-addEventListener('po-wymianie', e => wymienZdjecia(e.detail));
+addEventListener('po-wymianie', e => { wymienZdjecia(e.detail); odnowAlert(); });
 addEventListener('online', () => { zdjeciaOdRazu(); odRazu(); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;

@@ -1,13 +1,13 @@
 // Alerty o karmieniu i spacerach: zgoda na powiadomienia, adres tego telefonu, zapis por i nieobecności.
 // Alert wysyła skrypt w arkuszu, a pokazuje sw.js.
 import { ALERTY } from './config.js';
-import { nieobecnosci, obecni, osobyZeSkryptu, zlozGodzine } from './alerty.js';
+import { doOdnowienia, nieobecnosci, obecni, osobyZeSkryptu, zlozGodzine } from './alerty.js';
 import { popraw, zmienZCofnieciem } from './akcje.js';
 import { S, dane, dodaj, dzis, usun, wpis } from './dane.js';
 import { Blad } from './formularze.js';
 import { dataKrotka, dodajDni, jestDniem } from './logika.js';
 import { ustawAlert, wyslijProbny } from './polaczenie.js';
-import { brakMiejsca, otworz, pokazDymek, zamknij } from './okno.js';
+import { brakMiejsca, czekaNaDotkniecie, otworz, pokazDymek, zamknij } from './okno.js';
 import { oknoNieobecnosci, oknoPory } from './widoki/alerty.js';
 
 // ───────── Ten telefon ─────────
@@ -32,6 +32,19 @@ export async function wlaczAlert() {
   } catch (e) {
     pokazDymek(e instanceof DOMException ? `Nie udało się włączyć powiadomień (${e.name}).` : e.message);
   }
+}
+
+let odnawiam = false;
+/** Po każdej wymianie z arkuszem. Adres kasuje między innymi otwarcie innej aplikacji spod tego samego adresu (ustalenie 146). */
+export async function odnowAlert() {
+  if (odnawiam || !S.set.alertTu || globalThis.Notification?.permission !== 'granted') return;
+  odnawiam = true;
+  try {
+    const { pushManager } = await zLimitem(navigator.serviceWorker.ready), zapis = await pushManager.getSubscription();
+    if (!doOdnowienia(S.set, zapis?.endpoint)) return;
+    await ustawAlert(await nowyAdres());
+    if (!czekaNaDotkniecie()) pokazDymek('Alerty na tym telefonie przestały działać. Są znowu włączone.');
+  } catch { /* następna próba po następnej wymianie */ } finally { odnawiam = false; }
 }
 
 /** Zapomina adres w telefonie. Gdyby skrypt o tym nie wiedział, Google odrzuci następny alert. */

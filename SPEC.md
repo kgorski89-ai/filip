@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145), jest opublikowana 30.12.2026 i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026 i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -20,7 +20,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 7. **Żywienie, suplementy i leki sezonowe z historią.** Aktualny plan dnia i to, co pies dostawał wcześniej.
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
-10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76 i 100–109).
+10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109, 146 i 147).
 11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99, 111–130 i 140–143).
 
 ## Nie robimy
@@ -260,6 +260,11 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 143. **Link dopisuje skrypt, a znak telefon, który dodał zdjęcie,** przy następnej wymianie, zwykle po kilku sekundach. Gdy w tym czasie ktoś zamknie aplikację, na drugim telefonie zdjęcie pozostanie wyraźne do jej otwarcia. Nie dotyczy to wpisu, w którym jest już oznaczone zdjęcie.
 144. **W zapisanym objawie są te same opcje co przy dodawaniu:** objaw, szczegóły i ostrzeżenie. Wcześniej było tylko pole tekstowe „Co”. Szczegół dopisany w arkuszu własnymi słowami jest na liście jako zaznaczony.
 145. **Objaw zapisany samymi słowami**, na przykład „Zmienny kolor kału”, otwiera się jako „Inne” z opisem. Po wybraniu z listy „Kał” pojawiają się szczegóły, a opis zostaje nimi zastąpiony.
+
+### Alerty, które same się wyłączały (zgłoszenie Karola z 30.12.2026)
+
+146. **Zgoda na powiadomienia jest wspólna dla całego adresu `kgorski89-ai.github.io`**, a są pod nim też inne aplikacje Karola. Według kodu Chromium (sprawdzone 30.12.2026) przy każdym otwarciu zainstalowanej aplikacji Chrome przyjmuje jej zgodę dla całego adresu. Gdy otwarta aplikacja zgody nie ma, Chrome kasuje adres alertów Filipa, a następna wysyłka kończy się kodem 410. Taki kod był w raporcie Karola. Pomaga włączenie powiadomień tamtych aplikacji w ustawieniach telefonu, choć same nic nie wysyłają.
+147. **Telefon sam odnawia adres** po odczycie arkusza, czyli przy każdym otwarciu aplikacji, i mówi o tym w dymku. Robi to tylko wtedy, gdy alerty były włączone na tym telefonie i jest zgoda. Alertów wyłączonych ręcznie i włączonych na innym telefonie nie rusza. Dopóki nikt nie otworzy Filipa, alerty nie przychodzą, bo zamknięta aplikacja o stracie nie wie.
 
 ## Scenariusze testowe
 

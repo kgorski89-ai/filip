@@ -37,4 +37,10 @@ export const nikogoNieMa = (dane, osoby, dzis) => osoby.length > 0 && pory(dane)
 /** Zgodę na powiadomienia można cofnąć w telefonie, wtedy alert nie przychodzi, choć skrypt nadal go wysyła. */
 export const stanTelefonu = ({ alert, alertTu }, zgoda) => (!alert?.adres ? 'wylaczone' : alert.adres !== alertTu ? 'gdzie-indziej'
   : zgoda === 'granted' ? 'tu' : 'blokada');
+/**
+ * Alerty działały na tym telefonie, a adres przepadł: skasował go Chrome albo skrypt po odmowie Google (404 lub 410, jak w Kod.gs).
+ * „wTelefonie” to adres, który telefon ma teraz. Alertów wyłączonych ręcznie i włączonych na innym telefonie nie ruszamy.
+ */
+export const doOdnowienia = ({ alert, alertTu }, wTelefonie) => Boolean(alert && alertTu) && (alert.adres
+  ? alert.adres === alertTu && wTelefonie !== alertTu : [404, 410].includes(alert.ostatni?.kod));
 export const osobyZeSkryptu = set => (set.alert?.osoby ?? []).map(o => o.imie);

@@ -84,6 +84,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Nowy obraz ikony to nowa nazwa pliku** w `docs/icons/`, inaczej telefon zostanie przy starym logo (ustalenie 139). Pilnuje tego test.
 - **Wspólny adres z innymi aplikacjami Karola.** Nazwy baz i pamięci zaczynają się od `filip-`, a `sw.js` usuwa tylko własne.
 - **Alert idzie bez treści**, tylko z podpisem ES256 liczonym w `Kod.gs`. O pory `sw.js` pyta skrypt (`tresc`), a zapasem jest lista w telefonie (ustalenie 104). Prawdziwej wysyłki testy nie sprawdzają (ustalenie 85).
+- **Zgoda na powiadomienia jest wspólna z innymi aplikacjami Karola** spod tego adresu. Otwarcie takiej bez zgody kasuje adres alertów (kod 410), a `odnowAlert` w `akcje-alertu.js` zakłada nowy (ustalenia 146 i 147).
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
 - **Zdjęcie jest w dwóch miejscach** (`filip-zdjecia` i link w arkuszu), dopóki następna wymiana nie potwierdzi linku. Pokazuje je `zdjeciaWpisu`, a porządkuje `uporzadkuj` w `wysylka-zdjec.js` (ustalenia 125–128).

@@ -54,6 +54,8 @@ export function pokazDymek(tekst, ...akcje) {
   dymek.classList.add('widac');
   zegar = setTimeout(schowajDymek, akcje.length ? 10000 : 4000);
 }
+/** Dymek z przyciskiem, na przykład „Cofnij”. Wiadomość, o którą nikt nie prosił, nie może go zasłonić. */
+export const czekaNaDotkniecie = () => przyciski.length > 0;
 export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
 export function schowajDymek() { clearTimeout(zegar); dymek.classList.remove('widac'); przyciski = []; }
 dymek.addEventListener('click', e => {
