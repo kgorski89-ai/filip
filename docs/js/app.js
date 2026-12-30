@@ -2,7 +2,7 @@
 import { html, wstaw } from './html.js';
 import { S, dane, dzis, przywroc, rozstrzygnij, wczytaj } from './dane.js';
 import { danePolaczenia, odRazu, pilnuj, polacz, rozlacz, sprawdz, stan, synchronizuj, synchronizujZaChwile } from './polaczenie.js';
-import { FORMULARZE_WPISOW, dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw } from './akcje.js';
+import { FORMULARZE_WPISOW, dotknijKafelka, dotknijRodzaju, otworzWpis, usunWpis, wybierzObjaw, zmienObjaw } from './akcje.js';
 import { FORMULARZE_PLANU, dodajPozycje, dotknijSezonu, otworzPozycje, poprawPozycje, potwierdzPlan, zakonczPozycje }
   from './akcje-planu.js';
 import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, wyslijZestawienie, zapamietajOdpowiedz, zapiszAnkiete }
@@ -238,6 +238,7 @@ document.addEventListener('change', e => {
   }
   if (['kiedy', 'data'].includes(name)) dzienRecznie(name, value);
   if (name === 'kiedy') form.querySelector('[data-inny]').hidden = value !== 'inny';
+  if (name === 'objaw') zmienObjaw(form, value);
   if (name === 'szczegol') {
     const o = form.querySelector('[data-ostrzezenie]');
     o.textContent = ostrzezenieObjawu(new FormData(form).getAll('szczegol'));

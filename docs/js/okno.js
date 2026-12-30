@@ -54,6 +54,7 @@ export function pokazDymek(tekst, ...akcje) {
   dymek.classList.add('widac');
   zegar = setTimeout(schowajDymek, akcje.length ? 10000 : 4000);
 }
+export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
 export function schowajDymek() { clearTimeout(zegar); dymek.classList.remove('widac'); przyciski = []; }
 dymek.addEventListener('click', e => {
   const akcja = przyciski[e.target.closest('button')?.dataset.nr]?.[1];

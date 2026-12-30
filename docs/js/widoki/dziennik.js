@@ -14,7 +14,7 @@ const wpis = (w, zdjecia) => {
   return html`<li><button data-a="wpis" data-zakladka="${w.zakladka ?? 'rejestr'}" data-id="${w.id}">
     <time>${jestDniem(w.data) ? dzienMiesiaca(w.data) : w.data}</time>
     <span><b>${w.zakladka === 'waga' ? `Waga ${kg(w.kg)}`
-      : w.co}</b><small>${dopiski.filter(Boolean).join(' · ')}</small></span>${ik('olowek')}</button>${miniatury(w, zdjecia)}</li>`;
+      : w.co}</b><small>${dopiski.filter(Boolean).join(' · ')}</small></span>${ik('olowek')}</button>${miniatury(w, zdjecia, true)}</li>`;
 };
 
 function grupy(lista, zdjeciaWpisu) {

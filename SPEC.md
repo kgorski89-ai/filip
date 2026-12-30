@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145), jest opublikowana 30.12.2026 i czeka na sprawdzenie na telefonie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -21,7 +21,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 8. **Historia i wyniki badań** do oglądania.
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
 10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76 i 100–109).
-11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99 i 111–130).
+11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99, 111–130 i 140–143).
 
 ## Nie robimy
 
@@ -252,6 +252,15 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 138. Pięć grafik waży razem ok. 240 kB. Telefon zapisuje je razem z aplikacją, więc są też bez internetu.
 139. **Nowy obraz ikony musi mieć nową nazwę pliku.** Od Chrome 144 telefon uznaje ikonę za niezmienioną, dopóki jej adres w `manifest.webmanifest` jest ten sam. W 0.9.0 nazwy zostały stare, więc na pulpicie i na ekranie startowym było nadal poprzednie logo (zgłoszenie Karola). Ekran startowy rysuje Android z ikony, nazwy i koloru tła, a nie aplikacja. Zmianę ikony zatwierdza się w telefonie.
 
+### Treść wrażliwa i poprawianie objawu (prośba Karola z 30.12.2026)
+
+140. **Zdjęcie oznaczone jako „Treść wrażliwa” jest w Dzienniku mocno rozmazane.** Wyraźne jest po dotknięciu i we wpisie. Oznaczyć można przy dodawaniu i później, także zdjęcia wgrane przed tą zmianą.
+141. **Jeden przełącznik na wszystkie zdjęcia wpisu** (wybór Claude'a). Widać go dopiero wtedy, gdy jest jakieś zdjęcie, a na początku jest wyłączony.
+142. **Oznaczenie to dopisek `#wrazliwe` na końcu linku** w kolumnie „Zdjęcie”. Dzięki temu widzą je oba telefony, a skrypt w arkuszu zostaje bez zmian. Dysk ten dopisek pomija.
+143. **Link dopisuje skrypt, a znak telefon, który dodał zdjęcie,** przy następnej wymianie, zwykle po kilku sekundach. Gdy w tym czasie ktoś zamknie aplikację, na drugim telefonie zdjęcie pozostanie wyraźne do jej otwarcia. Nie dotyczy to wpisu, w którym jest już oznaczone zdjęcie.
+144. **W zapisanym objawie są te same opcje co przy dodawaniu:** objaw, szczegóły i ostrzeżenie. Wcześniej było tylko pole tekstowe „Co”. Szczegół dopisany w arkuszu własnymi słowami jest na liście jako zaznaczony.
+145. **Objaw zapisany samymi słowami**, na przykład „Zmienny kolor kału”, otwiera się jako „Inne” z opisem. Po wybraniu z listy „Kał” pojawiają się szczegóły, a opis zostaje nimi zastąpiony.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -278,6 +287,8 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 22. Wczoraj zrobiłem zdjęcie kału, dziś wybieram je z galerii: Objaw → Kał → zdjęcie. Dzień sam ustawia się na wczoraj, a ja zapisuję bez szczegółów i notatki. W Dzienniku widać miniaturę, a link otwiera oryginał na Dysku.
 23. Bez internetu robię zdjęcie i zamykam aplikację. Po powrocie sieci w Rejestrze jest jeden wpis, a na Dysku jeden plik w pełnym rozmiarze.
 24. Nietypowy: zdjęcie nie ma daty ani w pliku, ani w nazwie. Aplikacja prosi o wybranie dnia, zanim zapisze.
+25. Dodaję zdjęcie wymiotów i zaznaczam „Treść wrażliwa”. W Dzienniku jest rozmazane, a po dotknięciu wyraźne. To samo robię ze zdjęciem wgranym wcześniej.
+26. Zapisałem samo zdjęcie kału. Następnego dnia wchodzę do wpisu i zaznaczam „inny kolor”.
 
 ## Etapy
 

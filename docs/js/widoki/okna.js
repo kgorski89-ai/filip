@@ -1,7 +1,7 @@
 // Okna wysuwane od dołu. Zwracają samą treść, zapisem zajmuje się akcje.js.
 import { html, ik } from '../html.js';
 import { CARTROPHEN, LOAD, OBJAWY, OSTRZEZENIA, SZCZEPIENIA } from '../config.js';
-import { dataKrotka, dodajDni, jestDniem, numerDawki, osobaWpisu, preparaty } from '../logika.js';
+import { czesciObjawu, dataKrotka, dodajDni, jestDniem, numerDawki, osobaWpisu, preparaty } from '../logika.js';
 import { polaZdjec } from './zdjecia.js';
 
 export const gora = (tytul, id = 'tytul-okna') => html`<div class="okno-gora"><h2 id="${id}">${tytul}</h2>
@@ -48,15 +48,27 @@ export function oknoObjawu(dzis, nazwa) {
   if (!nazwa) return html`${gora('Jaki objaw?')}<div
     class="wybor-objawu">${OBJAWY.map(o => html`<button type="button" data-a="rodzaj-objawu"
     data-id="${o.nazwa}">${o.nazwa}</button>`)}</div>`;
-  const { szczegoly } = OBJAWY.find(o => o.nazwa === nazwa);
-  return html`<form novalidate data-form="objaw" data-nazwa="${nazwa}">${gora(nazwa)}
-    ${szczegoly.length ? html`<div class="pole">Szczegóły<div
-      class="pigulki">${szczegoly.map(s => pigulka('checkbox', 'szczegol', s, s))}</div></div>`
-    : html`<label class="pole">Co się dzieje<input name="opis" autocomplete="off"></label>`}
-    <p class="ostrzezenie" data-ostrzezenie role="alert" hidden></p>
-    ${polaZdjec()}${notatka('szczegoly')}${polaDnia(dzis)}${przyblizona()}${dol()}</form>`;
+  return html`<form novalidate data-form="objaw" data-nazwa="${nazwa}">${gora(nazwa)}${szczegolyObjawu({ nazwa })}
+    ${polaZdjec()}${trescWrazliwa([])}${notatka('szczegoly')}${polaDnia(dzis)}${przyblizona()}${dol()}</form>`;
 }
 export const ostrzezenieObjawu = wybrane => wybrane.map(s => OSTRZEZENIA[s]).filter(Boolean).join(' ');
+
+/** Szczegóły albo opis, takie same przy dodawaniu i poprawianiu. Szczegół spoza listy, dopisany w arkuszu, też da się odznaczyć. */
+export function szczegolyObjawu({ nazwa, szczegoly: wybrane = [], opis = '' }) {
+  const { szczegoly } = OBJAWY.find(o => o.nazwa === nazwa), uwaga = ostrzezenieObjawu(wybrane);
+  if (!szczegoly.length) return pole('opis', 'Co się dzieje', opis);
+  return html`<div class="pole" role="group" aria-label="Szczegóły">Szczegóły<div class="pigulki">${[...new Set([...szczegoly, ...wybrane])]
+    .map(s => pigulka('checkbox', 'szczegol', s, s, wybrane.includes(s)))}</div></div>
+    <p class="ostrzezenie" data-ostrzezenie role="alert" ${{ __html: uwaga ? '' : 'hidden' }}>${uwaga}</p>`;
+}
+/** Po zmianie objawu na liście rysuje się od nowa tylko [data-objaw]. */
+const polaObjawu = objaw => html`<label class="pole">Objaw<select name="objaw">${OBJAWY.map(o => html`<option
+  ${{ __html: o.nazwa === objaw.nazwa ? 'selected' : '' }}>${o.nazwa}</option>`)}</select></label>
+  <div data-objaw>${szczegolyObjawu(objaw)}</div>`;
+
+/** Jeden przełącznik na wszystkie zdjęcia wpisu. Widać go dopiero wtedy, gdy jest jakieś zdjęcie. */
+const trescWrazliwa = zdjecia => html`<div data-wrazliwe ${{ __html: zdjecia.length ? '' : 'hidden' }}>${przelacznik('wrazliwe',
+  zdjecia.some(z => z.wrazliwe), 'Treść wrażliwa', 'Rozmazuje zdjęcia w Dzienniku')}</div>`;
 
 /** Dzień szczepienia jest zawsze pusty: ma pochodzić z książeczki, a nie z domysłu. */
 export const oknoSzczepienia = (dzis, wybrane) => html`<form novalidate data-form="szczepienie">${gora('Szczepienie')}
@@ -67,6 +79,7 @@ export const oknoSzczepienia = (dzis, wybrane) => html`<form novalidate data-for
   <label class="pole">Numer serii<input name="seria" autocomplete="off" autocapitalize="characters"></label>${dol()}</form>`;
 
 function polaTresci(dane, w) {
+  if (w.kategoria === 'Objaw') return polaObjawu(czesciObjawu(w.co));
   const nr = w.rodzaj === CARTROPHEN && numerDawki(w.co);
   if (nr) return html`<div class="dwa"><label class="pole">Seria<input name="seria" inputmode="numeric" value="${nr.seria}"></label>
     <label class="pole">Dawka<input name="dawka" inputmode="numeric" value="${nr.dawka}"></label></div>`;
@@ -85,7 +98,7 @@ export function oknoWpisu(dane, dzis, zakladka, w, zdjecia) {
     <p class="cicho">${opisWpisu(w)}</p>
     ${szczepienie ? html`<label class="pole">Dokładny dzień<input type="date" name="data" max="${dzis}" value="${w.data}"></label>`
       : polaDnia(dzis, w.data)}
-    ${waga ? polaWagi(w.kg) : polaTresci(dane, w)}${w.kategoria === 'Objaw' && polaZdjec(w, zdjecia)}
+    ${waga ? polaWagi(w.kg) : polaTresci(dane, w)}${w.kategoria === 'Objaw' && [polaZdjec(w, zdjecia), trescWrazliwa(zdjecia)]}
     ${!waga && w.kategoria !== 'Objaw' && pole('placowka', 'Placówka, osoba', w.placowka)}
     ${notatka(waga ? 'uwagi' : 'szczegoly', waga ? w.uwagi : w.szczegoly)}
     ${!waga && !szczepienie && (osobaWpisu(w) ? przyblizona(w.sprawdz) : przelacznik('sprawdz', w.sprawdz, 'Do sprawdzenia'))}${dol()}

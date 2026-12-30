@@ -2,12 +2,12 @@
 // Alert wysyła skrypt w arkuszu, a pokazuje sw.js.
 import { ALERTY } from './config.js';
 import { nieobecnosci, obecni, osobyZeSkryptu, zlozGodzine } from './alerty.js';
-import { brakMiejsca, popraw, zmienZCofnieciem } from './akcje.js';
+import { popraw, zmienZCofnieciem } from './akcje.js';
 import { S, dane, dodaj, dzis, usun, wpis } from './dane.js';
 import { Blad } from './formularze.js';
 import { dataKrotka, dodajDni, jestDniem } from './logika.js';
 import { ustawAlert, wyslijProbny } from './polaczenie.js';
-import { otworz, pokazDymek, zamknij } from './okno.js';
+import { brakMiejsca, otworz, pokazDymek, zamknij } from './okno.js';
 import { oknoNieobecnosci, oknoPory } from './widoki/alerty.js';
 
 // ───────── Ten telefon ─────────

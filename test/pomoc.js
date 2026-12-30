@@ -12,6 +12,8 @@ export const dymek = napis => { const b = qa('#dymek button').find(x => x.textCo
   if (!b) throw new Error(`Brak w dymku: ${napis}`); return b; };
 export const wyslij = async (ms = 40) => { q('#okno form').requestSubmit(); await cz(ms); };
 export const wybierz = async (nazwa, wartosc) => klik(`#okno [name="${nazwa}"][value="${wartosc}"]`);
+export const zmienObjaw = async nazwa => { const p = q('#okno [name=objaw]'); p.value = nazwa;
+  p.dispatchEvent(new Event('change', { bubbles: true })); await cz(20); };
 export const idz = async h => { location.hash = h; await cz(40); };
 export async function doskutku(warunek, opis, ms = 5000) {
   for (const koniec = Date.now() + ms; !warunek();) { if (Date.now() > koniec) throw new Error(`Nie doczekano się: ${opis}`); await cz(15);

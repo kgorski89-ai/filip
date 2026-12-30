@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.9.1 (wszystkie etapy i nowy wygląd). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.10.0 (wszystkie etapy, nowy wygląd i treść wrażliwa). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -64,7 +64,7 @@ Dostęp odbierasz w arkuszu: **Filip → Odłącz osobę**.
 - **Cofnij** i **Zmień** są na dole przez 10 sekund po zapisie. „Zmień” pozwala wybrać wczoraj, inny dzień albo inny preparat.
 - **Gdy wpis jest za wcześnie**, aplikacja pyta, zanim zapisze. To ochrona przed podwójną dawką.
 - **Szczepienie** zawsze wymaga dokładnego dnia.
-- **Dziennik → Objawy** pokazuje zapisane objawy, **Wyniki** badania krwi, moczu i kału oraz wagę, a **Wszystko** cały Rejestr. We „Wszystko” możesz szukać słowa albo wybrać kategorię. Dotknij wpisu, żeby go poprawić albo usunąć.
+- **Dziennik → Objawy** pokazuje zapisane objawy, **Wyniki** badania krwi, moczu i kału oraz wagę, a **Wszystko** cały Rejestr. We „Wszystko” możesz szukać słowa albo wybrać kategorię. Dotknij wpisu, żeby go poprawić albo usunąć. Przy objawie są tam te same szczegóły co przy dodawaniu, a objaw możesz też zmienić na inny.
 - **Karta → Plan dnia** pokazuje, co Filip dostaje i o której. Wybierz inny dzień, żeby zobaczyć, co dostawał wtedy.
 - **Bez internetu** wszystko działa. Wpisy czekają w telefonie i wysyłają się same, gdy wróci zasięg.
 
@@ -112,6 +112,8 @@ Gdy alert nie przyszedł, sprawdź po kolei:
 - **Dzień wpisu ustawia się ze zdjęcia**, na przykład na wczoraj. Dzień, który wybierzesz ręcznie, zostaje. Gdy zdjęcie nie ma daty, aplikacja poprosi o wybranie dnia.
 - **Do starszego objawu** też dodasz zdjęcie: **Dziennik → Objawy**, dotknij wpisu, dodaj zdjęcie i zapisz. Dzień wpisu się nie zmieni.
 - **Dotknij miniatury w Dzienniku**, żeby zobaczyć duże zdjęcie. Powiększysz je dwoma palcami, także bez internetu.
+- **Treść wrażliwa** rozmazuje zdjęcia w Dzienniku. Przełącznik pojawia się pod zdjęciem, gdy je wybierzesz, i działa na wszystkie zdjęcia tego wpisu. Wyraźne zobaczysz po dotknięciu miniatury albo po wejściu do wpisu.
+- **Zdjęcia wgrane wcześniej** też tak oznaczysz: dotknij wpisu w Dzienniku, zaznacz **Treść wrażliwa** i zapisz.
 - **Oryginał na Dysku** otwiera zdjęcie w pełnej jakości. Są w nim także dane z aparatu, na przykład miejsce, jeśli aparat je zapisuje. W wersji w aplikacji ich nie ma.
 - **Zdjęcie wysyła się, gdy aplikacja jest otwarta.** Do tego czasu przy wpisie jest napis „zdjęcie czeka na wysłanie”, a oryginał jest w telefonie. Nie usuwaj wtedy aplikacji ani danych przeglądarki.
 - **Usunięcie wpisu nie usuwa zdjęcia z Dysku.** Zbędne usuń ręcznie w folderze **Filip – zdjęcia**. Samego folderu i podfolderu **Mniejsze (dla aplikacji)** nie usuwaj.
@@ -129,7 +131,7 @@ Druga osoba widzi w aplikacji te same zdjęcia. Oryginał otworzy dopiero, gdy n
 ## Co dzieje się w arkuszu
 
 - Aplikacja dopisuje wpisy do Rejestru, Wagi, Planu dziennego i Alertów. Kto dodał, widać w kolumnie „Skąd wpis”.
-- W kolumnie **Zdjęcie** w Rejestrze są linki do oryginałów. Gdy skasujesz tam link, zdjęcie zniknie z wpisu, a plik zostanie na Dysku.
+- W kolumnie **Zdjęcie** w Rejestrze są linki do oryginałów. Dopisek `#wrazliwe` na końcu linku oznacza treść wrażliwą i nie przeszkadza w otwarciu zdjęcia. Gdy skasujesz link, zdjęcie zniknie z wpisu, a plik zostanie na Dysku.
 - Zakładki **Krew**, **Mocz**, **Kał** i **Ankieta LOAD** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
 - Gdy tę samą komórkę zmienisz w obu miejscach, aplikacja pokaże obie wartości i zapyta, która zostaje.

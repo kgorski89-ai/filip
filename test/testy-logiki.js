@@ -88,6 +88,14 @@ export default function testy() {
   ok('przegląd: objaw o kale zostaje też w objawach', zKategorii('Objaw').length, 5);
   ok('przegląd: „Kał” na liście, gdy jest tylko objaw', L.kategorieWpisow(dane([objaw('Kał')])), ['Kał', 'Objaw']);
 
+  const TRESCI = ['Kał', 'Kał: śluz, krew', 'Kał: biegunka, czarny, smolisty, krew', 'Kał: luźny, z trawą, krew', 'Inne', 'Zmienny kolor kału',
+    'Kał <b>dziwny</b>', 'Kałuża', 'Wymioty: krew'];
+  ok('objaw: rozkład na części i z powrotem', TRESCI.map(t => L.trescObjawu(L.czesciObjawu(t))), TRESCI);
+  ok('objaw: przecinek w nazwie szczegółu i własne słowa z arkusza', ['Kał: biegunka, czarny, smolisty,krew', 'Kał: luźny, z trawą']
+    .map(t => L.czesciObjawu(t).szczegoly), [['biegunka', 'czarny, smolisty', 'krew'], ['luźny', 'z trawą']]);
+  ok('objaw: opis tylko przy „Inne”', ['Inne', 'Zmienny kolor kału', 'Kał', undefined].map(t => Object.values(L.czesciObjawu(t))),
+    [['Inne', [], ''], ['Inne', [], 'Zmienny kolor kału'], ['Kał', [], ''], ['Inne', [], '']]);
+
   const serwer = dane([wpis('2026-03-20', 'S')], [{ co: 'S', miesiace: 12, recznie: '2027-03-15' }]), kopia = JSON.stringify(serwer);
   const dodane = { op: 'dodaj', zakladka: 'rejestr', id: 'n', osoba: 'Ala', pola: { data: '2027-03-10', rodzaj: 'S', co: 'S' } };
   ok('nowy wpis zdejmuje ręczną datę', stan(L.naloz(serwer, [dodane])), [['2028-03-10', 'ok']]);

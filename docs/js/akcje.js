@@ -2,13 +2,13 @@
 import { KAFELKI, SZCZEPIENIA, WAGA } from './config.js';
 import { dane, dodaj, dzis, usun, wpis, zmien } from './dane.js';
 import { Blad, dzienZ, notatkaZ, tekst } from './formularze.js';
-import { jestDniem, kg, liczbaZTekstu, nowyWpis, numerDawki, pytanieOPodwojna, wpisyRodzaju, zaWczesnie } from './logika.js';
-import { dolaczZdjecia, noweOknoZdjec, wybraneZdjecia } from './akcje-zdjec.js';
-import { otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
+import { wstaw } from './html.js';
+import { czesciObjawu, jestDniem, kg, liczbaZTekstu, nowyWpis, numerDawki, pytanieOPodwojna, trescObjawu, wpisyRodzaju, zaWczesnie }
+  from './logika.js';
+import { dolaczZdjecia, noweOknoZdjec, oznaczZdjecia, wybraneZdjecia } from './akcje-zdjec.js';
+import { brakMiejsca, otworz, pokazDymek, zamknij, zapytaj } from './okno.js';
 import { zdjeciaWpisu } from './pamiec-zdjec.js';
-import { oknoDnia, oknoGroomera, oknoObjawu, oknoSzczepienia, oknoWagi, oknoWpisu } from './widoki/okna.js';
-
-export const brakMiejsca = () => pokazDymek('Telefon nie zapisał zmiany. Sprawdź, czy ma wolne miejsce.');
+import { oknoDnia, oknoGroomera, oknoObjawu, oknoSzczepienia, oknoWagi, oknoWpisu, szczegolyObjawu } from './widoki/okna.js';
 
 // ───────── Zapis z dymkiem ─────────
 
@@ -75,6 +75,11 @@ export function dotknijRodzaju(rodzaj) {
   if (k?.okno) otworz(OKNA[k.okno](rodzaj)); else if (!podwojneDotkniecie(rodzaj)) zapiszRodzaj(rodzaj);
 }
 export function wybierzObjaw(nazwa) { noweOknoZdjec(true); otworz(oknoObjawu(dzis(), nazwa)); }
+/** Inny objaw na liście w poprawianym wpisie. Po powrocie do poprzedniego wracają jego szczegóły. */
+export function zmienObjaw(form, nazwa) {
+  const jest = czesciObjawu(wpis('rejestr', form.dataset.id)?.co);
+  wstaw(form.querySelector('[data-objaw]'), szczegolyObjawu(nazwa === jest.nazwa ? jest : { nazwa }));
+}
 
 // ───────── Formularze ─────────
 
@@ -107,6 +112,18 @@ function poprawionyNumer(f, w) {
   return byl.seria === seria && byl.dawka === dawka ? w.co : w.co.replace(/seria \d+, dawka \d+/i, `seria ${seria}, dawka ${dawka}`);
 }
 
+function objawZ(f, nazwa, zeZdjeciem) {
+  const objaw = { nazwa, szczegoly: f.getAll('szczegol'), opis: tekst(f.get('opis')) };
+  if (nazwa === 'Inne' && !objaw.opis && !zeZdjeciem) throw new Blad('Napisz krótko, co się dzieje, albo dodaj zdjęcie.');
+  return objaw;
+}
+/** Te same szczegóły w innej kolejności, na przykład wpisane w arkuszu, nie są zmianą. */
+function poprawionyObjaw(f, w, zeZdjeciem) {
+  const porownaj = o => JSON.stringify([o.nazwa, [...o.szczegoly].sort(), tekst(o.opis)]);
+  const jest = objawZ(f, f.get('objaw'), zeZdjeciem || w.co === 'Inne');
+  return porownaj(jest) === porownaj(czesciObjawu(w.co)) ? w.co : trescObjawu(jest);
+}
+
 export const FORMULARZE_WPISOW = {
   async groomer(f) {
     const rodzaje = f.getAll('co'), data = dzienZ(f), sprawdz = f.get('sprawdz') ? 'tak' : '';
@@ -120,13 +137,10 @@ export const FORMULARZE_WPISOW = {
     zapisz('waga', [w], `waga ${kg(w.kg)}`);
   },
   objaw(f, { nazwa }) {
-    const zdjecia = wybraneZdjecia(), szczegoly = f.getAll('szczegol'), opis = tekst(f.get('opis')), notatka = notatkaZ(f, 'szczegoly');
-    const data = dzienZ(f);
-    if (nazwa === 'Inne' && !opis && !zdjecia.length) throw new Blad('Napisz krótko, co się dzieje, albo dodaj zdjęcie.');
-    const co = nazwa === 'Inne' ? opis || nazwa : szczegoly.length ? `${nazwa}: ${szczegoly.join(', ')}` : nazwa;
-    const w = { data, kategoria: 'Objaw', rodzaj: '', co, szczegoly: notatka, sprawdz: f.get('sprawdz') ? 'tak' : '' };
+    const zdjecia = wybraneZdjecia(), data = dzienZ(f), co = trescObjawu(objawZ(f, nazwa, zdjecia.length > 0));
+    const w = { data, kategoria: 'Objaw', rodzaj: '', co, szczegoly: notatkaZ(f, 'szczegoly'), sprawdz: f.get('sprawdz') ? 'tak' : '' };
     const [id] = zapisz('rejestr', [w], co);
-    dolaczZdjecia(id, zdjecia);
+    dolaczZdjecia(id, zdjecia, f.has('wrazliwe'));
   },
   async szczepienie(f) {
     const rodzaje = f.getAll('rodzaj'), nazwa = tekst(f.get('nazwa')), seria = tekst(f.get('seria'));
@@ -137,17 +151,18 @@ export const FORMULARZE_WPISOW = {
     zapisz('rejestr', wpisy, rodzaje.map(r => r.toLowerCase().replace('szczepienie: ', '')).join(', '));
   },
   wpis(f, { zakladka, id }) {
-    const w = wpis(zakladka, id), zdjecia = wybraneZdjecia(), nowe = { data: poprawionyDzien(f, w) };
+    const w = wpis(zakladka, id), zdjecia = wybraneZdjecia(), nowe = { data: poprawionyDzien(f, w) }, objaw = w.kategoria === 'Objaw';
     if (zakladka === 'waga') Object.assign(nowe, { kg: wagaZ(f), uwagi: notatkaZ(f, 'uwagi') });
     else {
-      nowe.co = f.has('seria') ? poprawionyNumer(f, w) : poprawionyTekst(f, w, 'co');
+      nowe.co = objaw ? poprawionyObjaw(f, w, zdjecia.length + zdjeciaWpisu(w).length > 0)
+        : f.has('seria') ? poprawionyNumer(f, w) : poprawionyTekst(f, w, 'co');
       if (!nowe.co) throw new Blad('Pole „Co” nie może być puste.');
       nowe.szczegoly = notatkaZ(f, 'szczegoly');
       if (f.has('placowka')) nowe.placowka = poprawionyTekst(f, w, 'placowka');
       // W arkuszu może tu być coś więcej niż „tak”, więc zaznaczonego pola nie nadpisujemy.
       if (!SZCZEPIENIA.includes(w.rodzaj)) nowe.sprawdz = f.get('sprawdz') ? w.sprawdz || 'tak' : '';
     }
-    popraw(zakladka, [w], nowe, zdjecia);
+    popraw(zakladka, [w], nowe, objaw ? { zdjecia, wrazliwe: f.has('wrazliwe') } : null);
   },
   dzien(f, { id }) {
     popraw('rejestr', id.split(' ').map(i => wpis('rejestr', i)).filter(Boolean),
@@ -162,11 +177,15 @@ export function zmienZCofnieciem(zakladka, w, nowe) {
   return () => zmien(zakladka, w.id, stare);
 }
 
-export function popraw(zakladka, wpisy, nowe, zdjecia = []) {
+/** „objaw” to zdjęcia dodane w oknie i to, czy zdjęcia wpisu mają być rozmazane. */
+export function popraw(zakladka, wpisy, nowe, objaw) {
   const cofnij = wpisy.map(w => zmienZCofnieciem(zakladka, w, nowe));
-  if (zdjecia.length) cofnij.push(dolaczZdjecia(wpisy[0].id, zdjecia));
+  if (objaw) {
+    cofnij.push(oznaczZdjecia(wpisy[0].id, objaw.wrazliwe));
+    if (objaw.zdjecia.length) cofnij.push(dolaczZdjecia(wpisy[0].id, objaw.zdjecia, objaw.wrazliwe));
+  }
   zamknij();
-  pokazDymek(zdjecia.length ? 'Zapisano ze zdjęciem.' : 'Zmieniono.', ['Cofnij', () => {
+  pokazDymek(objaw?.zdjecia.length ? 'Zapisano ze zdjęciem.' : 'Zmieniono.', ['Cofnij', () => {
     cofnij.forEach(f => f()); pokazDymek('Cofnięto.');
   }]);
 }

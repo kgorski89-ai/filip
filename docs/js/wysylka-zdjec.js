@@ -1,10 +1,10 @@
 // Zdjęcia w tle: oryginał i mniejsza wersja idą na Dysk, a z Dysku przychodzą mniejsze wersje zdjęć dodanych na drugim telefonie.
 // Rusza po każdej udanej wymianie wpisów, więc duży plik nie zatrzymuje wpisów, a wpis jest w arkuszu przed swoim zdjęciem.
 import { JAK_ZAKTUALIZOWAC, ZDJECIA } from './config.js';
-import { S, dane, zmien } from './dane.js';
+import { S, dane, wpis, zmien } from './dane.js';
 import { naAdres, synchronizujZaChwile, zapytajSkrypt } from './polaczenie.js';
 import { Z, przenies, schowajMala, usunZdjecie, wczytajZdjecia, zmienZdjecie } from './pamiec-zdjec.js';
-import { bezZdjecia, linkiZdjec, zmniejsz } from './zdjecia.js';
+import { bezZdjecia, linkiZdjec, oznaczLinki, zmniejsz } from './zdjecia.js';
 
 export const wysylka = { trwa: false, blad: null };
 /** Przez „COFNIJ” ms zdjęcie zostaje na liście czekających, choć jest już na Dysku, bo dymek z „Cofnij” znika po 10 sekundach. */
@@ -60,6 +60,14 @@ async function pobierzBrakujace() {
   }
 }
 
+/** Link dopisuje skrypt, a znak „wrażliwe” telefon, który dodał zdjęcie, gdy tylko zobaczy link. */
+async function dopiszZnak(z) {
+  const { zdjecie } = wpis('rejestr', z.wpis) ?? {}, link = linkiZdjec(zdjecie).find(l => l.numer === z.numer);
+  if (!link) return;
+  if (!link.wrazliwe) await zmien('rejestr', z.wpis, { zdjecie: oznaczLinki(zdjecie, true) });
+  await zmienZdjecie(z.id, { wrazliwe: false }); // od teraz liczy się znak w arkuszu, bo mogła go zdjąć druga osoba
+}
+
 /** Porządki po wymianie wpisów zaczętej w chwili „od”: jej odpowiedź zna już wszystko, co skrypt potwierdził wcześniej. */
 async function uporzadkuj(od) {
   for (const z of [...Z.czeka]) {
@@ -68,7 +76,10 @@ async function uporzadkuj(od) {
       if (z.wyslane >= od) continue; // link jest już w arkuszu, ale tej odpowiedzi jeszcze w nim nie było
       if (zLinkiem) await zmien('rejestr', z.wpis, { zdjecie: bezZdjecia(w.zdjecie, z.numer) });
       await usunZdjecie(z.id);
-    } else if (z.wyslane && z.wyslane < od && z.kiedy < Date.now() - COFNIJ) await przenies(z);
+      continue;
+    }
+    if (z.wrazliwe && z.numer) await dopiszZnak(z);
+    if (z.wyslane && z.wyslane < od && z.kiedy < Date.now() - COFNIJ) await przenies(z);
     else if (!z.wyslane && !jest(z.wpis) && z.kiedy < Date.now() - ZDJECIA.bezWpisu * 24 * 60 * MINUTA) await usunZdjecie(z.id);
   }
 }

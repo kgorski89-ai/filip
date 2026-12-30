@@ -1,12 +1,12 @@
 // Zdjęcia przy objawie: wybór w oknie, dzień wpisu ze zdjęcia, zapis w telefonie i oglądanie. Wysyłką zajmuje się wysylka-zdjec.js.
 import { ZDJECIA } from './config.js';
-import { dzis, noweId, wpis } from './dane.js';
+import { dzis, noweId, wpis, zmien } from './dane.js';
 import { Blad } from './formularze.js';
 import { wstaw } from './html.js';
-import { bladOkna, pokazDymek, pokazObraz } from './okno.js';
-import { malaWersja, schowaj, zdjeciaWpisu, zmienZdjecie } from './pamiec-zdjec.js';
+import { bladOkna, brakMiejsca, pokazDymek, pokazObraz } from './okno.js';
+import { Z, malaWersja, schowaj, zdjeciaWpisu, zmienZdjecie } from './pamiec-zdjec.js';
 import { synchronizujZaChwile } from './polaczenie.js';
-import { dzienZdjecia, zmniejsz } from './zdjecia.js';
+import { dzienZdjecia, oznaczLinki, zmniejsz } from './zdjecia.js';
 import { oknoZdjecia, wyborDnia } from './widoki/okna.js';
 import { noweZdjecia } from './widoki/zdjecia.js';
 import { zdjeciaOdRazu } from './wysylka-zdjec.js';
@@ -24,7 +24,9 @@ export function noweOknoZdjec(zDniem) {
 
 function odswiez() {
   const miejsce = okno.querySelector('[data-zdjecia]');
-  if (miejsce) wstaw(miejsce, noweZdjecia(wybor));
+  if (!miejsce) return;
+  wstaw(miejsce, noweZdjecia(wybor));
+  okno.querySelector('[data-wrazliwe]').hidden = !okno.querySelector('[data-a=zdjecie]'); // bez zdjęcia nie ma czego oznaczać
 }
 
 /** Dzień z pierwszego zdjęcia, które go ma. Gdy nie ma go żadne, pole zostaje puste i trzeba wybrać dzień. */
@@ -100,8 +102,8 @@ export function wybraneZdjecia() {
 }
 
 /** Zapisuje zdjęcia w telefonie. Zwraca funkcję, która je cofa, także wtedy, gdy zdążyły już trafić na Dysk. */
-export function dolaczZdjecia(idWpisu, zdjecia) {
-  const nowe = zdjecia.map(({ adres, dzien, ...z }) => ({ ...z, wpis: idWpisu, kiedy: Date.now() }));
+export function dolaczZdjecia(idWpisu, zdjecia, wrazliwe) {
+  const nowe = zdjecia.map(({ adres, dzien, ...z }) => ({ ...z, wrazliwe, wpis: idWpisu, kiedy: Date.now() }));
   noweOknoZdjec(false);
   const zapisane = nowe.length ? schowaj(...nowe).then(() => { zdjeciaOdRazu(); synchronizujZaChwile(); return true; }, () => {
     pokazDymek('Telefon nie zapisał zdjęcia. Sprawdź, czy ma wolne miejsce, i dodaj je do wpisu jeszcze raz.');
@@ -111,6 +113,19 @@ export function dolaczZdjecia(idWpisu, zdjecia) {
     for (const z of nowe) await zmienZdjecie(z.id, { cofniete: true });
     synchronizujZaChwile();
   };
+}
+
+/** Oznacza zdjęcia, które są już we wpisie, także te w drodze na Dysk. Zwraca funkcję, która to cofa. */
+export function oznaczZdjecia(idWpisu, wrazliwe) {
+  const zdjecia = zdjeciaWpisu(wpis('rejestr', idWpisu));
+  if (!zdjecia.length || zdjecia[0].wrazliwe === wrazliwe) return () => {};
+  const ustaw = tak => {
+    const { zdjecie } = wpis('rejestr', idWpisu) ?? {}, czekaja = Z.czeka.filter(z => z.wpis === idWpisu && !z.cofniete);
+    Promise.all([zdjecie && zmien('rejestr', idWpisu, { zdjecie: oznaczLinki(zdjecie, tak) }),
+      ...czekaja.map(z => zmienZdjecie(z.id, { wrazliwe: tak }))]).catch(brakMiejsca);
+  };
+  ustaw(wrazliwe);
+  return () => ustaw(!wrazliwe);
 }
 
 /** Zdjęcie z wpisu albo dopiero wybrane w oknie. */

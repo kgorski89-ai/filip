@@ -81,11 +81,16 @@ export async function malaWersja(numer) {
   return czeka?.mala ?? (await tx('readonly', (_, m) => [m.get(numer)]))[0]?.mala ?? null;
 }
 
-/** Zdjęcia wpisu do pokazania: z linków w arkuszu, a po nich te, które dopiero idą na Dysk. */
+/**
+ * Zdjęcia wpisu do pokazania: z linków w arkuszu, a po nich te, które dopiero idą na Dysk. „wrazliwe” jest wspólne dla całego wpisu,
+ * więc zdjęcie dodane do takiego wpisu jest od razu rozmazane także na telefonie, który jeszcze nie zna jego znaku.
+ */
 export function zdjeciaWpisu(w) {
   const moje = Z.czeka.filter(z => z.wpis === w.id);
   const linki = linkiZdjec(w.zdjecie).map(l => [l, moje.find(z => l.numer && z.numer === l.numer)]);
   const nowe = moje.filter(z => !z.cofniete && !linki.some(([, x]) => x === z));
-  return [...linki.filter(([, z]) => !z?.cofniete).map(([l, z]) => ({ id: z?.id ?? l.numer, link: l.adres })),
-    ...nowe.map(z => ({ id: z.id, czeka: !z.wyslane }))].map(z => ({ ...z, mini: Z.mini.get(z.id) }));
+  const widoczne = linki.filter(([, z]) => !z?.cofniete), wrazliwe = widoczne.some(([l]) => l.wrazliwe)
+    || moje.some(z => z.wrazliwe && !z.cofniete);
+  return [...widoczne.map(([l, z]) => ({ id: z?.id ?? l.numer, link: l.adres })), ...nowe.map(z => ({ id: z.id, czeka: !z.wyslane }))]
+    .map(z => ({ ...z, wrazliwe, mini: Z.mini.get(z.id) }));
 }

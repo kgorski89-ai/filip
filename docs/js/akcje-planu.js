@@ -1,9 +1,9 @@
 // Zapisywanie planu dnia: nowa pozycja, zmiana od dnia, koniec, poprawka pomyłki, sezon leku i odpowiedź „Bez zmian”.
-import { brakMiejsca, ominDrugieDotkniecie, popraw, poprawionyTekst, zapisz, zmienZCofnieciem } from './akcje.js';
+import { ominDrugieDotkniecie, popraw, poprawionyTekst, zapisz, zmienZCofnieciem } from './akcje.js';
 import { dane, dodaj, dzis, usun, wpis } from './dane.js';
 import { Blad, dzienZ, notatkaZ, tekst } from './formularze.js';
 import { dataKrotka, jestDniem } from './logika.js';
-import { otworz, pokazDymek, zamknij } from './okno.js';
+import { brakMiejsca, otworz, pokazDymek, zamknij } from './okno.js';
 import { innePory, lekiSezonowe, obowiazuje, planBezZmian, sezonowa, zmianaPozycji, zmianaSezonu } from './plan.js';
 import { oknoKonca, oknoNowejPozycji, oknoPoprawki, oknoZmiany } from './widoki/okna-planu.js';
 

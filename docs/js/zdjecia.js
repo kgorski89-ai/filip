@@ -46,10 +46,13 @@ export function dzienZdjecia(bajty, nazwa, dzis) {
     : { dzien: null, skad: null }) };
 }
 
-/** Linki z komórki „Zdjęcie”. Numer pliku na Dysku jest null, gdy ktoś wkleił inny adres. */
-export const linkiZdjec = tekst => (String(tekst ?? '').match(/https:\/\/[^\s,;]+/g) ?? [])
-  .map(adres => ({ adres, numer: /(?:\/d\/|[?&]id=)([\w-]{10,})/.exec(adres)?.[1] ?? null }));
-export const bezZdjecia = (tekst, numer) => linkiZdjec(tekst).filter(l => l.numer !== numer).map(l => l.adres).join(' ');
+const LINK = /https:\/\/[^\s,;]+/g, bezZnaku = l => (l.endsWith(ZDJECIA.wrazliwe) ? l.slice(0, -ZDJECIA.wrazliwe.length) : l);
+/** Linki z komórki „Zdjęcie”. Numer pliku na Dysku jest null, gdy ktoś wkleił inny adres. „adres” jest bez znaku „wrażliwe”. */
+export const linkiZdjec = tekst => (String(tekst ?? '').match(LINK) ?? []).map(link => ({ link, adres: bezZnaku(link),
+  wrazliwe: bezZnaku(link) !== link, numer: /(?:\/d\/|[?&]id=)([\w-]{10,})/.exec(link)?.[1] ?? null }));
+export const bezZdjecia = (tekst, numer) => linkiZdjec(tekst).filter(l => l.numer !== numer).map(l => l.link).join(' ');
+/** Dopisuje znak do wszystkich linków albo go zdejmuje. Resztę komórki zostawia bez zmian. */
+export const oznaczLinki = (tekst, tak) => String(tekst ?? '').replace(LINK, l => bezZnaku(l) + (tak ? ZDJECIA.wrazliwe : ''));
 
 /** Mniejsza wersja do oglądania. Przerysowanie usuwa z niej też dane ukryte w pliku, na przykład miejsce. */
 export async function zmniejsz(plik, bok = ZDJECIA.bok) {

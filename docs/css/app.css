@@ -183,6 +183,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .miniatury button:not(.odrzuc) { width: 76px; min-height: 0; height: 76px; padding: 0; display: grid; place-items: center; overflow: hidden;
   border-radius: var(--r-maly); background: var(--pole2); color: var(--cichy); }
 .miniatury img { width: 100%; height: 100%; object-fit: cover; }
+.miniatury .rozmyte img { filter: blur(11px); transform: scale(1.4); } /* powiększone, bo rozmycie rozjaśnia brzegi */
 .miniatury .odrzuc { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; display: grid; place-items: center;
   border-radius: 50%; background: var(--dymek); color: var(--na-dymku); }
 .miniatury .odrzuc::after { content: ''; position: absolute; inset: -8px; } /* większe pole do trafienia palcem */

@@ -3,6 +3,7 @@
 import { DZIS, cz, doskutku, dymek, idz, kafelek, klik, q, qa, tekst, wybierz, wyniki, wyslij, zmyslonyArkusz } from '/test/pomoc.js';
 import { udawanyGoogle } from '/test/udawany-google.js';
 import { BEZ_MIEJSCA, PUSTY, Z_MIEJSCEM, obraz } from '/test/udawany-dysk.js';
+import { testyPoprawiania, testyWrazliwych } from '/test/testy-objawow.js';
 
 let BEZ_DATY; // prawdziwy obraz, ale bez danych aparatu
 const plik = (bajty, nazwa, type = 'image/jpeg') => new File([bajty], nazwa, { type, lastModified: Date.parse(`${DZIS}T10:00:00Z`) });
@@ -52,7 +53,7 @@ async function przygotujEkran() {
   const ostatni = () => g.wiersze('Rejestr').at(-1);
   await idz(`#/polacz/${/polacz\/([\w-]+)/.exec(g.maile[0].htmlBody)[1]}`);
   await doskutku(() => q('#okno').open, 'pytanie o połączenie'); await wyslij(); await odczyt();
-  return { D, P, M, W, g, dysk, spokoj, odczyt, wyslane, otworzPole, wloz, wybierzZdjecia, objaw, dzien, ostatni };
+  return { plik, wiersz, otworz, D, P, M, W, g, dysk, spokoj, odczyt, wyslane, otworzPole, wloz, wybierzZdjecia, objaw, dzien, ostatni };
 }
 
 async function testyDodawania(ok, e) {
@@ -195,6 +196,9 @@ async function testyDrugiegoTelefonu(ok, e) {
   k.dane[nr][11] = 'https://drive.google.com/file/d/wklejony-recznie/view'; await wyczyscTelefon(M.Z); await odczyt();
   ok('drugi telefon sam pobiera mniejsze wersje', [M.Z.mini.size, M.Z.czeka.length], [linkow, 0]);
   const wersja = await M.malaWersja(dysk.oryginaly()[0].id);
+  await idz('#/dziennik');
+  ok('drugi telefon też rozmazuje', [wiersz('Wymioty: trawa'), wiersz('Inne')].map(w => Boolean(w.querySelector('.rozmyte img'))),
+    [true, false]);
   ok('te same bajty co na Dysku', [...new Uint8Array(await wersja.arrayBuffer())], dysk.mniejsze()[0].bajty);
   const pytan = () => dysk.zapytania.filter(z => z.includes('wklejony')).length, bylo = pytan(); await odczyt();
   ok('o wklejony ręcznie nie pyta w kółko', [bylo, pytan()], [1, 1]);
@@ -224,5 +228,6 @@ export default async function testy() {
   const { ok } = wyniki('etap 6');
   BEZ_DATY = new Uint8Array(await (await obraz(40, 30)).arrayBuffer());
   const e = await przygotujEkran();
-  await testyDodawania(ok, e); await testyBezInternetu(ok, e); await testyStarychWpisow(ok, e); await testyDrugiegoTelefonu(ok, e);
+  await testyDodawania(ok, e); await testyBezInternetu(ok, e); await testyStarychWpisow(ok, e); await testyWrazliwych(ok, e);
+  await testyPoprawiania(ok, e); await testyDrugiegoTelefonu(ok, e);
 }

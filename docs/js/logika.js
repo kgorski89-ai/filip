@@ -1,6 +1,6 @@
 // Czysta logika: daty, terminy, serie Cartrophenu, ochrona przed podwójną dawką i nakładanie kolejki na dane z arkusza.
 // Nie zna ekranu, pamięci telefonu ani internetu. Terminy liczy tak samo jak formuły w zakładce Terminy.
-import { CARTROPHEN, KAFELKI, KATEGORIE, NA_ZMIANE, SERIA, kafelekRodzaju } from './config.js';
+import { CARTROPHEN, KAFELKI, KATEGORIE, NA_ZMIANE, OBJAWY, SERIA, kafelekRodzaju } from './config.js';
 
 // ───────── Daty (tekst RRRR-MM-DD) ─────────
 
@@ -85,6 +85,25 @@ export const preparaty = (dane, rodzaj, ile = 4) => [...new Set(wpisyRodzaju(dan
 export const kg = n => `${new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(n)} kg`;
 export const liczbaZTekstu = t => { const n = Number(String(t).trim().replace(',', '.')); return String(t).trim() && Number.isFinite(n) ? n
   : null; };
+
+// ───────── Objawy ─────────
+
+/** Treść pola „Co”. „Inne” to jedyny objaw, który zamiast szczegółów do zaznaczenia ma opis. */
+export const trescObjawu = ({ nazwa, szczegoly, opis }) => (nazwa === 'Inne' ? opis || nazwa
+  : szczegoly.length ? `${nazwa}: ${szczegoly.join(', ')}` : nazwa);
+
+/** Odwrotność: „Kał: luźny, krew” na części do okna. Szczegóły dopisane w arkuszu własnymi słowami też są na liście. */
+export function czesciObjawu(co = '') {
+  const o = OBJAWY.find(x => x.szczegoly.length && (co === x.nazwa || co.startsWith(`${x.nazwa}: `))), szczegoly = [];
+  if (!o) return { nazwa: 'Inne', szczegoly, opis: co === 'Inne' ? '' : co };
+  // Bez zwykłego podziału po przecinku, bo „czarny, smolisty” to jeden szczegół.
+  for (let reszta = co.slice(o.nazwa.length + 2).trim(); reszta;) {
+    const s = o.szczegoly.find(x => reszta === x || reszta.startsWith(`${x},`)) ?? reszta.split(',')[0];
+    if (s.trim()) szczegoly.push(s.trim());
+    reszta = reszta.slice(s.length + 1).trim();
+  }
+  return { nazwa: o.nazwa, szczegoly, opis: '' };
+}
 
 // ───────── Cartrophen ─────────
 

@@ -4,10 +4,10 @@ import { dataKrotka } from '../logika.js';
 
 const obraz = z => (z.mini ? html`<img src="${z.mini}" alt="" loading="lazy" decoding="async">` : ik('zdjecie'));
 
-/** Zdjęcia zapisane przy wpisie. Bez miniatury (jeszcze się nie pobrała) jest ikona. */
-export const miniatury = (w, zdjecia) => zdjecia.length > 0 && html`<div class="miniatury">${zdjecia.map((z, i) => html`<button
-  type="button" data-a="zdjecie" data-id="${z.id}" data-wpis="${w.id}"
-  aria-label="Zdjęcie ${i + 1}: ${w.co}">${obraz(z)}</button>`)}</div>`;
+/** Zdjęcia zapisane przy wpisie. Bez miniatury (jeszcze się nie pobrała) jest ikona. „zaslon” rozmazuje treść wrażliwą. */
+export const miniatury = (w, zdjecia, zaslon) => zdjecia.length > 0 && html`<div class="miniatury">${zdjecia.map((z, i) => html`<button
+  type="button" ${{ __html: zaslon && z.wrazliwe ? 'class="rozmyte"' : '' }} data-a="zdjecie" data-id="${z.id}" data-wpis="${w.id}"
+  aria-label="Zdjęcie ${i + 1}${zaslon && z.wrazliwe && ' (treść wrażliwa)'}: ${w.co}">${obraz(z)}</button>`)}</div>`;
 
 /** Część okna objawu. Wybrane zdjęcia rysują się w [data-zdjecia], więc reszta formularza zostaje nietknięta. */
 export const polaZdjec = (w, zdjecia = []) => html`<div class="pole" role="group" aria-label="Zdjęcia">Zdjęcia${w && miniatury(w, zdjecia)}

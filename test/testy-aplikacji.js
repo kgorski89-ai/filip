@@ -1,5 +1,6 @@
 // Cała aplikacja: ekrany, zapis w telefonie i prawdziwy Kod.gs na udawanym arkuszu. Numery scenariuszy są ze SPEC.md.
-import { DZIS, cz, doskutku, dymek, idz, kafelek, klik, q, qa, tekst, wybierz, wyniki, wyslij, zmyslonyArkusz } from '/test/pomoc.js';
+import { DZIS, cz, doskutku, dymek, idz, kafelek, klik, q, qa, tekst, wybierz, wyniki, wyslij, zmienObjaw, zmyslonyArkusz }
+  from '/test/pomoc.js';
 import { udawanyGoogle } from '/test/udawany-google.js';
 
 export default async function testy() {
@@ -155,7 +156,8 @@ export default async function testy() {
 
   // ── Dziennik: poprawianie, usuwanie, znaki specjalne
   await idz('#/dziennik'); await klik('[data-a=czesc][data-id=objawy]'); await klik('.wpisy button');
-  q('#okno [name=co]').value = 'Kał <b>dziwny</b>'; await klik('#okno [name=sprawdz]'); await wyslij(); await spokoj();
+  await zmienObjaw('Inne'); q('#okno [name=opis]').value = 'Kał <b>dziwny</b>'; await klik('#okno [name=sprawdz]'); await wyslij();
+  await spokoj();
   ok('poprawiony objaw', [tekst('.wpisy b'), q('.wpisy b b'), g.wiersze('Rejestr').find(x => x[3] === 'Kał <b>dziwny</b>')[9]],
     ['Kał <b>dziwny</b>', null, 'tak']);
   const ile = rejestr().length; await klik('.wpisy button'); await klik('#okno [data-a=usun]'); await spokoj();

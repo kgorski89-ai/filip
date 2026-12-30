@@ -31,6 +31,13 @@ async function testyZmniejszania(ok, Z) {
   ok('inne adresy i puste', [Z.linkiZdjec('javascript:alert(1) http://a.pl'), Z.linkiZdjec(undefined)], [[], []]);
   ok('odjęcie jednego linku', [Z.bezZdjecia(dwa, 'abcdefghij1'), Z.bezZdjecia(link('abcdefghij1'), 'abcdefghij1')],
     [link('abcdefghij2'), '']);
+  const oznaczone = Z.oznaczLinki(`${dwa}, rana na łapie`, true), z = '#wrazliwe';
+  ok('znak przy każdym linku, reszta komórki bez zmian', oznaczone, `${link('abcdefghij1')}${z} ${link('abcdefghij2')}${z}, rana na łapie`);
+  ok('drugi raz nic nie dopisuje, a zdjęcie znaku oddaje to, co było', [Z.oznaczLinki(oznaczone, true), Z.oznaczLinki(oznaczone, false),
+    Z.oznaczLinki(undefined, true)], [oznaczone, `${dwa}, rana na łapie`, '']);
+  ok('znak nie zmienia adresu ani numeru', Z.linkiZdjec(oznaczone).map(l => [l.adres, l.numer, l.wrazliwe]),
+    [[link('abcdefghij1'), 'abcdefghij1', true], [link('abcdefghij2'), 'abcdefghij2', true]]);
+  ok('odjęcie linku zostawia znak przy drugim', Z.bezZdjecia(oznaczone, 'abcdefghij1'), link('abcdefghij2') + z);
   const duze = await Z.zmniejsz(await obraz(3000, 1500)), male = await Z.zmniejsz(await obraz(300, 400));
   ok('dłuższy bok ma 2000 pikseli, a małe zdjęcie nie rośnie', [duze.pelne, duze.male, male.male],
     [[3000, 1500], [2000, 1000], [300, 400]]);

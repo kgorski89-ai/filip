@@ -22,7 +22,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | Plik | Co w nim jest |
 |---|---|
 | `docs/js/config.js` | wersja, kafelki, kategorie, objawy, zasady Cartrophenu |
-| `docs/js/logika.js` | terminy, numer dawki, pytanie o podwójną dawkę, szukanie wpisów, `naloz` (kolejka na danych z arkusza) |
+| `docs/js/logika.js` | terminy, numer dawki, objaw jako tekst i części (`czesciObjawu`), pytanie o podwójną dawkę, szukanie wpisów, `naloz` (kolejka na danych z arkusza) |
 | `docs/js/plan.js` | plan na dzień, historia, leki sezonowe, pytanie o aktualność planu |
 | `docs/js/wyniki.js` | wyniki krwi, moczu i kału: porządkowanie tabel, ocena według norm, przebieg, zmiany wagi |
 | `docs/js/ankieta.js` | ankieta LOAD: pytania z arkusza, punkty, stopień, treść zestawienia |
@@ -34,10 +34,10 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
 | `docs/js/alerty.js` | alerty: pory, nieobecności, kto dostaje, stan telefonu |
 | `docs/js/akcje-alertu.js` | alerty: zgoda na powiadomienia, adres telefonu, zapis por i nieobecności |
-| `docs/js/zdjecia.js` | dzień zdjęcia z EXIF albo z nazwy, mniejsza wersja, linki z komórki „Zdjęcie” |
+| `docs/js/zdjecia.js` | dzień zdjęcia z EXIF albo z nazwy, mniejsza wersja, linki z komórki „Zdjęcie” i ich znak „wrażliwe” |
 | `docs/js/pamiec-zdjec.js` | baza zdjęć w telefonie, miniatury, zdjęcia wpisu do pokazania |
 | `docs/js/wysylka-zdjec.js` | wysyłka oryginałów na Dysk, pobieranie mniejszych wersji, porządki |
-| `docs/js/akcje-zdjec.js` | wybór zdjęć w oknie objawu, dzień ze zdjęcia, duże zdjęcie |
+| `docs/js/akcje-zdjec.js` | wybór zdjęć w oknie objawu, dzień ze zdjęcia, oznaczanie treści wrażliwej, duże zdjęcie |
 | `docs/js/formularze.js` | odczyt pól i błędy w oknie, wspólne dla plików z akcjami |
 | `docs/js/app.js` | nawigacja, przyciski (`data-a`), pola nad listą (`data-filtr`), start |
 | `docs/js/okno.js` | okno od dołu, duże zdjęcie nad nim, pytania, dymek z „Cofnij” |
@@ -87,6 +87,7 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 - **Kto dostaje alert** liczą dwa miejsca: `odbiorcy` w `alerty.js` i `odbiorcy_` w `Kod.gs`. Zmieniaj oba, pilnują tego testy.
 - **Zegar uruchamia zapisany `Kod.gs`**, a telefony wersję wdrożoną. Po samym wklejeniu działają więc przez chwilę dwie różne.
 - **Zdjęcie jest w dwóch miejscach** (`filip-zdjecia` i link w arkuszu), dopóki następna wymiana nie potwierdzi linku. Pokazuje je `zdjeciaWpisu`, a porządkuje `uporzadkuj` w `wysylka-zdjec.js` (ustalenia 125–128).
+- **„Wrażliwe” to `#wrazliwe` na końcu linku** w arkuszu (ustalenie 142). Linki czytaj tylko przez `linkiZdjec`, a porządki niech zapisują tylko prawdziwą zmianę, bo każde `zmien` uruchamia następną wymianę.
 - **Pole wyboru zdjęcia jest poza ekranem** (`akcje-zdjec.js`). Po powrocie z aparatu ekran rysuje się od nowa i zgubiłby je.
 - **Lista w `appsscript.json` zastępuje automatyczne uprawnienia.** Nowa usługa Google w `Kod.gs` wymaga wpisu, inaczej przestaną działać też alerty i maile. Pilnuje tego test.
 - **Formuły w arkuszu:** nie zapisuj do kolumn z formułami. Wiersz ze środka usuwa `usunWiersz_`, które pilnuje długości zakresów.
