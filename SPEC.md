@@ -1,6 +1,6 @@
 # Aplikacja „Filip” – specyfikacja
 
-Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Nowa ikona pojawiła się na telefonie Karola po ponownej instalacji (potwierdzone 30.12.2026). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026. Na telefonie okazało się, że nie działa po samym powrocie do Filipa, dlatego wersja 0.10.2 ze skryptem 0.9 dodaje odzyskiwanie zgody i mail z ostrzeżeniem (ustalenia 147–149). Jest opublikowana 30.12.2026, skrypt 0.9 jest wklejony, mail z ostrzeżeniem przychodzi, a po powrocie do Filipa alerty włączają się same (potwierdzone przez Karola 30.12.2026). Wersja 0.10.3 ze skryptem 1.0 wysyła zaległe alerty do końca dnia (ustalenia 150–155). Jest opublikowana 30.12.2026, skrypt 1.0 jest wklejony (potwierdzone przez Karola 30.12.2026). Zaległy alert czeka na sprawdzenie na telefonie. Skrypt 1.1 (ustalenie 156) wysyła maila o wyłączonych alertach do właściwej osoby i czeka na wklejenie. Zasady budowy: `../ZASADY_APLIKACJI.md`.
+Stan: zaakceptowana przez Karola 30.12.2026. Etap 1 działa na telefonie (potwierdzone 30.12.2026). Etap 2 (0.2.0) działa na telefonie (potwierdzone 30.12.2026). Etap 3 (0.3.0) działa na telefonie (potwierdzone 30.12.2026). Etap 4 (0.4.0) działa na telefonie (potwierdzone 30.12.2026). Ustalenia do etapu 5 (66–76) zaakceptowane 30.12.2026. Próba z ustalenia 76 (0.5.0) działa na obu telefonach (potwierdzone 30.12.2026). Cały etap 5 (0.6.0, z poprawką wyboru godziny 0.6.1) jest na telefonie Karola, a na drugim telefonie zostanie sprawdzony po zakończeniu budowy (ustalenie 113). Etap 6 (zdjęcia przy objawach) jest ostatni. Próba z ustalenia 114 (0.7.0) udała się na telefonie Karola 30.12.2026. Cały etap 6 (0.8.0, z poprawkami 0.8.1 z ustaleń 131 i 132) działa na telefonie Karola (potwierdzone 30.12.2026). Wygląd „Morska” z grafikami Filipa (0.9.0, ustalenia 133–138) jest opublikowany 30.12.2026 i czeka na sprawdzenie na telefonie. Poprawka 0.9.1 zmienia nazwy plików z ikoną (ustalenie 139). Nowa ikona pojawiła się na telefonie Karola po ponownej instalacji (potwierdzone 30.12.2026). Wersja 0.10.0 dodaje treść wrażliwą i pełne poprawianie objawu (ustalenia 140–145) i działa na telefonie Karola (potwierdzone 30.12.2026). Poprawka 0.10.1 (ustalenia 146 i 147) włącza alerty z powrotem, gdy telefon straci adres powiadomień, jest opublikowana 30.12.2026. Na telefonie okazało się, że nie działa po samym powrocie do Filipa, dlatego wersja 0.10.2 ze skryptem 0.9 dodaje odzyskiwanie zgody i mail z ostrzeżeniem (ustalenia 147–149). Jest opublikowana 30.12.2026, skrypt 0.9 jest wklejony, mail z ostrzeżeniem przychodzi, a po powrocie do Filipa alerty włączają się same (potwierdzone przez Karola 30.12.2026). Wersja 0.10.3 ze skryptem 1.0 wysyła zaległe alerty do końca dnia (ustalenia 150–155). Jest opublikowana 30.12.2026, skrypt 1.0 jest wklejony (potwierdzone przez Karola 30.12.2026). Zaległy alert czeka na sprawdzenie na telefonie. Skrypt 1.1 (ustalenie 156) wysyła maila o wyłączonych alertach do właściwej osoby i czeka na wklejenie. Wersja 0.11.0 ze skryptem 1.2 dodaje Apteczkę (ustalenia 157–168). Jest gotowa od 1.01.2027, ale jeszcze nieopublikowana. Zasady budowy: `../ZASADY_APLIKACJI.md`.
 Prawdziwe dane, przykłady i adres arkusza są w `prywatne/` i nie trafiają do repozytorium.
 
 ## Cel
@@ -22,6 +22,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 9. **Ankieta LOAD** wypełniana w aplikacji (etap 4, ustalenia 57–65).
 10. **Alerty o karmieniu i spacerach** (etap 5, ustalenia 66–76, 100–109 i 146–155).
 11. **Zdjęcia przy objawach** (etap 6, ustalenia 92–99, 111–130 i 140–143).
+12. **Apteczka.** Leki i suplementy: obecne, dawne, polecone, te w domu i te, których nie podawać (ustalenia 157–168).
 
 ## Nie robimy
 
@@ -39,7 +40,7 @@ Główny problem: drobne rzeczy (kleszcze, odrobaczanie, pazury, groomer, Cartro
 - Przy objawie „liże się”: data ostatniego czyszczenia gruczołów.
 - Przy wyniku krwi: jakie leki pies dostawał w dniu badania.
 - Karta dla lekarza (PDF) i instrukcja dla opiekuna.
-- Ubezpieczenie, dane na wypadek zaginięcia, zapas leków doraźnych, temperatura i tętno w spoczynku.
+- Ubezpieczenie, dane na wypadek zaginięcia, temperatura i tętno w spoczynku.
 
 ## Kafelki
 
@@ -101,7 +102,7 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 26. Podstawą jest „Zakupy cykliczne” (`../Moje zapasy/docs/css/app.css`): te same karty, dolne menu i kolory stanów. Aplikacja jest zawsze jasna, także gdy telefon ma tryb ciemny (wybór Karola z 30.12.2026). Zmienne kolorów przechodzą do `motyw.css`.
 27. Całość jest bardziej zwierzaczkowa, ale nadal minimalistyczna. Psie akcenty tylko w kilku miejscach: ikona aplikacji, łapka przy zapisanym wpisie, pies na smyczy w nagłówku ekranu głównego, sylwetka psa na karcie i na pustych ekranach.
 28. Ikony są rysowane cienką linią, w jednym stylu, bez emoji i bez animowanych ozdób. Psie akcenty nie zabierają miejsca przyciskom ani danym.
-29. **Ekran główny: układ „B ze smyczą”, kolor morski** (wybór Karola z 30.12.2026, makieta w `prywatne/propozycje/ekran-glowny-2.html`). Od góry: nagłówek z małym psem, karta z najbliższym terminem w ramce ze smyczy, 9 kafelków, pozostałe terminy, zwinięta lista „W porządku”. „Dziś” i „Dodaj” to jeden ekran, więc w dolnym menu są: Dziś, Dziennik, Karta. Ustawienia są w nagłówku.
+29. **Ekran główny: układ „B ze smyczą”, kolor morski** (wybór Karola z 30.12.2026, makieta w `prywatne/propozycje/ekran-glowny-2.html`). Od góry: nagłówek z małym psem, karta z najbliższym terminem w ramce ze smyczy, 9 kafelków, pozostałe terminy, zwinięta lista „W porządku”. „Dziś” i „Dodaj” to jeden ekran, więc w dolnym menu są: Dziś, Dziennik, Karta. Ustawienia są w nagłówku. Od wersji 0.11.0 jest tam też Apteczka (ustalenie 157).
 
 ### Z budowy etapu 1 (30.12.2026)
 
@@ -246,7 +247,7 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 
 133. **Wygląd „1. Morska”** z grafikami Filipa (makieta w `prywatne/propozycje/wyglad-nowe-grafiki.html`). Zastępuje szarą sylwetkę i smycz przechodzącą w ramkę karty z ustaleń 27 i 29. Ramka najbliższego terminu zostaje, a smycz jest już na grafice.
 134. **Kolory** pochodzą z grafik: tło i przyciski z tła logo, spokojne przyciski z jasnej sierści, zieleń z szelek. Kolory „po terminie” i „wkrótce” się nie zmieniają, bo mają znaczenie, a nie zdobią. Kontrast tekstu do tła to co najmniej 5.
-135. **Każdy ekran ma własną pozę psa:** Dziś – idzie na smyczy, Dziennik – siedzi, Karta – siedzi i się cieszy, Ankieta LOAD – biegnie, Ustawienia – leży. Poza jest ta sama we wszystkich częściach ekranu. Okna zapisu są bez psa, żeby nic nie zasłaniał.
+135. **Każdy ekran ma własną pozę psa:** Dziś – idzie na smyczy, Dziennik – siedzi, Karta – siedzi i się cieszy, Ankieta LOAD – biegnie, Ustawienia i Apteczka – leży. Poza jest ta sama we wszystkich częściach ekranu. Okna zapisu są bez psa, żeby nic nie zasłaniał.
 136. **Pusty ekran** ma jednego psa, leżącego na środku. Nagłówek jest wtedy bez psa i zostaje niski.
 137. **Ikona aplikacji** to portret Filipa na morskim tle, ten sam obrazek pokazuje alert. „Karta” w dolnym menu ma głowę psa z opadającymi uszami, narysowaną cienką linią jak inne ikony (ustalenie 28).
 138. Pięć grafik waży razem ok. 240 kB. Telefon zapisuje je razem z aplikacją, więc są też bez internetu.
@@ -281,6 +282,21 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 
 156. **Mail idzie do osoby, której telefon nie dostaje alertów.** Adres zapamiętuje „Połącz telefon” w arkuszu i jest on tylko we właściwościach skryptu, a telefony go nie dostają. Gdy adresu nie ma, bo pole było puste albo telefon połączono przed skryptem 1.1, mail idzie do właściciela arkusza. Puste pole przy ponownym łączeniu nie zmienia zapisanego adresu, a „Odłącz osobę” go kasuje (wybór Claude'a). Karol nie dostaje kopii, ale w Karta → Alerty widzi, że druga osoba nie ma włączonych alertów.
 
+### Apteczka (prośba Karola z 1.01.2027)
+
+157. **Apteczka jest czwartą pozycją dolnego menu**, między Dziennikiem a Kartą. Karol poprosił o osobną zakładkę, więc nie trafiła do Karty jak plan i alerty.
+158. **Od razu widać trzy listy:** „Teraz przyjmuje”, „Poza tym w domu” i „Nie podawać” z powodem. Reszta jest pod „Pokaż wszystko”, w grupach: doraźnie, sezonowo albo seriami, dawniej, polecone albo kupione i nieużyte, do potwierdzenia. Każdy lek jest na jednej liście. „Szukaj” przegląda wszystkie.
+159. **O tym, czy lek jest teraz podawany, decyduje Plan dnia.** Lek z dzisiejszego planu jest „teraz”, a „aktualne” w arkuszu przestaje się liczyć, gdy w planie lek się skończył. Lek, który nie jest w planie, na przykład na kleszcze, ma status z arkusza. Dzięki temu po zmianie planu nie trzeba poprawiać apteczki (wybór Claude'a).
+160. **„Nie podawać” zawsze wygrywa**, także gdy lek jest w planie. Aplikacja mówi wtedy, że nadal tam jest, i prowadzi do planu. Sama niczego w planie nie zmienia.
+161. **„W domu” i „Nie podawać” to jedno dotknięcie z „Cofnij”.** „W domu” jest na liście i na karcie leku, a „Nie podawać” tylko na karcie, żeby nie oznaczyć leku przypadkiem przy przewijaniu. Po „Nie podawać” można od razu dopisać powód. Odwołanie zakazu daje status „do potwierdzenia”, bo poprzedni jest już nadpisany (wybór Claude'a).
+162. **Liczba sztuk jest tekstem**, bo bywa „pół butelki”. Odznaczenie „W domu” kasuje też liczbę sztuk i ważność, bo dotyczyły zużytego opakowania.
+163. **Ważność:** po terminie na czerwono, a od 30 dni przed końcem na żółto. Data wpisana w arkuszu słowami, na przykład „koniec 2027”, jest pokazana bez oceny i zostaje przy poprawianiu.
+164. **Dane są w zakładce „Leki i suplementy”**, która istniała przed aplikacją. „Przygotuj arkusz” dokłada na jej końcu kolumny: ID (ukryta), Rodzaj, Ostrzeżenia, W domu, Ważne do, Ile sztuk, Skąd wpis. Lek dopisany w arkuszu sam pojawia się w telefonie. Status wpisany ręcznie telefon poznaje po początku słowa, a nieznany pokazuje w „Do potwierdzenia” i go nie zmienia.
+165. **Karta leku zbiera też historię:** okresy z Planu dnia i podania z Rejestru, bez objawów. Lek poznaje po nazwie bez dawki i dopisków. Gdy pasuje kilka podobnych nazw, nie wybiera żadnej, bo lepiej nie pokazać podania niż przypisać je innemu lekowi.
+166. **Lek z planu, którego nie ma w apteczce,** też jest w „Teraz przyjmuje”, z przyciskiem „Dodaj”.
+167. **Lista leków Filipa nie jest w repozytorium.** Jest zebrana 1.01.2027 z kart wizyt, maili, zamówień i arkusza i leży w `prywatne/leki-do-wklejenia.txt`. W testach nazwy są zmyślone.
+168. Apteczka porządkuje zapisane informacje i nie podpowiada leczenia. Zakładka bez kolumny ID nie zatrzymuje reszty danych, tylko Apteczka mówi wtedy, co zrobić.
+
 ## Scenariusze testowe
 
 1. Dotykam „Kleszcze”. Zapisuje się dzisiejsza data i ostatni preparat, a pozycja znika z „po terminie”.
@@ -313,6 +329,11 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 28. Telefon jest w trybie samolotowym od 11.00 do 15.00, a pora była o 12.00. Po włączeniu internetu alert przychodzi.
 29. Alerty wyłączyły się przed porą o 12.00, a Filipa otwieram o 15.00. W ciągu ok. 5 minut przychodzi zaległy alert. Następnego dnia rano już by nie przyszedł.
 30. Alerty wyłączyły się na telefonie drugiej osoby. Mail przychodzi do niej, a nie do Karola.
+31. Otwieram Apteczkę. Bez przewijania przez całą historię widzę, co Filip dostaje, co jest w domu i czego nie podawać. Po „Pokaż wszystko” są też leki dawne i polecone.
+32. Kupiłem lek. Dotykam „W domu”, potem „Ile i ważność” i wpisuję 12 sztuk oraz datę. Gdy się skończy, dotykam „W domu” jeszcze raz i znika też liczba sztuk z ważnością.
+33. Lekarz pyta, kiedy Filip dostawał ten lek i jak go znosił. Dotykam leku i widzę dawki, uwagi i podania z Rejestru.
+34. Po leku pies jest agresywny. Otwieram kartę leku, dotykam „Nie podawać” i dopisuję powód. Lek przechodzi na czerwoną listę.
+35. Nowy lek dodaję w telefonie, a drugi dopisuję w arkuszu. Oba są w Apteczce na obu telefonach.
 
 ## Etapy
 
@@ -322,6 +343,8 @@ Kolory, psa i ikony zmieniły ustalenia 133–138. Układ ekranów z ustaleń 26
 4. **Ankieta LOAD** wypełniana w aplikacji.
 5. **Alerty o karmieniu i spacerach.** Najpierw próba na telefonie.
 6. **Zdjęcia przy objawach.** Ostatni etap. Najpierw próba na telefonie Karola (ustalenia 114 i 118).
+
+Po etapach doszła **Apteczka** (ustalenia 157–168).
 
 Pytania do etapów 4 i 5 są zadane, a odpowiedzi zapisane w ustaleniach 57–76 i zaakceptowane przez Karola 30.12.2026. Etap 4 i próba z etapu 5 są potwierdzone na telefonie. Reszta etapu 5 czeka na drugi telefon (ustalenie 113).
 

@@ -24,6 +24,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/config.js` | wersja, kafelki, kategorie, objawy, zasady Cartrophenu |
 | `docs/js/logika.js` | terminy, numer dawki, objaw jako tekst i części (`czesciObjawu`), pytanie o podwójną dawkę, szukanie wpisów, `naloz` (kolejka na danych z arkusza) |
 | `docs/js/plan.js` | plan na dzień, historia, leki sezonowe, pytanie o aktualność planu |
+| `docs/js/apteczka.js` | leki i suplementy: dopasowanie nazw, status z planu i z arkusza, ważność, podział na listy, historia leku |
 | `docs/js/wyniki.js` | wyniki krwi, moczu i kału: porządkowanie tabel, ocena według norm, przebieg, zmiany wagi |
 | `docs/js/ankieta.js` | ankieta LOAD: pytania z arkusza, punkty, stopień, treść zestawienia |
 | `docs/js/pdf.js` | plik PDF z jednego obrazu, bez biblioteki |
@@ -31,6 +32,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/polaczenie.js` | klucz, wysyłka i odczyt, ponawianie |
 | `docs/js/akcje.js` | co robi dotknięcie kafelka, zapis i poprawianie wpisów |
 | `docs/js/akcje-planu.js` | zapis planu, „Zaczynam” i „Kończę”, „Bez zmian” |
+| `docs/js/akcje-apteczki.js` | „W domu”, „Nie podawać”, liczba sztuk i ważność, dodawanie i zmiana leku |
 | `docs/js/akcje-ankiety.js` | odpowiedzi w trakcie, zapis ankiety, wysłanie PDF |
 | `docs/js/alerty.js` | alerty: pory, nieobecności, kto dostaje, stan telefonu |
 | `docs/js/akcje-alertu.js` | alerty: zgoda na powiadomienia, adres telefonu, zapis por i nieobecności |
@@ -43,7 +45,7 @@ Ustalenia i zakres: `SPEC.md`. Instrukcja dla Karola: `README.md`. Prawdziwe dan
 | `docs/js/okno.js` | okno od dołu, duże zdjęcie nad nim, pytania, dymek z „Cofnij” |
 | `docs/js/kopia.js` | kopia danych i raport |
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony, pies (`pies` i wymiary grafik) |
-| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js` i `okna-planu.js` mają formularze, `plan.js` i `alerty.js` są częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza, `zdjecia.js` miniatury i wybór zdjęć |
+| `docs/js/widoki/` | po jednym pliku na ekran, `okna.js`, `okna-planu.js` i `okna-apteczki.js` (też karta leku) mają formularze, `plan.js` i `alerty.js` są częścią Karty, `wyniki.js` częścią Dziennika, `wykres.js` rysuje przebieg, `ankieta.js` pytania i wyniki LOAD, `zestawienie.js` stronę A4 dla lekarza, `zdjecia.js` miniatury i wybór zdjęć |
 | `docs/css/motyw.css`, `app.css` | zmienne wyglądu; układ |
 | `docs/grafiki/` | pięć póz Filipa. Która jest na którym ekranie, mówi ustalenie 135 |
 | `docs/sw.js` | praca bez internetu, lista plików `PLIKI`, pokazanie alertu i jego treść |
@@ -61,7 +63,7 @@ Telefon trzyma ostatni odczyt arkusza i kolejkę zmian. Ekrany czytają zawsze `
 
 Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym porcie: `python test/serwer.py 8771`.
 
-`prywatne/podglad/` (`dane.js`, `wyniki.js`, `ankieta.js`) ma przepisany wycinek arkusza do oceny wyglądu.
+`prywatne/podglad/` (`dane.js`, `wyniki.js`, `ankieta.js`, `leki.js`) ma przepisany wycinek arkusza do oceny wyglądu.
 
 ## Publikacja
 
@@ -71,7 +73,9 @@ Gdy testy stoją na „Testy…”, bazę trzyma inne okno. Uruchom je na innym 
 ## Pułapki
 
 - **„Do” w planie to ostatni dzień**, a nie pierwszy bez pozycji. Lek sezonowy bez „Od” czeka na sezon i nie jest w planie.
-- **`dane().plan` i `dane().alerty` mogą być `null`:** stary skrypt albo brak zakładki. Reszta aplikacji ma wtedy działać.
+- **`dane().plan`, `dane().alerty` i `dane().leki` mogą być `null`:** stary skrypt albo brak zakładki. Reszta aplikacji ma wtedy działać.
+- **Status leku z dzisiejszego planu bierze się z planu**, a nie z arkusza (`ocen` w `apteczka.js`, ustalenie 159). „NIE PODAWAĆ” zawsze wygrywa.
+- **Leki łączy się z planem i Rejestrem po nazwie** (`kartaLeku`). Przy kilku podobnych nazwach ma nie pasować żadna.
 - **Wyniki przychodzą jako surowe tabele** (`dane().wyniki`, komórka z linkiem to `{ t, u }`), a porządkuje je telefon. Dzięki temu zmiana wyglądu nie wymaga nowego skryptu. `null` oznacza stary skrypt albo brak zakładki.
 - **Normy krwi są z jednego laboratorium** (`WYNIKI.laboratorium` w `config.js`). Badania z innego nie oceniaj.
 - **Treść pytań LOAD nie może trafić do repozytorium**, także po polsku i w testach (ustalenie 57). Jest w arkuszu i w `prywatne/`.

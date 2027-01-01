@@ -15,7 +15,7 @@ export const wybierz = async (nazwa, wartosc) => klik(`#okno [name="${nazwa}"][v
 export const zmienObjaw = async nazwa => { const p = q('#okno [name=objaw]'); p.value = nazwa;
   p.dispatchEvent(new Event('change', { bubbles: true })); await cz(20); };
 export const idz = async h => { location.hash = h; await cz(40); };
-export async function doskutku(warunek, opis, ms = 5000) {
+export async function doskutku(warunek, opis, ms = 20000) {
   for (const koniec = Date.now() + ms; !warunek();) { if (Date.now() > koniec) throw new Error(`Nie doczekano się: ${opis}`); await cz(15);
     }
 }

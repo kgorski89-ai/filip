@@ -2,7 +2,8 @@
 // Tego, jak to wygląda, testy nie ocenią. Ikony na pulpicie telefonu też nie sprawdzą.
 import { cz, q, qa, wyniki } from '/test/pomoc.js';
 
-const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [], plan: [], alerty: null, wyniki: null, ankieta: null };
+const PUSTE = { rejestr: [], waga: [], terminy: [], karta: [], kontakty: [], plan: [], alerty: null, leki: [], wyniki: null,
+  ankieta: null };
 const POLACZENIE = { set: {}, stan: {}, czeka: 0, zdjecia: { czeka: 0 } };
 const plik = async adres => (await fetch(adres)).text();
 const wymiary = async src => { const o = new Image(); o.src = src; await o.decode(); return [o.naturalWidth, o.naturalHeight]; };
@@ -28,6 +29,7 @@ export default async function testy() {
   const { ik, wstaw } = await import('/js/html.js'), ekran = q('#ekran');
   const { widokDzis } = await import('/js/widoki/dzis.js'), { widokPsa } = await import('/js/widoki/karta.js');
   const { listaDziennika, widokDziennika } = await import('/js/widoki/dziennik.js');
+  const { listaApteczki, widokApteczki } = await import('/js/widoki/apteczka.js');
   const { widokAnkiety } = await import('/js/widoki/ankieta.js'), { widokUstawien } = await import('/js/widoki/ustawienia.js');
 
   // ── Pies na górze ekranów
@@ -40,6 +42,10 @@ export default async function testy() {
     ok(`${poza}: jeden pies w nagłówku`, qa('#ekran .pies').map(p => p.dataset.poza), [poza]);
     ok(`${poza}: grafika się wczytuje i ma wpisane wymiary`, await wymiary(o.src), [+o.getAttribute('width'), +o.getAttribute('height')]);
   }
+
+  wstaw(ekran, widokApteczki(PUSTE, '1.2')); ok('apteczka: jeden pies w nagłówku', qa('#ekran .pies').map(p => p.dataset.poza), ['lezy']);
+  wstaw(q('[data-lista]'), listaApteczki(PUSTE, '2027-03-10', { szukaj: '' }));
+  ok('pusta apteczka: pies tylko na środku', qa('#ekran .pies').filter(p => p.offsetHeight).length, 1);
 
   // ── Pusty ekran: jeden pies, na środku, a nagłówek zostaje niski
   wstaw(ekran, widokDziennika(PUSTE, 'objawy', 'krew', ''));

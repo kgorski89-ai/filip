@@ -9,6 +9,7 @@ import { odpowiedziZDzis, plikZestawienia, przygotujZestawienie, wolnoWypelnic, 
   from './akcje-ankiety.js';
 import { FORMULARZE_ALERTOW, dodajPore, jestem, odnowAlert, otworzNieobecnosc, otworzPore, probnyAlert, wlaczAlert, wylaczAlert,
   zapomnijAdres } from './akcje-alertu.js';
+import { FORMULARZE_APTECZKI, dodajLek, otworzLek, oznaczWDomu, oznaczZakaz, zmienLek, zmienZapas } from './akcje-apteczki.js';
 import { dzienRecznie, odrzucZdjecie, pokazZdjecie, wybierzZdjecia } from './akcje-zdjec.js';
 import { wczytajZdjecia, zdjeciaWpisu } from './pamiec-zdjec.js';
 import { doWyslania, wymienZdjecia, wysylka, zdjeciaOdRazu } from './wysylka-zdjec.js';
@@ -22,6 +23,7 @@ import { liczbaZTekstu } from './logika.js';
 import { pasekStanu, widokDzis } from './widoki/dzis.js';
 import { listaDziennika, widokDziennika } from './widoki/dziennik.js';
 import { widokAnkiety } from './widoki/ankieta.js';
+import { listaApteczki, widokApteczki } from './widoki/apteczka.js';
 import { widokPsa } from './widoki/karta.js';
 import { listaPlanu } from './widoki/plan.js';
 import { widokUstawien } from './widoki/ustawienia.js';
@@ -39,6 +41,7 @@ const stanPolaczenia = () => ({ set: S.set, stan, czeka: S.kolejka.length, konfl
 const EKRANY = {
   '': () => widokDzis(dane(), dzis(), pasekStanu(stanPolaczenia())),
   dziennik: () => widokDziennika(dane(), czesc.dziennik, czesc.wyniki, S.set.skrypt),
+  apteczka: () => widokApteczki(dane(), S.set.skrypt),
   karta: () => widokPsa(czesc.karta, { dane: dane(), set: S.set, zgoda: globalThis.Notification?.permission, dzis: dzis() }),
   ustawienia: () => widokUstawien(stanPolaczenia()),
   ankieta: () => widokAnkiety(dane(), naWejsciu),
@@ -48,10 +51,11 @@ let naWejsciu = {};
 const strona = () => location.hash.split('/')[1] ?? '';
 
 /** Pola nad listą. Lista jest rysowana osobno, więc pisanie i wybieranie dnia nie rysuje pola od nowa. */
-const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '', badanie: '' };
+const PUSTY_FILTR = { szukaj: '', kategoria: '', dzien: '', badanie: '', wszystko: false };
 let filtr = { ...PUSTY_FILTR };
 const LISTY = {
   dziennik: () => listaDziennika(dane(), czesc.dziennik, { ...filtr, wyniki: czesc.wyniki }, zdjeciaWpisu),
+  apteczka: () => listaApteczki(dane(), dzis(), filtr),
   karta: () => listaPlanu(dane(), filtr.dzien || dzis(), dzis()),
 };
 function rysujListe() {
@@ -120,6 +124,7 @@ async function odtworz(plik) {
     await przywroc('waga', ...k.waga);
     await przywroc('plan', ...k.plan);
     await przywroc('alerty', ...k.alerty);
+    await przywroc('leki', ...k.leki);
     pokazDymek(`Dopisano wpisy: ${k.razem}.`);
   } catch (e) { pokazDymek(e.message); }
 }
@@ -170,6 +175,13 @@ const AKCJE = {
   'plan-dzis': () => { filtr.dzien = ''; rysujListe(); },
   'plan-bez-zmian': potwierdzPlan,
   'plan-zmien': () => pokazKarte('plan'),
+  lek: d => otworzLek(d.id),
+  'dodaj-lek': d => dodajLek(d.nazwa, d.rodzaj),
+  'zmien-lek': d => zmienLek(d.id),
+  'w-domu': d => oznaczWDomu(d.id),
+  zapas: d => zmienZapas(d.id),
+  zakaz: d => oznaczZakaz(d.id, () => pokazKarte('plan')),
+  'cala-apteczka': () => { filtr.wszystko = !filtr.wszystko; rysujListe(); },
   alerty: () => pokazKarte('alerty'),
   pora: d => otworzPore(d.id),
   'dodaj-pore': dodajPore,
@@ -214,7 +226,8 @@ document.addEventListener('submit', async e => {
       'To nie jest link z maila. Skopiuj cały adres przycisku „Połącz telefon”.';
     return;
   }
-  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU, ...FORMULARZE_ALERTOW, ankieta: koniecAnkiety });
+  await wyslijFormularz(f, { ...FORMULARZE_WPISOW, ...FORMULARZE_PLANU, ...FORMULARZE_ALERTOW, ...FORMULARZE_APTECZKI,
+    ankieta: koniecAnkiety });
 });
 
 okno.addEventListener('click', e => {

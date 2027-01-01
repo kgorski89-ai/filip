@@ -4,10 +4,11 @@
 const PAMIEC = 'filip-pliki';
 const PLIKI = ['./', 'index.html', 'css/motyw.css', 'css/app.css', 'manifest.webmanifest', 'icons/filip-192.png',
   ...['idzie', 'siedzi', 'cieszy', 'biegnie', 'lezy'].map(n => `grafiki/${n}.webp`),
-  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-planu', 'akcje-zdjec', 'alerty', 'ankieta', 'config', 'dane',
-    'formularze', 'html', 'kopia', 'logika', 'okno', 'pamiec-zdjec', 'pdf', 'plan', 'polaczenie', 'wysylka-zdjec', 'wyniki', 'zdjecia'].map(n => `js/${n}.js`),
-  ...['alerty', 'ankieta', 'dzis', 'dziennik', 'karta', 'okna', 'okna-planu', 'plan', 'ustawienia', 'wykres', 'wyniki', 'zdjecia',
-    'zestawienie'].map(n => `js/widoki/${n}.js`)];
+  ...['app', 'akcje', 'akcje-alertu', 'akcje-ankiety', 'akcje-apteczki', 'akcje-planu', 'akcje-zdjec', 'alerty', 'ankieta', 'apteczka',
+    'config', 'dane', 'formularze', 'html', 'kopia', 'logika', 'okno', 'pamiec-zdjec', 'pdf', 'plan', 'polaczenie', 'wysylka-zdjec',
+    'wyniki', 'zdjecia'].map(n => `js/${n}.js`),
+  ...['alerty', 'ankieta', 'apteczka', 'dzis', 'dziennik', 'karta', 'okna', 'okna-apteczki', 'okna-planu', 'plan', 'ustawienia', 'wykres',
+    'wyniki', 'zdjecia', 'zestawienie'].map(n => `js/widoki/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

@@ -45,7 +45,7 @@ class Zakres {
   getNumberFormat() { return ''; }
   setNumberFormat() { return this; }
   setFontWeight() { return this; }
-  setWrapStrategy(s) { if (s !== 'CLIP') throw new Error('Zły sposób zawijania'); return this; }
+  setWrapStrategy(s) { if (!['CLIP', 'WRAP'].includes(s)) throw new Error('Zły sposób zawijania'); return this; }
   getRow() { return this.w; } getColumn() { return this.k; } getLastColumn() { return this.k + this.szer - 1; }
   createFilter() {
     if (this.a.filtr) throw new Error('Filtr już jest');
@@ -90,7 +90,7 @@ export async function udawanyGoogle(tresc) {
     getId: () => 'A1', getName: () => 'Arkusz próbny', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1',
       getSpreadsheetTimeZone: () => 'Europe/Warsaw',
     getSheetByName: n => karty.get(n) ?? null, getNumSheets: () => karty.size, copy: n => { g.kopie.push(n); },
-      insertSheet: n => { const k = new Karta(n); karty.set(n, k); return k; },
+      insertSheet: n => { const k = new Karta(n); k.maksKol = 26; karty.set(n, k); return k; },
   };
   const ui = {
     createMenu: () => ui, addItem: () => ui, addSeparator: () => ui, addToUi() {}, ButtonSet: {}, Button: { OK: 'OK' },
@@ -102,7 +102,7 @@ export async function udawanyGoogle(tresc) {
     PropertiesService: { getScriptProperties: () =>
       ({ getProperty: k => wl.get(k) ?? null, setProperty: (k, v) => wl.set(k, String(v)) }) },
     SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {},
-      WrapStrategy: { CLIP: 'CLIP' } },
+      WrapStrategy: { CLIP: 'CLIP', WRAP: 'WRAP' } },
     LockService: { getScriptLock: () => ({ waitLock() { if (blokada) throw new Error('Blokada'); blokada = true; },
       releaseLock() { blokada = false; } }) },
     Utilities: {

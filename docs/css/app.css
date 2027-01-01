@@ -139,6 +139,30 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .akcje.rowno .tekstowy { margin: 0; }
 .filtry { margin-bottom: calc(-1 * var(--o2)); }
 
+/* Apteczka */
+.pole.filtry { margin-top: 0; }
+.w-domu { display: grid; justify-items: center; align-content: center; gap: 2px; flex: none; width: 70px; min-height: 56px;
+  border-radius: var(--r-guzik); background: var(--pole2); font-size: var(--t-drobny); font-weight: 650; }
+.w-domu .ik { width: 22px; height: 22px; color: var(--cichy); }
+.w-domu[aria-pressed=true], .w-domu[aria-pressed=true] .ik { background: var(--ok-tlo); color: var(--ok); }
+.zakaz { background: var(--po-tlo); }
+.wiersze:has(> .zakaz) { overflow: hidden; }
+.zakaz small { color: var(--po); }
+.zakaz .wiersz + .wiersz { border-color: color-mix(in srgb, var(--po) 22%, transparent); }
+.zakaz .w-domu:not([aria-pressed=true]) { background: var(--pole); }
+.zaznaczenie { display: flex; align-items: center; justify-content: center; gap: var(--o2); min-height: 54px;
+  border-radius: var(--r-guzik); background: var(--pole2); font-weight: 650; }
+.zaznaczenie.jest[aria-pressed=true] { background: var(--ok-tlo); color: var(--ok); }
+.zaznaczenie.zakazany[aria-pressed=true] { background: var(--po-tlo); color: var(--po); }
+.dwa:has(.zaznaczenie) { margin-bottom: var(--o3); }
+#okno .dane { padding: 0; }
+.dane .po dd { color: var(--po); font-weight: 600; }
+.dane .wk dd { color: var(--wkrotce); font-weight: 600; }
+.dane .uwaga dd { font-weight: 600; }
+#okno .zwijane summary { padding: 0; }
+.wczesniej { margin-top: 0; border-top: 1px solid var(--linia); border-radius: 0; }
+form:has([name=wDomu]:not(:checked)) .gdy-w-domu { display: none; }
+
 /* Alerty */
 .wpisy.pory time { width: 52px; color: var(--tekst); font-size: var(--t-nazwa); font-variant-numeric: tabular-nums; }
 

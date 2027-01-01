@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon: jednym dotknięciem zapisuje, co zrobiono dla psa, i pokazuje, kiedy wypada następny termin. Dane są wspólne z Arkuszem Google.
 
-Wersja 0.10.2 (wszystkie etapy, nowy wygląd i treść wrażliwa). Ustalenia i zakres są w pliku `SPEC.md`.
+Wersja 0.11.0 (wszystkie etapy i Apteczka). Ustalenia i zakres są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/filip/> (zadziała po kroku 1)
 - Koszt: 0 zł
@@ -35,7 +35,7 @@ Zrobisz to raz, na komputerze. Potrwa około 15 minut.
    - zaznacz wszystkie uprawnienia: arkusze (zapis wpisów), wysyłanie e-maili (link do telefonu), adres e-mail (dokąd go wysłać), łączenie się z usługą zewnętrzną i działanie pod Twoją nieobecność (alerty) oraz pliki na Dysku używane z tą aplikacją (zdjęcia).
 8. Jeśli po zgodzie nic się nie stało, wybierz **1. Przygotuj arkusz** jeszcze raz. Zobaczysz komunikat „Gotowe”.
 
-Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze i Wadze, kolumna **Zdjęcie** w Rejestrze oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
+Co się zmieni w arkuszu: na Dysku powstanie jego kopia, dojdą zakładki **Kosz**, **Plan dzienny**, **Ankieta LOAD** i **Alerty**, ukryta kolumna **ID** w Rejestrze, Wadze i zakładce **Leki i suplementy**, kolumna **Zdjęcie** w Rejestrze, kolumny Apteczki w **Lekach i suplementach** oraz pozycje **Groomer** i **Gruczoły** w Terminach i Instrukcji.
 
 ### Krok 3. Połączenie z telefonem
 
@@ -131,9 +131,20 @@ Druga osoba widzi w aplikacji te same zdjęcia. Oryginał otworzy dopiero, gdy n
 - **Lek sezonowy** ma przyciski **Zaczynam** i **Kończę**. Zapisują dzisiejszy dzień, a „Zmień” na dole pozwala wybrać inny.
 - **Co 3 miesiące** ekran Dziś pyta, czy plan jest aktualny. „Bez zmian” dopisuje wiersz do Rejestru i odkłada pytanie o 3 miesiące.
 
+### Apteczka
+
+- **Od razu widać** leki i suplementy, które Filip teraz dostaje, pozostałe leki w domu i te, których nie podawać. **Pokaż wszystko** dodaje doraźne, sezonowe, dawne i polecone.
+- **W domu** przy leku zaznaczasz jednym dotknięciem. Na dole pojawi się **Ile i ważność**: wpisz liczbę sztuk i datę. Później zmienisz je na karcie leku. Gdy odznaczysz „W domu”, liczba sztuk i ważność znikną.
+- **Termin ważności** robi się żółty na 30 dni przed końcem, a po terminie czerwony.
+- **Dotknij leku**, żeby zobaczyć jego kartę: dawkowanie, kiedy go dostawał, jak reagował, ostrzeżenia oraz podania z Rejestru i z Planu dnia.
+- **Nie podawać** jest na górze karty leku. Jedno dotknięcie przenosi lek na czerwoną listę, a **Dopisz powód** pozwala zapisać, co się działo. Planu dnia to nie zmienia: jeśli lek w nim jest, aplikacja o tym powie.
+- **Nowy lek** dodasz przyciskiem **Dodaj lek albo suplement** albo w arkuszu, w pierwszym wolnym wierszu zakładki **Leki i suplementy**. Wystarczy nazwa. W telefonie pojawi się sam.
+- **Statusy w arkuszu:** aktualne, doraźnie, sezonowo, zakończone, nieużyte, do potwierdzenia, NIE PODAWAĆ. Lek z Planu dnia aplikacja sama pokazuje jako obecny.
+- Apteczka zbiera zapisane informacje i nie zastępuje lekarza.
+
 ## Co dzieje się w arkuszu
 
-- Aplikacja dopisuje wpisy do Rejestru, Wagi, Planu dziennego i Alertów. Kto dodał, widać w kolumnie „Skąd wpis”.
+- Aplikacja dopisuje wpisy do Rejestru, Wagi, Planu dziennego, Alertów oraz Leków i suplementów. Kto dodał, widać w kolumnie „Skąd wpis”.
 - W kolumnie **Zdjęcie** w Rejestrze są linki do oryginałów. Dopisek `#wrazliwe` na końcu linku oznacza treść wrażliwą i nie przeszkadza w otwarciu zdjęcia. Gdy skasujesz link, zdjęcie zniknie z wpisu, a plik zostanie na Dysku.
 - Zakładki **Krew**, **Mocz**, **Kał** i **Ankieta LOAD** aplikacja tylko czyta.
 - Dane możesz dalej zmieniać w arkuszu. Telefon pobiera je po otwarciu i co minutę.
@@ -155,6 +166,11 @@ Tylko gdy Claude o to poprosi:
 3. W edytorze kliknij **Wdróż → Zarządzaj wdrożeniami → ołówek → Wersja: Nowa wersja → Wdróż**.
 
 Nie wybieraj „Nowe wdrożenie”, bo zmieni się adres i telefony stracą połączenie.
+
+**Przy przejściu z 1.1 na 1.2** zrób kroki 1–3. Google nie powinien prosić o nowe zgody. Potem wklej zebraną listę leków:
+
+1. Otwórz w Notatniku plik `prywatne/leki-do-wklejenia.txt`. Naciśnij Ctrl+A, potem Ctrl+C.
+2. W zakładce **Leki i suplementy** kliknij komórkę **A5** (pierwszą pod nagłówkiem) i naciśnij Ctrl+V. Nowa lista zastąpi obecne 19 wierszy. Ich treść jest w nowej, a poprzednią w razie potrzeby znajdziesz w **Plik → Historia wersji**. Sprawdź kolumnę **Rodzaj**: ma w niej być „lek”, „suplement” albo „pielęgnacja”. Jeśli jest tam coś innego, naciśnij Ctrl+Z i napisz do Claude'a.
 
 **Przy przejściu z 1.0 na 1.1** wystarczą kroki 1 i 3. Google nie powinien prosić o nowe zgody. Potem wybierz **Filip → 2. Połącz telefon** i wpisz imię oraz adres e-mail osoby, która ma dostawać własne maile o wyłączonych alertach. Jeśli jej telefon jest już połączony, nowego linku nie musi otwierać.
 

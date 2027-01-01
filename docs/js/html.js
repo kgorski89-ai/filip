@@ -15,6 +15,8 @@ const rys = {
   zebatka: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   wstecz: '<path d="M15 5l-7 7 7 7"/>',
   olowek: '<path d="M5 19l1-4L16.500 4.500l3 3L9 18zM14.500 6.500l3 3"/>',
+  pudelko: '<rect x="4.5" y="4.5" width="15" height="15" rx="4"/>',
+  'pudelko-jest': '<rect x="4.5" y="4.5" width="15" height="15" rx="4"/><path d="m8.5 12.3 2.5 2.5 4.700-5.300"/>',
   krzyzyk: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   dalej: '<path d="M9 5l7 7-7 7"/>',
   telefon: '<path d="M6.5 4h3l1.5 4-2 1.500a11 11 0 0 0 5.5 5.500l1.5-2 4 1.500v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 6a2 2 0 0 1 2-2z"/>',

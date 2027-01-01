@@ -63,7 +63,7 @@ export function wszystkieWpisy(dane) {
 }
 
 /** Bez wielkich liter i polskich znaków, żeby „kal” znalazło „Kał”. */
-const uprosc = t => String(t).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const uprosc = t => String(t).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const trescWpisu = w => uprosc([w.kategoria, w.rodzaj, w.co, w.szczegoly, w.uwagi, w.placowka, w.skad, w.data, dataKrotka(w.data)]
   .filter(Boolean).join(' '));
 /** Objaw o kale (też wpisany słowami, na przykład „Zmienny kolor kału”) należy również do kategorii „Kał”, razem z badaniami. */
@@ -224,10 +224,10 @@ function oddajRecznyTermin(d, id) {
 export function naloz(serwer, kolejka) {
   const d = { ...serwer, rejestr: serwer.rejestr.map(w => ({ ...w })), waga: serwer.waga.map(w => ({ ...w })),
     terminy: serwer.terminy.map(t => ({ ...t })), plan: serwer.plan?.map(w => ({ ...w })) ?? null,
-    alerty: serwer.alerty?.map(w => ({ ...w })) ?? null };
+    alerty: serwer.alerty?.map(w => ({ ...w })) ?? null, leki: serwer.leki?.map(w => ({ ...w })) ?? null };
   for (const z of kolejka) {
     const lista = d[z.zakladka];
-    if (!lista) continue; // w arkuszu nie ma jeszcze zakładki „Plan dzienny” albo „Alerty”
+    if (!lista) continue; // w arkuszu nie ma jeszcze tej zakładki, na przykład „Plan dzienny”
     const i = lista.findIndex(w => w.id === z.id);
     if (z.op === 'dodaj' || z.op === 'przywroc') {
       if (i >= 0) continue;

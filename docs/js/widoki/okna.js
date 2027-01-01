@@ -29,7 +29,7 @@ export const pole = (nazwa, opis, wartosc = '') => html`<label class="pole">${op
   value="${wartosc}"></label>`;
 export const podpowiedzi = (nazwa, lista) => lista.length > 0 && html`<div class="pigulki podpowiedzi">${lista.map(p => html`<button
   type="button" class="pigulka" data-wstaw="${p}" data-pole="${nazwa}"><span>${p}</span></button>`)}</div>`;
-export const notatka = (nazwa, tresc = '') => html`<label class="pole">Notatka<textarea name="${nazwa}"
+export const notatka = (nazwa, tresc = '', opis = 'Notatka') => html`<label class="pole">${opis}<textarea name="${nazwa}"
   rows="2">${tresc}</textarea></label>`;
 const polaWagi = kg => html`<div class="pole">Waga (kg)<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button>
   <input name="kg" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
@@ -126,9 +126,10 @@ export const oknoPytania = (tytul, tresc, tak, nie = 'Nie zapisuj') => html`<for
 
 const POLA = { data: 'dzień', co: 'co', szczegoly: 'notatka', sprawdz: 'do sprawdzenia', kg: 'waga', uwagi: 'notatka',
   placowka: 'placówka', zdjecie: 'zdjęcie', nazwa: 'nazwa', ilosc: 'ilość',
-  od: 'pierwszy dzień', do: 'ostatni dzień', godzina: 'godzina', osoba: 'osoba' };
+  od: 'pierwszy dzień', do: 'ostatni dzień', godzina: 'godzina', osoba: 'osoba', rodzaj: 'rodzaj', poCo: 'po co', dawka: 'dawka',
+  kiedy: 'kiedy dostawał', status: 'status', ostrzezenia: 'ostrzeżenia', wDomu: 'w domu', waznosc: 'ważne do', sztuk: 'ile sztuk' };
 export function oknoKonfliktu(k) {
-  const pokaz = v => (v === '' || v == null ? 'puste' : ['data', 'od', 'do'].includes(k.pole) ? dataKrotka(v) : String(v)),
+  const pokaz = v => (v === '' || v == null ? 'puste' : ['data', 'od', 'do', 'waznosc'].includes(k.pole) ? dataKrotka(v) : String(v)),
     naglowek = `${k.opis} ${k.data && dataKrotka(k.data)}`;
   if (k.stan !== 'konflikt') return html`${gora('Nie udało się zapisać zmiany')}<p>${naglowek}</p>
     <p>${k.stan === 'brak' ? 'Tego wpisu nie ma już w arkuszu.' : k.blad}</p>

@@ -1,5 +1,5 @@
 // Stałe aplikacji. Klucza dostępu i adresu skryptu tu NIE ma: są tylko w pamięci telefonu.
-export const WERSJA = '0.10.3';
+export const WERSJA = '0.11.0';
 
 export const CARTROPHEN = 'Cartrophen';
 /** Seria: 4 dawki co 7 dni. Przerwa do 21 dni to nadal ta sama seria, a wpis przed 4. dniem wymaga potwierdzenia. */
@@ -84,6 +84,19 @@ export const ALERTY = { skrypt: '0.6', limit: 20000, czynnosci: ['karmienie', 's
  */
 export const ZDJECIA = { skrypt: '0.8', bok: 2000, bokMini: 360, jakosc: 0.85, limit: 300000, maks: 1e8, bezWpisu: 30,
   wrazliwe: '#wrazliwe' };
+
+/**
+ * Apteczka. Kolejność statusów jest taka jak na ekranie. Do arkusza trafia „nazwa”, a po „poczatek” (bez polskich znaków) telefon poznaje
+ * też status wpisany tam ręcznie. „przed” to dni, od których widać, że kończy się termin ważności.
+ */
+export const APTECZKA = { skrypt: '1.2', przed: 30, rodzaje: ['lek', 'suplement', 'pielęgnacja'], statusy: [
+  { id: 'teraz', nazwa: 'aktualne', poczatek: 'aktual', napis: 'Teraz przyjmuje' },
+  { id: 'doraznie', nazwa: 'doraźnie', poczatek: 'dora', napis: 'Doraźnie' },
+  { id: 'sezon', nazwa: 'sezonowo', poczatek: 'sezon', napis: 'Sezonowo albo seriami' },
+  { id: 'dawniej', nazwa: 'zakończone', poczatek: 'zako', napis: 'Dawniej' },
+  { id: 'nieuzyte', nazwa: 'nieużyte', poczatek: 'nieuzy', napis: 'Polecone albo kupione, nieużyte' },
+  { id: 'niepewne', nazwa: 'do potwierdzenia', poczatek: 'do potw', napis: 'Do potwierdzenia' },
+  { id: 'nie', nazwa: 'NIE PODAWAĆ', poczatek: 'nie podaw', napis: 'Nie podawać' }] };
 
 /** Dopisek, gdy telefon jest nowszy niż skrypt w arkuszu. */
 export const JAK_ZAKTUALIZOWAC = 'Kroki są w README, w części „Aktualizacja skryptu”.';

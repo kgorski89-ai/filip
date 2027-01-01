@@ -1,10 +1,10 @@
 /**
- * FILIP – część w Arkuszu Google (wersja 1.1)
+ * FILIP – część w Arkuszu Google (wersja 1.2)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
- * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga”, „Plan dzienny” i „Alerty” i oddaje telefonowi
- * aktualne dane.
+ * Co robi: przyjmuje wpisy z telefonu, dopisuje je do zakładek „Rejestr”, „Waga”, „Plan dzienny”, „Alerty” i „Leki i suplementy”
+ * i oddaje telefonowi aktualne dane.
  * Zakładki z wynikami badań („Krew”, „Mocz”, „Kał”) i z pytaniami ankiety („Ankieta LOAD”) tylko czyta.
  * Usunięty wpis przenosi do zakładki „Kosz”. Kolumn z formułami nie zmienia. Ręczną datę w zakładce „Terminy” kasuje tylko wtedy,
  * gdy przyszedł nowszy wpis tego rodzaju, i oddaje ją po cofnięciu wpisu.
@@ -15,10 +15,13 @@
  * założył (plik appsscript.json).
  * Klucze dostępu są we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '1.1'; // telefon porównuje ją jak liczbę, więc po 0.9 nie może być 0.10
+const WERSJA = '1.2'; // telefon porównuje ją jak liczbę, więc po 0.9 nie może być 0.10
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/filip/';
 
-/** „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa. */
+/**
+ * „wymagane” to pole, bez którego wpis nie ma sensu. „nowe” to kolumny, które dokłada „Przygotuj arkusz”. Bez nich reszta działa.
+ * „zawijaj”: w tych kolumnach widać cały tekst, tak jak w pozostałych kolumnach zakładki.
+ */
 const ZAKLADKI = {
   rejestr: { arkusz: 'Rejestr', formuly: [], skad: 'skad', wymagane: 'data', nowe: ['zdjecie'],
     pola: { data: 'Data', kategoria: 'Kategoria', rodzaj: 'Rodzaj (do terminów)', co: 'Co',
@@ -29,6 +32,11 @@ const ZAKLADKI = {
     pola: { od: 'Od', do: 'Do', pora: 'Pora', rodzaj: 'Rodzaj', nazwa: 'Nazwa', ilosc: 'Ilość', uwagi: 'Uwagi', skad: 'Skąd wpis' } },
   alerty: { arkusz: 'Alerty', formuly: [], skad: 'skad', wymagane: 'co',
     pola: { co: 'Co', godzina: 'Godzina', osoba: 'Osoba', od: 'Od', do: 'Do', skad: 'Skąd wpis' } },
+  leki: { arkusz: 'Leki i suplementy', formuly: [], skad: 'skad', wymagane: 'nazwa', zawijaj: true,
+    nowe: ['rodzaj', 'ostrzezenia', 'wDomu', 'waznosc', 'sztuk', 'skad'],
+    pola: { nazwa: 'Lek, suplement', poCo: 'Po co', dawka: 'Dawka z dokumentów', kiedy: 'Kiedy', status: 'Status',
+      uwagi: 'Uwagi, tolerancja', rodzaj: 'Rodzaj', ostrzezenia: 'Ostrzeżenia', wDomu: 'W domu', waznosc: 'Ważne do', sztuk: 'Ile sztuk',
+      skad: 'Skąd wpis' } },
 };
 /** Wyniki badań. Porządkuje je dopiero telefon, więc nowy parametr albo inny wygląd nie wymagają nowego skryptu. */
 const WYNIKI = {
@@ -38,7 +46,7 @@ const WYNIKI = {
 };
 /** Pytania ankiety są tylko w arkuszu, bo ich treści nie wolno publikować razem z aplikacją. */
 const ANKIETA = { arkusz: 'Ankieta LOAD', kolumny: ['Nr', 'Część', 'Pytanie', '0 punktów', '1 punkt', '2 punkty', '3 punkty', '4 punkty'] };
-const DATY = ['data', 'od', 'do'];
+const DATY = ['data', 'od', 'do', 'waznosc'];
 const KOSZ = { arkusz: 'Kosz', kolumny: ['Usunięto', 'Kto', 'Zakładka', 'ID', 'Data', 'Co', 'Dalej: komórki usuniętego wiersza'], od: 7 };
 /**
  * Alert wychodzi w ciągu „okno” minut od swojej pory, a zaległy do końca dnia (ustalenie 150). „coIle” to minuty między sprawdzeniami
@@ -91,6 +99,8 @@ function przygotuj() {
     'Pytania dla aplikacji, od wiersza 5. Treść należy do University of Liverpool i jest tylko do prywatnego użytku.');
   const noweAlerty = nowaZakladka_(s, ZAKLADKI.alerty.arkusz, kolumny(ZAKLADKI.alerty), ['Od', 'Do'],
     'Kiedy i komu przypomnieć o karmieniu i spacerach. Nieobecność ma dni zamiast godziny. Najprościej zmieniać to w telefonie.');
+  nowaZakladka_(s, ZAKLADKI.leki.arkusz, kolumny(ZAKLADKI.leki), ['Ważne do'],
+    'Apteczka: co pies dostaje, dostawał i co ma w domu. Lek z Planu dziennego aplikacja sama pokazuje jako obecny.');
   Object.keys(ZAKLADKI).forEach(t => noweKolumny_(s, ZAKLADKI[t]));
   kosz_(s);
   if (noweAlerty) karmieniaZPlanu_(s);
@@ -135,7 +145,8 @@ function noweKolumny_(s, opis) {
     if (nazwa === 'ID') a.hideColumns(k);
     else {
       a.showColumns(k); // mogła powstać z ukrytej kolumny obok
-      a.getRange(n.wiersz + 1, k, a.getMaxRows() - n.wiersz, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+      a.getRange(n.wiersz + 1, k, a.getMaxRows() - n.wiersz, 1)
+        .setWrapStrategy(opis.zawijaj ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
     }
     n.kol[nazwa] = k - 1;
   });
@@ -420,6 +431,7 @@ function dane_(k) {
     // Brak zakładki nie może zatrzymać reszty danych. Telefon sam powie, że trzeba ją dodać z menu.
     plan: k.s.getSheetByName(ZAKLADKI.plan.arkusz) ? tabela_(k, 'plan').wpisy.map(bezPustych) : null,
     alerty: k.s.getSheetByName(ZAKLADKI.alerty.arkusz) ? tabela_(k, 'alerty').wpisy.map(bezPustych) : null,
+    leki: leki_(k, bezPustych),
     wyniki: { krew: wyniki_(k, WYNIKI.krew), mocz: wyniki_(k, WYNIKI.mocz), kal: wyniki_(k, WYNIKI.kal) },
     ankieta: wyniki_(k, ANKIETA),
     terminy: terminy_(k.s).wiersze.map(t => ({
@@ -430,6 +442,12 @@ function dane_(k) {
       .map(w => { const x = {}; Object.keys(pola).forEach(p => { x[p] = n.kol[pola[p]] === undefined ? '' : w[n.kol[pola[p]]]; });
         return x; }),
   };
+}
+
+/** Ta zakładka jest starsza niż aplikacja. Dopóki nie przejdzie przez „Przygotuj arkusz”, nie może zatrzymać reszty danych. */
+function leki_(k, bezPustych) {
+  if (!k.s.getSheetByName(ZAKLADKI.leki.arkusz)) return null;
+  try { return tabela_(k, 'leki').wpisy.map(bezPustych); } catch (x) { if (!x.kod) throw x; return null; }
 }
 
 // ───────── Zapis wpisów ─────────
@@ -445,7 +463,8 @@ function doKomorki_(k, pole, v) {
   if (v === '' || v === null || v === undefined) return '';
   if (pole === 'kg') { if (typeof v !== 'number' || !(v > 0 && v < 200)) throw new Error('Niepoprawna waga.'); return v; }
   if (pole === 'godzina' && minuty_(v) === null) throw new Error('Niepoprawna godzina.');
-  if (DATY.indexOf(pole) < 0) return String(v).slice(0, 5000);
+  // Ważność bywa wpisana słowami, na przykład „koniec 2027”, i po „Cofnij” musi wrócić taka sama.
+  if (DATY.indexOf(pole) < 0 || (pole === 'waznosc' && !jestDniem_(v))) return String(v).slice(0, 5000);
   if (!/^\d{4}-\d\d-\d\d$/.test(v)) throw new Error('Niepoprawna data.');
   return Utilities.parseDate(v, k.strefa, 'yyyy-MM-dd');
 }

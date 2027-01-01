@@ -2,14 +2,14 @@
 <html lang="pl"><meta charset="utf-8"><title>Testy…</title>
 <link rel="stylesheet" href="/css/motyw.css"><link rel="stylesheet" href="/css/app.css">
 <body><pre id="wyniki" style="white-space:pre-wrap;margin:16px"></pre>
-<main id="ekran"></main><nav id="menu"><a href="#/" data-m="">Dziś</a><a href="#/dziennik" data-m="dziennik">Dziennik</a><a href="#/karta" data-m="karta">Karta</a></nav>
+<main id="ekran"></main><nav id="menu"><a href="#/" data-m="">Dziś</a><a href="#/dziennik" data-m="dziennik">Dziennik</a><a href="#/apteczka" data-m="apteczka">Apteczka</a><a href="#/karta" data-m="karta">Karta</a></nav>
 <div id="dymek"></div><dialog id="okno"></dialog><dialog id="podglad"></dialog>
 <script type="module">
   // Uruchamia prawdziwą aplikację na udawanym arkuszu. Czyści dane podglądu, dlatego działa tylko na localhost.
   globalThis.__testy = true;
   const { wszystkie: w } = await import('/test/pomoc.js');
   for (const t of ['logiki', 'planu', 'arkusza', 'aplikacji', 'etapu-2', 'wynikow', 'etapu-3', 'ankiety', 'etapu-4', 'alertu', 'zaleglych',
-    'etapu-5', 'zdjec', 'etapu-6', 'wygladu']) {
+    'etapu-5', 'zdjec', 'etapu-6', 'apteczki', 'etapu-7', 'wygladu']) {
     try { await (await import(`/test/testy-${t}.js`)).default(); } catch (e) { w.push(`BŁĄD testy-${t} przerwane: ${e.stack}`); }
   }
   const zle = w.filter(x => !x.startsWith('OK'));
